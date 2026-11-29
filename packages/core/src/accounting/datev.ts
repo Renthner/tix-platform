@@ -7,7 +7,7 @@ import { encodeCp1252 } from './encoding';
  * Line 1: header record with 31 fields. Line 2: the 125 official column captions (unquoted).
  * Data records: 125 fields (booking columns filled, the rest empty). Text fields are quoted with
  * a double quote (doubled inside), numbers are not, separator semicolon, line end CRLF, Windows-1252,
- * amounts with decimal comma and without thousands separators. See docs/ACCOUNTING.md for sources.
+ * amounts with decimal comma and without thousands separators. See docs/guides/ACCOUNTING.md for sources.
  */
 
 export const DATEV_FORMAT_VERSION = 13;

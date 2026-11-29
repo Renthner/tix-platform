@@ -8,7 +8,7 @@ import org.tix.checkin.core.contract.SyncTicket
 import org.tix.checkin.core.contract.TicketStatus
 import org.tix.checkin.core.lan.LanTicketState
 
-/** Pure state transitions of the local ticket rows (docs/SCANNER.md "Offline merge rules"). */
+/** Pure state transitions of the local ticket rows (docs/reference/SCANNER.md "Offline merge rules"). */
 object Merge {
     /** Ticket state after a scan that was ACCEPTED locally. */
     fun afterLocalScan(ticket: LocalTicket, decision: ScanDecision, scannedAtMillis: Long, deviceName: String): LocalTicket {
@@ -103,7 +103,7 @@ object Merge {
 
     /**
      * Master side: a client reports a scan it accepted while the master was unreachable. Same stale
-     * rule as the server (docs/SCANNER.md "Offline merge rules"): a scan older than the ticket's last
+     * rule as the server (docs/reference/SCANNER.md "Offline merge rules"): a scan older than the ticket's last
      * scan never changes the state; a stale check-in older than the first entry only moves the
      * first-entry info (the result - duplicate entry or, with [exitBetween], a real second entry - is
      * decided by [decideScan] exactly like the server; it only matters for the upload outcome).

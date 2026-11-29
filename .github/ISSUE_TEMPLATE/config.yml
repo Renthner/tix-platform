@@ -1,7 +1,7 @@
 blank_issues_enabled: false
 contact_links:
   - name: Installation guide
-    url: https://github.com/Renthner/tix-platform/blob/main/docs/INSTALL.md
+    url: https://github.com/Renthner/tix-platform/blob/main/docs/operations/INSTALL.md
     about: Step-by-step server installation and troubleshooting table.
   - name: Report a security vulnerability
     url: https://github.com/Renthner/tix-platform/security/advisories/new

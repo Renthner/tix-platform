@@ -421,7 +421,7 @@ class LanMasterTest {
         assertEquals(LanHealth.KEY_OUTDATED, mgr.health)
     }
 
-    // ─── reconnect push: final server merge rules (docs/SCANNER.md "Offline merge rules") ───
+    // ─── reconnect push: final server merge rules (docs/reference/SCANNER.md "Offline merge rules") ───
 
     private val t0 = 1_799_990_000_000 // before the test clock: pushed scan times are never "in the future"
 

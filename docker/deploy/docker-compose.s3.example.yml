@@ -7,9 +7,9 @@
 # Then: docker compose up -d
 #
 # TIX uses the MinIO root account here to keep the example short; create a restricted user
-# (see docs/STORAGE.md) for a hardened setup. Any other S3-compatible service works the same way:
+# (see docs/operations/STORAGE.md) for a hardened setup. Any other S3-compatible service works the same way:
 # drop minio / minio-init and set the S3_* variables in .env.
-# Files already stored in the volume are NOT moved (docs/STORAGE.md, "Switching").
+# Files already stored in the volume are NOT moved (docs/operations/STORAGE.md, "Switching").
 
 services:
   tix:

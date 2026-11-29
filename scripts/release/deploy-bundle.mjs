@@ -1,10 +1,12 @@
 #!/usr/bin/env node
 // Builds the deploy bundle: the production compose file (three services: tix, postgres, redis) that
-// references the published ghcr.io image, plus .env.example, README and the update script.
+// references the published ghcr.io image, plus .env.example, the README (English + German) and the
+// update script.
 //
 //   node scripts/release/deploy-bundle.mjs <version> <outdir> [--owner <github-owner>] [--repo <owner/name>]
 //       writes <outdir>/tix-deploy-<version>/{docker-compose.yml,.env.example,
-//       docker-compose.s3.example.yml,README.md,tix-update.sh} and <outdir>/tix-deploy-<version>.zip
+//       docker-compose.s3.example.yml,README.md,README.de.md,tix-update.sh} and
+//       <outdir>/tix-deploy-<version>.zip
 //       (owner defaults to $GITHUB_REPOSITORY_OWNER, repo to $GITHUB_REPOSITORY); docker-compose.yml,
 //       .env.example and tix-update.sh are also release assets on their own
 //   node scripts/release/deploy-bundle.mjs --check
@@ -113,8 +115,8 @@ function build(version, outdir, owner, repo) {
       .replaceAll(
         '__TIX_INSTALL_GUIDE__',
         repo
-          ? `https://github.com/${repo}/blob/v${version}/docs/INSTALL.md`
-          : 'docs/INSTALL.md in the repository',
+          ? `https://github.com/${repo}/blob/v${version}/docs/operations/INSTALL.md`
+          : 'docs/operations/INSTALL.md in the repository',
       )
       // Pre-release bundles default to the channel that exists for them.
       .replaceAll('__TIX_CHANNEL__', v.prerelease ? 'next' : 'stable');
@@ -128,9 +130,13 @@ function build(version, outdir, owner, repo) {
   }
   const problems = releaseComposeProblems(composeOut);
   if (problems.length) throw new Error(`generated docker-compose.yml: ${problems.join('; ')}`);
-  let readme = fill(readFileSync(join(root, 'docker/deploy/README.md'), 'utf8'));
-  if (!repo) readme = readme.replace(/^More: .*\n?/m, '').trimEnd() + '\n';
-  readme = readme.replaceAll('__TIX_REPOSITORY__', repo ?? '<owner>/<repo>');
+  // README.md and README.de.md: placeholders filled; without a repository the trailing
+  // "More: / Mehr:" link line (it needs one) is dropped.
+  const renderReadme = (file) => {
+    let text = fill(readFileSync(join(root, 'docker/deploy', file), 'utf8'));
+    if (!repo) text = text.replace(/^(?:More|Mehr): .*\n?/m, '').trimEnd() + '\n';
+    return text.replaceAll('__TIX_REPOSITORY__', repo ?? '<owner>/<repo>');
+  };
 
   const files = [
     { path: 'docker-compose.yml', data: Buffer.from(composeOut), mode: 0o644 },
@@ -146,7 +152,8 @@ function build(version, outdir, owner, repo) {
       ),
       mode: 0o644,
     },
-    { path: 'README.md', data: Buffer.from(readme), mode: 0o644 },
+    { path: 'README.md', data: Buffer.from(renderReadme('README.md')), mode: 0o644 },
+    { path: 'README.de.md', data: Buffer.from(renderReadme('README.de.md')), mode: 0o644 },
     {
       path: 'tix-update.sh',
       data: Buffer.from(
@@ -215,7 +222,7 @@ function check() {
       .replaceAll(OWNER_PLACEHOLDER, 'owner')
       .replaceAll('__TIX_IMAGE_OWNER__', 'owner')
       .replaceAll('__TIX_VERSION__', '0.0.0')
-      .replaceAll('__TIX_INSTALL_GUIDE__', 'docs/INSTALL.md')
+      .replaceAll('__TIX_INSTALL_GUIDE__', 'docs/operations/INSTALL.md')
       .replaceAll('__TIX_CHANNEL__', 'stable');
   try {
     const compose = fillCheck(renderCompose());
@@ -254,7 +261,7 @@ function check() {
     }
     if (!refused) {
       throw new Error(
-        'a .env of the three-image layout must be refused with a pointer to docs/MIGRATE-SINGLE-IMAGE.md',
+        'a .env of the three-image layout must be refused with a pointer to docs/operations/MIGRATE-SINGLE-IMAGE.md',
       );
     }
     console.log('docker/deploy/docker-compose.yml and the S3 example are consistent.');

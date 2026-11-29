@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 // Generates a large seating plan file (*.tixplan.json, format "tix-seatmap" v2) for load tests.
-// Import it in Admin -> Venues -> <venue> -> "Import seating plan". See docs/LOAD-TEST.md.
+// Import it in Admin -> Venues -> <venue> -> "Import seating plan". See docs/operations/LOAD-TEST.md.
 //
 //   node scripts/load/make-seatplan.mjs [--seats 3600] [--out loadtest-seatplan.tixplan.json] [--name "Load test hall"]
 //

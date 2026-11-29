@@ -5,7 +5,7 @@
 //   node scripts/load/run.mjs [--vus 1200] [--scenarios seat-rush,best-available,waiting-room,checkout-rush]
 //        [--keep] [--web-pool-max 20] [--no-build] [--image-registry tixload] [--http-port 18080] [--queue-seconds 150]
 //
-// Against an existing (staging) server instead of the isolated stack - see docs/LOAD-TEST.md:
+// Against an existing (staging) server instead of the isolated stack - see docs/operations/LOAD-TEST.md:
 //   node scripts/load/run.mjs --target https://staging.example.org --event-id <uuid> \
 //        --database-url <postgres url> --redis-url <redis url> --confirm-non-production
 //

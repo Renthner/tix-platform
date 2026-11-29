@@ -3,7 +3,7 @@ package org.tix.checkin.core.contract
 import java.time.Instant
 import java.time.temporal.ChronoUnit
 
-/** The server answered with an error status (docs/SCANNER.md, "Status codes"). */
+/** The server answered with an error status (docs/reference/SCANNER.md, "Status codes"). */
 class ApiException(
     val status: Int,
     val code: String?,

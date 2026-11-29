@@ -110,7 +110,7 @@ services:
       timeout: 3s
       retries: 20
 
-  # S3-compatible storage for local development and for testing the S3 driver (docs/STORAGE.md).
+  # S3-compatible storage for local development and for testing the S3 driver (docs/operations/STORAGE.md).
   # Credentials come straight from .env (MINIO_ROOT_*, S3_*).
   minio:
     profiles: [dev-storage]

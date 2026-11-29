@@ -78,7 +78,7 @@ cd "$(dirname "$0")"
 # replaced by the single-image compose file: its volumes would be orphaned. Stop before anything
 # is downloaded or changed.
 if grep -Eq '^  (realtime|migrate):|/tix-(web|worker|realtime):' docker-compose.yml; then
-  die "this installation still uses the three-image layout (tix-web / tix-worker / tix-realtime). Nothing was changed. Newer releases ship ONE image; moving to it is a one-time manual step that keeps your data: follow docs/MIGRATE-SINGLE-IMAGE.md (https://github.com/$REPOSITORY/blob/main/docs/MIGRATE-SINGLE-IMAGE.md), then run this script again."
+  die "this installation still uses the three-image layout (tix-web / tix-worker / tix-realtime). Nothing was changed. Newer releases ship ONE image; moving to it is a one-time manual step that keeps your data: follow docs/operations/MIGRATE-SINGLE-IMAGE.md (https://github.com/$REPOSITORY/blob/main/docs/operations/MIGRATE-SINGLE-IMAGE.md), then run this script again."
 fi
 
 command -v awk > /dev/null 2>&1 || die "awk is required"

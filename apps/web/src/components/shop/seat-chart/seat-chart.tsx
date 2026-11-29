@@ -124,11 +124,6 @@ const KEY_MAP: Record<string, SeatNavKey> = {
 };
 
 const ORPHAN_COLOR = '#dc2626';
-/**
- * Seats in another cart differ from free seats by more than their fill colour (WCAG 1.4.1): a dashed
- * dark outline, drawn in the shop plan, the box office / seat change plans and the legend alike.
- */
-const IN_OTHER_CART_OUTLINE = '#3f3f46';
 
 /**
  * Seat numbers appear only when zoomed in very closely: a seat must be at least this many
@@ -281,19 +276,6 @@ export const SeatMark = memo(function SeatMark({
           />
           {mine && !planText && <circle cx={seat.x} cy={seat.y} r={radius * 0.35} fill="#ffffff" />}
         </>
-      )}
-      {s === 'locked' && !changeColor && !isHighlighted && (
-        <circle
-          cx={seat.x}
-          cy={seat.y}
-          r={radius * 1.12}
-          fill="none"
-          stroke={IN_OTHER_CART_OUTLINE}
-          strokeWidth={radius * 0.18}
-          strokeDasharray={`${radius * 0.42} ${radius * 0.3}`}
-          pointerEvents="none"
-          data-testid="seat-in-other-cart"
-        />
       )}
       {showCross && <path d={cross(seat.x, seat.y)} stroke="#71717a" strokeWidth={radius * 0.2} />}
       {planText && (

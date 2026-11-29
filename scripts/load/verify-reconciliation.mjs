@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 // Watches the automatic reconciliation of an imported bank statement and checks the result against
 // the `<statement>.expected.json` written by bank-statement.mjs. Read-only: it only runs SELECTs
-// through the command you give it. See docs/LOAD-TEST.md, section "Payment receipt under load".
+// through the command you give it. See docs/operations/LOAD-TEST.md, section "Payment receipt under load".
 //
 //   node scripts/load/verify-reconciliation.mjs --expected bank-statement.xml.expected.json \
 //     --psql-cmd "docker exec -i <postgres-container> psql -U tix -d tix -At" \

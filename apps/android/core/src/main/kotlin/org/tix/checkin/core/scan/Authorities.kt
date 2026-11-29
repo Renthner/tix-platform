@@ -56,7 +56,7 @@ class Decided(
 )
 
 /**
- * Offline decisions on this device (docs/SCANNER.md decision table + "offline admits a valid
+ * Offline decisions on this device (docs/reference/SCANNER.md decision table + "offline admits a valid
  * signature without a local record"). Writes the journal and the new ticket state immediately so
  * a second scan of the same ticket on this device is RED. [decide] is the pure part (also used by the
  * LAN master for its clients). [lock] serialises every read-modify-write of the local ticket rows.

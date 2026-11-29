@@ -1,5 +1,7 @@
 # Security policy
 
+**English** | [Deutsch](SECURITY.de.md)
+
 ## Supported versions
 
 Only the latest release receives security fixes. While TIX is in pre-release
@@ -24,7 +26,7 @@ before you publish details.
 
 Releases are built by a GitHub workflow; images are signed with cosign, the APK, compose file and
 deploy bundle carry build attestations. See
-[docs/RELEASES.md](../docs/RELEASES.md#verifying-releases).
+[docs/operations/RELEASES.md](../docs/operations/RELEASES.md#verifying-releases).
 
 ## Deployment hardening
 
@@ -32,17 +34,30 @@ Set `TRUSTED_PROXIES` to the exact IP/CIDR of your TLS reverse proxy and publish
 interface that proxy uses; TIX warns at startup about risky values. The built-in proxy answers 421 to
 foreign `Host` headers (`TIX_ALLOWED_HOSTS`) and limits connections and request time
 (`TIX_PROXY_*`); every internal process receives only the secrets it needs. See
-[docs/INSTALL.md](../docs/INSTALL.md#built-in-proxy-host-check-and-limits).
+[docs/operations/INSTALL.md](../docs/operations/INSTALL.md#built-in-proxy-host-check-and-limits).
 
 Restoring a backup executes its SQL as the database user. Restoring a backup of **another system** (entering
 its encryption key) is therefore off unless the operator sets `TIX_ALLOW_FOREIGN_BACKUP_KEYS=1`; with it on, a
 SUPER_ADMIN effectively has database-superuser power (arbitrary SQL, e.g. `COPY ... PROGRAM`). Enable it only
-temporarily for a migration. See [docs/BACKUP.md](../docs/BACKUP.md#restoring-a-backup-from-another-system).
+temporarily for a migration. See [docs/operations/BACKUP.md](../docs/operations/BACKUP.md#restoring-a-backup-from-another-system).
+
+## Browser protections
+
+- **Content Security Policy** with a fresh nonce per response. Violations are reported to
+  `/api/csp-report` (no sign-in, size- and rate-limited); reports are logged in a minimised,
+  deduplicated form and never stored.
+- **HSTS** (`max-age` two years, no `preload`), so browsers stay on https once they saw it.
+- **Cookies** are `Secure` whenever the request arrived over https, also when only the
+  `X-Forwarded-Proto` header of a trusted proxy (`TRUSTED_PROXIES`) says so.
+- **Sign-out** (shop and admin) sends `Clear-Site-Data: "cache"`, so a shared box-office PC cannot
+  page back into signed-in pages.
+- Custom start-page HTML and CSS are sanitised; the CSS is scoped to its block and cannot restyle
+  the rest of the shop.
 
 ## Admin sign-in
 
 Passkeys, mandatory two-factor authentication and the recovery paths are described in
-[docs/ADMIN-SECURITY.md](../docs/ADMIN-SECURITY.md).
+[docs/operations/ADMIN-SECURITY.md](../docs/operations/ADMIN-SECURITY.md).
 
 ## Libraries that parse untrusted data
 

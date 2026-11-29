@@ -1269,7 +1269,7 @@
       "ipLimitHint": "Großzügiges Sicherheitsnetz zusätzlich zu den Limits pro Browser; viele Besucher können sich eine Adresse teilen (z. B. Firmen- oder Mobilfunknetze). Leer oder 0 = aus (Standard). Aktiviere es nur, wenn die echte Besucheradresse die Anwendung erreicht (siehe erkannte Adresse oben).",
       "seatIpLimitHint": "Schutz vor Skripten, die massenhaft Plätze anklicken; zusätzlich zum Limit pro Browser. Standard 600 – normale Käufer erreichen das auch bei gemeinsamer Adresse nicht. Leer oder 0 = aus. Erreicht nicht die echte Besucheradresse die Anwendung (siehe oben), teilen sich alle Besucher dieses Limit.",
       "detectedIp": "Erkannte IP deiner aktuellen Anfrage: {ip}",
-      "detectedIpPrivateWarning": "Das sieht nach einer privaten oder Loopback-Adresse aus, vermutlich verbirgt ein vorgeschalteter Reverse-Proxy die echten Besucheradressen. Dann teilen sich alle Besucher ein IP-Limit. Setze TRUSTED_PROXIES in deiner .env (siehe docs/INSTALL), bevor du ein IP-Limit aktivierst.",
+      "detectedIpPrivateWarning": "Das sieht nach einer privaten oder Loopback-Adresse aus, vermutlich verbirgt ein vorgeschalteter Reverse-Proxy die echten Besucheradressen. Dann teilen sich alle Besucher ein IP-Limit. Setze TRUSTED_PROXIES in deiner .env (siehe docs/operations/INSTALL), bevor du ein IP-Limit aktivierst.",
       "maxTicketsPerOrder": "Max. Tickets pro Bestellung",
       "maxTicketsPerCustomer": "Max. Tickets pro Kunde und Veranstaltung",
       "unlimitedHint": "Leer = unbegrenzt.",
@@ -1457,14 +1457,14 @@
         "NO_INVOICE": "Keine Rechnung ausstellen"
       },
       "zeroValueInvoiceNote": "Rechnungshinweis für auf 0,00 reduzierte Bestellungen",
-      "zeroValueInvoiceNoteHint": "Wird auf der Rechnung einer Bestellung gedruckt, die ein Rabattcode auf 0,00 reduziert hat, wenn „Volle Rabatte“ (Einstellungen → Kasse) auf „Erlauben und Rechnungshinweis drucken“ steht. Formulieren Sie ihn wie mit Ihrer Steuerberatung abgestimmt. Leer = kein Hinweis. Fehlende Sprachen verwenden die Standardsprache des Shops.",
+      "zeroValueInvoiceNoteHint": "Wird auf der Rechnung einer Bestellung gedruckt, die ein Rabattcode auf 0,00 reduziert hat, wenn „Volle Rabatte“ (Einstellungen → Warenkorb & Plätze) auf „Erlauben und Rechnungshinweis drucken“ steht. Formuliere ihn wie mit deiner Steuerberatung abgestimmt. Leer = kein Hinweis. Fehlende Sprachen verwenden die Standardsprache des Shops.",
       "discountNoteOnAllInvoices": "Hinweis auf jeder rabattierten Rechnung drucken",
       "discountNoteOnAllInvoicesHint": "Druckt den Hinweis auch auf Rechnungen, die einen Rabattcode enthalten, aber noch einen Zahlbetrag haben."
     },
     "bankTransfer": {
       "title": "Überweisung (Vorkasse)",
       "description": "Zahlungsfristen, Erinnerungen und automatische Zuordnung für Bestellungen per Überweisung.",
-      "overrideNotice": "Dies sind globale Standardwerte. Veranstaltungen können Zahlungsfrist, Erinnerungs- und Stornotage sowie den Vorlauf vor der Veranstaltung überschreiben. Das Empfängerkonto wird unter „Bank & Zahlungen“ verwaltet.",
+      "overrideNotice": "Dies sind globale Standardwerte. Veranstaltungen können Zahlungsfrist, Erinnerungs- und Stornotage sowie den Vorlauf vor der Veranstaltung überschreiben. Das Empfängerkonto wird unter „Bank & Klärfälle“ verwaltet.",
       "enabled": "Überweisung anbieten",
       "enabledHint": "Die Plätze bleiben reserviert, bis die Zahlung eingeht oder die Bestellung storniert wird.",
       "paymentReferencePrefix": "Präfix des Verwendungszwecks",
@@ -1483,7 +1483,7 @@
       "disableDaysBeforeEventHint": "0 = bis zum Veranstaltungsbeginn verfügbar.",
       "autoMatchTolerance": "Toleranz bei der Zuordnung",
       "autoMatchToleranceHint": "Erlaubte Abweichung des überwiesenen Betrags bei automatischer Zuordnung; 0,00 = nur exakter Betrag.",
-      "bankAccountNotice": "Kontoinhaber, IBAN und BIC in der Bestätigungs-E-Mail stammen vom Standard-Empfängerkonto unter „Bank & Zahlungen“.",
+      "bankAccountNotice": "Kontoinhaber, IBAN und BIC in der Bestätigungs-E-Mail stammen vom Standard-Empfängerkonto unter „Bank & Klärfälle“.",
       "regions": {
         "nationwide": "Nur bundesweite Feiertage",
         "BW": "Baden-Württemberg",

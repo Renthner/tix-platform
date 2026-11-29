@@ -58,7 +58,7 @@ type Params = { params: Promise<{ locale: string; slug: string }> };
 
 /**
  * Event, venue, cover and info box symbols of a slug from the shop data cache (tag invalidated
- * by every admin change, see docs/ARCHITECTURE.md); memoised per request on top.
+ * by every admin change, see docs/reference/ARCHITECTURE.md); memoised per request on top.
  */
 const loadEvent = cache(async (slug: string) => {
   const published = await getShopEventBySlug(getCore(), slug);

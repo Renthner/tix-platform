@@ -2,7 +2,7 @@
 // Generates a bank statement (camt.053 XML, MT940 or CSV) that pays the open Vorkasse orders of a
 // load test copy in a realistic mix, plus `<out>.expected.json` with the outcome the reconciliation
 // engine is expected to produce. Import the file in Admin -> Banking, then run
-// `verify-reconciliation.mjs`. See docs/LOAD-TEST.md, section "Payment receipt under load".
+// `verify-reconciliation.mjs`. See docs/operations/LOAD-TEST.md, section "Payment receipt under load".
 //
 //   node scripts/load/bank-statement.mjs --orders orders.csv [--format camt053|csv|mt940]
 //        [--out bank-statement.xml] [--account-iban DE89370400440532013000] [--date YYYY-MM-DD]
@@ -28,7 +28,7 @@ export const DEFAULT_TOLERANCE_CENTS = 50;
  * transactions. The engine searches the end-to-end id for payment references right after the
  * remittance text, so its first character must not be one of the digit look-alikes O Q D I L S B Z:
  * a hyphen-less reference followed by an id starting with one of them would be read with a wrong
- * check digit (an engine quirk, see docs/LOAD-TEST.md).
+ * check digit (an engine quirk, see docs/operations/LOAD-TEST.md).
  */
 export const E2E_PREFIX = 'KT';
 

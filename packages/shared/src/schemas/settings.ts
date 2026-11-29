@@ -443,7 +443,7 @@ const scannerSchema = z.object({
   lanSyncEnabled: z.boolean().default(true),
   syncIntervalSeconds: z.number().int().min(5).max(3_600).default(30),
   pairingCodeTtlMinutes: z.number().int().min(1).max(1_440).default(15),
-  /** Update source of the app (see docs/SCANNER.md "App updates"). */
+  /** Update source of the app (see docs/reference/SCANNER.md "App updates"). */
   appUpdateSource: z.enum(APP_UPDATE_SOURCES).default('GITHUB'),
   /** Empty = the repository built into the app (set by the release build). */
   githubRepository: z

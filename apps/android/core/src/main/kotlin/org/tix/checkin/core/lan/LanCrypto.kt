@@ -8,7 +8,7 @@ import javax.crypto.spec.GCMParameterSpec
 import javax.crypto.spec.SecretKeySpec
 import org.tix.checkin.core.Base64Url
 
-/** Envelope crypto of the LAN protocol (docs/LAN.md): HKDF-SHA256 key, AES-256-GCM, bound AAD. */
+/** Envelope crypto of the LAN protocol (docs/reference/LAN.md): HKDF-SHA256 key, AES-256-GCM, bound AAD. */
 object LanCrypto {
     const val VERSION = "tix-lan-v1"
     const val NONCE_BYTES = 12

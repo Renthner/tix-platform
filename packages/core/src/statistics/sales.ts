@@ -1,6 +1,8 @@
 import type { Database } from '@tix/db';
+import { localized, type Translations } from '@tix/shared';
 import { sql, type SQL } from 'drizzle-orm';
 import type { CoreContext } from '../context';
+import { contentLocale } from '../content-locale';
 import { getSetting } from '../settings';
 import {
   chooseInterval,
@@ -39,6 +41,11 @@ import {
 export interface StatisticsQuery extends StatisticsFilter {
   /** Overrides "now" (tests; such results are not cached). */
   now?: Date;
+  /**
+   * Language of the category / tariff / block / event names (the admin's locale); default and
+   * unsupported values fall back to the shop default language.
+   */
+  locale?: string;
 }
 
 export interface KpiSet {
@@ -144,6 +151,9 @@ interface Scope {
   currency: string;
   timeZone: string;
   filter: StatisticsFilter;
+  /** Content locale of the names (normalised, part of the cache key). */
+  locale: string;
+  defaultLocale: string;
 }
 
 const list = (values: readonly string[]) =>
@@ -386,29 +396,99 @@ async function loadSeries(
   });
 }
 
-type ItemColumn = 'category_name' | 'ticket_type_name' | 'section_label';
+/**
+ * Breakdown dimensions of order items. The stored labels are snapshots in the buyer's language,
+ * so items are grouped by the referenced row and shown with its current name in the admin's
+ * locale (translation, else the base text in the shop default language; the snapshot only when
+ * the row no longer exists). Rows with the same resolved name (e.g. "Category 1" of several
+ * events) are merged, as before.
+ */
+type ItemDimension = 'category' | 'tariff' | 'section';
+
+const ITEM_DIMENSIONS: Record<
+  ItemDimension,
+  { idColumn: string; snapshot: string; table: string; fields: readonly string[] }
+> = {
+  category: {
+    idColumn: 'price_category_id',
+    snapshot: 'category_name',
+    table: 'price_categories',
+    fields: ['name'],
+  },
+  tariff: {
+    idColumn: 'ticket_type_id',
+    snapshot: 'ticket_type_name',
+    table: 'ticket_types',
+    fields: ['name'],
+  },
+  // Same text the ticket shows: the ticket label, else the section name.
+  section: {
+    idColumn: 'section_id',
+    snapshot: 'section_label',
+    table: 'seat_map_sections',
+    fields: ['ticket_label', 'name'],
+  },
+};
+
+const TRANSLATION_FIELD: Record<string, string> = { ticket_label: 'ticketLabel', name: 'name' };
 
 async function loadItemBreakdown(
   db: Database,
   scope: Scope,
   w: Window,
-  column: ItemColumn,
+  dimension: ItemDimension,
   limit: number,
 ): Promise<NamedBreakdown[]> {
-  const col = sql.raw(`oi.${column}`);
+  const d = ITEM_DIMENSIONS[dimension];
+  const idCol = sql.raw(`oi.${d.idColumn}`);
+  const snapshot = sql.raw(`oi.${d.snapshot}`);
+  const table = sql.raw(d.table);
+  const baseColumns = sql.join(
+    d.fields.map((field, i) => sql`ref.${sql.raw(field)} AS ${sql.raw(`base_${i}`)}`),
+    sql`, `,
+  );
   const rows = await run<Record<string, unknown>>(
     db,
-    sql`WITH ${ordCte(scope, w)}
-      SELECT ${col} AS name, count(*)::int AS tickets, sum(oi.price_gross)::bigint AS revenue
-      FROM order_items oi JOIN ord ON ord.id = oi.order_id
-      WHERE oi.status IN ${SOLD} ${eventFilter(scope.filter, 'oi')}
-      GROUP BY 1 ORDER BY tickets DESC, revenue DESC, name LIMIT ${limit}`,
+    sql`WITH ${ordCte(scope, w)}, agg AS (
+        SELECT ${idCol} AS ref_id, min(${snapshot}) AS snapshot, count(*)::int AS tickets,
+               sum(oi.price_gross)::bigint AS revenue
+        FROM order_items oi JOIN ord ON ord.id = oi.order_id
+        WHERE oi.status IN ${SOLD} ${eventFilter(scope.filter, 'oi')}
+        GROUP BY 1
+      )
+      SELECT agg.*, (ref.id IS NOT NULL) AS found, ref.translations, ${baseColumns}
+      FROM agg LEFT JOIN ${table} ref ON ref.id = agg.ref_id`,
   );
-  return rows.map((r) => ({
-    name: String(r.name),
-    tickets: num(r.tickets),
-    revenue: num(r.revenue),
-  }));
+  const merged = new Map<string, NamedBreakdown>();
+  for (const r of rows) {
+    let name = '';
+    if (r.found) {
+      const translations = (r.translations ?? null) as Translations | null;
+      for (let i = 0; i < d.fields.length && !name.trim(); i++) {
+        const base = r[`base_${i}`];
+        name = localized(
+          { translations },
+          TRANSLATION_FIELD[d.fields[i]!]!,
+          scope.locale,
+          scope.defaultLocale,
+          typeof base === 'string' ? base : null,
+        );
+      }
+    }
+    if (!name.trim()) name = r.snapshot == null ? '' : String(r.snapshot);
+    const entry = merged.get(name) ?? { name, tickets: 0, revenue: 0 };
+    entry.tickets += num(r.tickets);
+    entry.revenue += num(r.revenue);
+    merged.set(name, entry);
+  }
+  return [...merged.values()]
+    .sort(
+      (a, b) =>
+        b.tickets - a.tickets ||
+        b.revenue - a.revenue ||
+        (a.name < b.name ? -1 : a.name > b.name ? 1 : 0),
+    )
+    .slice(0, limit);
 }
 
 async function loadKeyed(
@@ -545,7 +625,7 @@ async function loadSalesCurve(db: Database, scope: Scope, w: Window): Promise<Sa
   if (eventIds.length === 0) return [];
   const rows = await run<Record<string, unknown>>(
     db,
-    sql`SELECT oi.event_id, e.title, e.starts_at,
+    sql`SELECT oi.event_id, e.title, e.translations, e.starts_at,
              LEAST(GREATEST((e.starts_at AT TIME ZONE e.time_zone)::date
                             - (o.paid_at AT TIME ZONE e.time_zone)::date, 0), 365) AS days_before,
              count(*)::int AS tickets, sum(oi.price_gross)::bigint AS revenue
@@ -554,7 +634,7 @@ async function loadSalesCurve(db: Database, scope: Scope, w: Window): Promise<Sa
         JOIN events e ON e.id = oi.event_id
         WHERE oi.event_id IN (${list(eventIds)}) AND oi.status IN ${SOLD}
           AND o.paid_at IS NOT NULL AND o.currency = ${scope.currency} ${orderFilter(f, 'o')}
-        GROUP BY 1, 2, 3, 4 ORDER BY e.starts_at, days_before DESC`,
+        GROUP BY oi.event_id, e.id, days_before ORDER BY e.starts_at, days_before DESC`,
   );
   const byEvent = new Map<string, SalesCurveEvent>();
   for (const r of rows) {
@@ -563,7 +643,13 @@ async function loadSalesCurve(db: Database, scope: Scope, w: Window): Promise<Sa
     if (!entry) {
       entry = {
         eventId: id,
-        title: String(r.title),
+        title: localized(
+          { translations: (r.translations ?? null) as Translations | null },
+          'title',
+          scope.locale,
+          scope.defaultLocale,
+          String(r.title),
+        ),
         startsAt: new Date(r.starts_at as string | Date).toISOString(),
         points: [],
         total: 0,
@@ -593,9 +679,9 @@ async function compute(db: Database, scope: Scope, now: Date): Promise<SalesStat
       loadKpis(db, scope, cur, prev),
       loadOtherCurrency(db, scope, cur),
       loadSeries(db, scope, cur, interval),
-      loadItemBreakdown(db, scope, cur, 'category_name', 12),
-      loadItemBreakdown(db, scope, cur, 'ticket_type_name', 12),
-      loadItemBreakdown(db, scope, cur, 'section_label', 10),
+      loadItemBreakdown(db, scope, cur, 'category', 12),
+      loadItemBreakdown(db, scope, cur, 'tariff', 12),
+      loadItemBreakdown(db, scope, cur, 'section', 10),
       loadKeyed(db, scope, cur, 'method'),
       loadKeyed(db, scope, cur, 'channel'),
     ]);
@@ -648,16 +734,21 @@ export async function getSalesStatistics(
   query: StatisticsQuery,
 ): Promise<SalesStatistics> {
   const general = await getSetting(ctx, 'general');
+  const { locale, defaultLocale } = await contentLocale(ctx, query.locale);
   const now = query.now ?? new Date();
   const scope: Scope = {
     currency: general.defaultCurrency,
     timeZone: general.defaultTimeZone,
     filter: query,
+    locale,
+    defaultLocale,
   };
   const range = resolveRange(query, now, scope.timeZone);
   const key = JSON.stringify([
     scope.currency,
     scope.timeZone,
+    scope.locale,
+    scope.defaultLocale,
     range.from,
     range.to,
     [...query.eventIds].sort(),

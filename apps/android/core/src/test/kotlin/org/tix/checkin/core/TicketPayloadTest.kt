@@ -10,7 +10,7 @@ import kotlin.test.assertTrue
 import org.bouncycastle.crypto.params.Ed25519PrivateKeyParameters
 import org.bouncycastle.crypto.signers.Ed25519Signer
 
-/** Port of packages/shared/test/tickets.test.ts. The vector is the one in docs/TICKETS.md. */
+/** Port of packages/shared/test/tickets.test.ts. The vector is the one in docs/reference/TICKETS.md. */
 class TicketPayloadTest {
     private val seed = ByteArray(32) { it.toByte() }
     private val publicKey = "A6EHv_POEL4dcN0Y50vAmWfk1jCbpQ1fHdyGZBJVMbg"

@@ -139,7 +139,7 @@ export class Vu {
   async call(label, method, path, json) {
     const headers = { cookie: this.cookieHeader(), origin: this.cfg.origin };
     if (this.cfg.fakeIp) headers['x-forwarded-for'] = this.ip;
-    // Sanctioned load test (docs/LOAD-TEST.md): skips ONLY the per-IP throughput limits.
+    // Sanctioned load test (docs/operations/LOAD-TEST.md): skips ONLY the per-IP throughput limits.
     if (this.cfg.loadtestToken) headers['x-tix-loadtest'] = this.cfg.loadtestToken;
     if (json !== undefined) headers['content-type'] = 'application/json';
     // Page loads look like a browser navigation (the shop's page cache only serves those).

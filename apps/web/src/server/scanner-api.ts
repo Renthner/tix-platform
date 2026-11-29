@@ -119,7 +119,7 @@ export async function deviceRoute(
       }
       throw err;
     }
-    // One bucket per route, matching the limits documented in docs/SCANNER.md.
+    // One bucket per route, matching the limits documented in docs/reference/SCANNER.md.
     await enforceRateLimit(`scanner:${options.route}`, device.id, options.perMinute, 60_000);
     return await fn({ device });
   } catch (err) {

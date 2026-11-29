@@ -24,7 +24,7 @@ class GithubUpdateException(val kind: Kind, val retryAtMillis: Long = 0, cause: 
 }
 
 /**
- * Finds the newest installable release of a GitHub repository (docs/SCANNER.md "App updates").
+ * Finds the newest installable release of a GitHub repository (docs/reference/SCANNER.md "App updates").
  *
  * Requests are kept far below the unauthenticated limit of 60 per hour: the release list is cached for an hour
  * (automatic checks), refreshed with `If-None-Match` (a 304 is free), and after a 403/429 nothing is sent until

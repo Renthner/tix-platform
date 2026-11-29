@@ -11,7 +11,7 @@ import {
 } from '../src';
 import { ed25519Signer, generateEd25519KeyMaterial, publicKeyFromSeed } from '../src/server';
 
-/** Fixed vector (also in docs/TICKETS.md): seed = bytes 0x00..0x1f. Ed25519 is deterministic. */
+/** Fixed vector (also in docs/reference/TICKETS.md): seed = bytes 0x00..0x1f. Ed25519 is deterministic. */
 const SEED = Uint8Array.from({ length: 32 }, (_, i) => i);
 const VECTOR = {
   publicKey: 'A6EHv_POEL4dcN0Y50vAmWfk1jCbpQ1fHdyGZBJVMbg',

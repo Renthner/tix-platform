@@ -500,6 +500,129 @@ describe.skipIf(!adminUrl)('sales statistics (integration)', () => {
     expect(stats.series.reduce((s, p) => s + p.refunds, 0)).toBe(stats.kpis.current.refunds);
   });
 
+  it('groups items by the referenced row, not by the buyer-language snapshot', async () => {
+    const db = handle.db;
+    const [tax] = await db.select().from(taxRates).limit(1);
+    const [venue] = await db.select().from(venues).limit(1);
+    const [map] = await db
+      .insert(seatMaps)
+      .values({
+        venueId: venue!.id,
+        kind: 'EVENT',
+        name: 'Show 3',
+        canvasWidth: 100,
+        canvasHeight: 100,
+      })
+      .returning();
+    const [section] = await db
+      .insert(seatMapSections)
+      .values({
+        seatMapId: map!.id,
+        type: 'STANDING',
+        name: 'Stalls',
+        ticketLabel: 'Stalls',
+        translations: { de: { ticketLabel: 'Parkett' } },
+        capacity: 100,
+        geometry: { type: 'rect', x: 0, y: 0, width: 50, height: 50, rotation: 0 },
+      })
+      .returning();
+    const [ev] = await db
+      .insert(events)
+      .values({
+        venueId: venue!.id,
+        seatMapId: map!.id,
+        slug: `e-${randomUUID().slice(0, 6)}`,
+        title: 'Show 3',
+        translations: { de: { title: 'Vorstellung 3' } },
+        startsAt: new Date('2026-06-25T18:00:00Z'),
+        timeZone: 'Europe/Berlin',
+        currency: 'EUR',
+        taxRateId: tax!.id,
+        status: 'PUBLISHED',
+      })
+      .returning();
+    // Base text in the shop default language (en), German translation.
+    const [cat] = await db
+      .insert(priceCategories)
+      .values({
+        eventId: ev!.id,
+        name: 'Category 2',
+        translations: { de: { name: 'Kategorie 2' } },
+        color: '#334455',
+        basePrice: 1000,
+      })
+      .returning();
+    const [tariff] = await db
+      .insert(ticketTypes)
+      .values({ eventId: ev!.id, name: 'Adult', translations: { de: { name: 'Erwachsene' } } })
+      .returning();
+    const [buyer] = await db
+      .insert(customers)
+      .values({
+        email: `c3-${randomUUID().slice(0, 6)}@example.test`,
+        firstName: 'C',
+        lastName: 'Three',
+      })
+      .returning();
+    // One English and one German buyer: the snapshots differ, the referenced rows are the same.
+    for (const [locale, categoryName, ticketTypeName, sectionLabel] of [
+      ['en', 'Category 2', 'Adult', 'Stalls'],
+      ['de', 'Kategorie 2', 'Erwachsene', 'Parkett'],
+    ] as const) {
+      const [order] = await db
+        .insert(orders)
+        .values({
+          orderNumber: `S-${randomUUID().slice(0, 8)}`,
+          channel: 'ONLINE',
+          customerId: buyer!.id,
+          email: 'buyer@example.test',
+          firstName: 'A',
+          lastName: 'B',
+          locale,
+          currency: 'EUR',
+          status: 'PAID',
+          paymentMethod: 'PAYPAL',
+          subtotalGross: 1000,
+          feeTotal: 0,
+          totalGross: 1000,
+          totalNet: 935,
+          totalTax: 65,
+          amountPaid: 1000,
+          paidAt: new Date('2026-06-13T10:00:00Z'),
+          createdAt: new Date('2026-06-13T10:00:00Z'),
+        })
+        .returning();
+      await db.insert(orderItems).values({
+        orderId: order!.id,
+        eventId: ev!.id,
+        kind: 'GENERAL_ADMISSION',
+        sectionId: section!.id,
+        priceCategoryId: cat!.id,
+        ticketTypeId: tariff!.id,
+        status: 'CONFIRMED',
+        sectionLabel,
+        categoryName,
+        ticketTypeName,
+        unitPriceGross: 1000,
+        priceGross: 1000,
+        taxRateBasisPoints: 700,
+        priceNet: 935,
+        taxAmount: 65,
+      });
+    }
+    const query = { ...BASE, eventIds: [ev!.id] };
+    const en = await getSalesStatistics(handle, { ...query, locale: 'en' });
+    expect(en.byCategory).toEqual([{ name: 'Category 2', tickets: 2, revenue: 2000 }]);
+    expect(en.byTariff).toEqual([{ name: 'Adult', tickets: 2, revenue: 2000 }]);
+    expect(en.bySection).toEqual([{ name: 'Stalls', tickets: 2, revenue: 2000 }]);
+    expect(en.salesCurve.map((e) => e.title)).toEqual(['Show 3']);
+    const de = await getSalesStatistics(handle, { ...query, locale: 'de' });
+    expect(de.byCategory).toEqual([{ name: 'Kategorie 2', tickets: 2, revenue: 2000 }]);
+    expect(de.byTariff).toEqual([{ name: 'Erwachsene', tickets: 2, revenue: 2000 }]);
+    expect(de.bySection).toEqual([{ name: 'Parkett', tickets: 2, revenue: 2000 }]);
+    expect(de.salesCurve.map((e) => e.title)).toEqual(['Vorstellung 3']);
+  });
+
   it('caches results per filter', async () => {
     clearSalesStatisticsCache();
     const { now: _now, ...rest } = BASE;

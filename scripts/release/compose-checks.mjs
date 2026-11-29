@@ -18,7 +18,7 @@ export function releaseComposeProblems(text) {
 }
 
 // Volume keys are part of the upgrade contract: installations migrated from the three-image layout
-// (docs/MIGRATE-SINGLE-IMAGE.md) reuse their data by declaring the same names.
+// (docs/operations/MIGRATE-SINGLE-IMAGE.md) reuse their data by declaring the same names.
 export const REQUIRED_VOLUMES = ['postgres-data', 'redis-data', 'tix-data'];
 export const DEPLOY_SERVICES = ['postgres', 'redis', 'tix'];
 

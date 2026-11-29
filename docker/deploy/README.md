@@ -1,4 +1,6 @@
-# TIX Platform **TIX_VERSION** - deployment
+# TIX Platform v__TIX_VERSION__ - deployment
+
+**English** | [Deutsch](README.de.md)
 
 Runs the published container image `ghcr.io/__TIX_IMAGE_OWNER__/tix` (shop, admin, realtime
 gateway and worker in one container) together with PostgreSQL and Redis; nothing is built on the
@@ -6,9 +8,9 @@ server. You need exactly **two files**: `docker-compose.yml` and `.env`.
 
 Requirements: Docker Engine with **Docker Compose >= 2.23.1** (`docker compose version`; distribution packages are often older: install Docker from Docker's official repository).
 
-The complete step-by-step guide (HTTPS with your own reverse proxy: Caddy, Traefik, nginx, Nginx Proxy Manager; first configuration; troubleshooting): https://github.com/__TIX_REPOSITORY__/blob/v__TIX_VERSION__/docs/INSTALL.md
+The complete step-by-step guide (HTTPS with your own reverse proxy: Caddy, Traefik, nginx, Nginx Proxy Manager; first configuration; troubleshooting): https://github.com/__TIX_REPOSITORY__/blob/v__TIX_VERSION__/docs/operations/INSTALL.md
 
-> **Upgrading from the three-image layout** (`tix-web` / `tix-worker` / `tix-realtime`, bundled Caddy and MinIO)? Do not replace your compose file: follow https://github.com/__TIX_REPOSITORY__/blob/v__TIX_VERSION__/docs/MIGRATE-SINGLE-IMAGE.md
+> **Upgrading from the three-image layout** (`tix-web` / `tix-worker` / `tix-realtime`, bundled Caddy and MinIO)? Do not replace your compose file: follow https://github.com/__TIX_REPOSITORY__/blob/v__TIX_VERSION__/docs/operations/MIGRATE-SINGLE-IMAGE.md
 
 ## Quick start
 
@@ -57,7 +59,7 @@ not a loopback address, so `http://<server-ip>:8080` does not work directly: add
 `TIX_PROXY_SOCKET_TIMEOUT_MS` (120000), `TIX_PROXY_REQUEST_TIMEOUT_MS` (3600000),
 `TIX_PROXY_MAX_CONNS_PER_IP` (200); `0` disables each. Each process only receives the secrets it needs
 and the internal realtime/worker ports listen on `127.0.0.1` inside the container. Details:
-[docs/INSTALL.md](../../docs/INSTALL.md#built-in-proxy-host-check-and-limits).
+https://github.com/__TIX_REPOSITORY__/blob/v__TIX_VERSION__/docs/operations/INSTALL.md#built-in-proxy-host-check-and-limits
 
 ## Update
 
@@ -78,7 +80,7 @@ Before database changes of an update are applied, an encrypted database backup i
 automatically (Admin -> Backups, "Before update"); if that fails, nothing is migrated. Restoring it
 keeps the new version and brings back the old data; going back to an older version is not supported
 once a newer schema was applied (`tix-update.sh` refuses a lower version without `--force`). The running
-version is shown in Admin -> System and in the admin sidebar (also in `GET /api/health` with the metrics bearer token).
+version is shown in Admin -> System status and in the admin sidebar (also in `GET /api/health` with the metrics bearer token).
 
 ## Versions
 
@@ -121,4 +123,4 @@ cosign verify ghcr.io/__TIX_IMAGE_OWNER__/tix:__TIX_VERSION__ \
 
 The image is available for linux/amd64 and linux/arm64.
 
-More: https://github.com/__TIX_REPOSITORY__/blob/v__TIX_VERSION__/docs/RELEASES.md
+More: https://github.com/__TIX_REPOSITORY__/blob/v__TIX_VERSION__/docs/operations/RELEASES.md

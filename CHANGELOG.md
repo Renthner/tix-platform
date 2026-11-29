@@ -4,9 +4,50 @@ All notable changes to this project are documented in this file.
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and this project
 adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html) with pre-release tags
-(`alpha.N`, `beta.N`, `rc.N`). See [docs/RELEASES.md](docs/RELEASES.md).
+(`alpha.N`, `beta.N`, `rc.N`). See [docs/operations/RELEASES.md](docs/operations/RELEASES.md).
 
 ## [Unreleased]
+
+## [1.0.0-beta.1] - 2026-11-29
+
+First beta: feature-complete and being field-tested. No database migration in this release.
+
+### Added
+
+- **Complete documentation in English and German**: every guide, operations and reference
+  document now exists in both languages (`NAME.md` / `NAME.de.md`, language switch at the top),
+  organised into `docs/guides/` (organisers), `docs/operations/` (running an installation) and
+  `docs/reference/` (developers), with a bilingual index in `docs/README.md`.
+- **Organiser handbook** (`docs/guides/`): first steps, seating plans, sales & waiting room,
+  payments & bank reconciliation, tickets & e-mails, orders & box office, check-in.
+- New README with screenshots of a fictional demo shop; the screenshots can be regenerated with
+  `scripts/screenshots/` (isolated stack with demo data).
+- The deploy bundle (`tix-deploy-<version>.zip`) contains a German `README.de.md`.
+
+### Changed
+
+- Documentation moved: install, backup, storage, release, security and load-test guides are now
+  in `docs/operations/`, the technical references (architecture, database, Redis, tickets, scanner
+  API, LAN sync) in `docs/reference/`. The German landing page is `README.de.md` in the root again.
+  `docs/MIGRATE-SINGLE-IMAGE.md` remains as a pointer for older `tix-update.sh` copies.
+- Admin hints for the receiving bank account and full discounts name the current menu entries
+  ("Bank & review", "Settings → Cart & seats").
+
+- Seats in another buyer's cart look as before alpha.49 again: only the configurable seat colour,
+  no dashed outline (shop plan, box office, seat change, legend). Screen-reader and text state
+  names are unchanged.
+
+### Fixed
+
+- Admin pricing: price categories created without a price (seat plan swap, plan import, event
+  import) now show "Active" checked as soon as a price is entered, matching the automatic
+  activation on save. New categories and tariffs stay active by default; saved categories keep
+  their value.
+- Sales statistics: categories, tariffs and blocks are grouped by the actual category / tariff /
+  block instead of the name stored with the order item (which is in the buyer's language), so the
+  same category no longer appears twice ("Kategorie 2" and "Category 2"). Names, including the
+  event titles of the sales curve, are shown in the admin's language (fallback: shop default
+  language).
 
 ## [1.0.0-alpha.49] - 2026-11-29
 
@@ -474,7 +515,7 @@ ETIMEDOUT` lines (a ~2 minute wait, then a 504). The built-in proxy opened up to
   the process counts are only in `/__tix/health?detail=1` from loopback, not in the public answer). The database pool budget of 20 is divided by the process count (an explicit
   `WEB_DATABASE_POOL_MAX` applies per process); startup warns when the heap limits exceed the
   container memory limit. Default is `1` (unchanged). Measured on one machine with 600 simulated shoppers and a 4-CPU
-  container: cart p95 1.5 s with one process, 0.11 s with three. See [Scaling to more cores](docs/INSTALL.md#scaling-to-more-cores).
+  container: cart p95 1.5 s with one process, 0.11 s with three. See [Scaling to more cores](docs/operations/INSTALL.md#scaling-to-more-cores).
 - **"Any category" on the waiting list.** The sign-up form always offers "Any category – notify me for every
   category" (preselected when the whole event is out) next to the sold-out categories, in one banner. An entry
   without category is notified when at least one category has enough tickets for the requested number. One

@@ -215,7 +215,7 @@ export async function githubStaffDownloadUrl(ctx: CoreContext): Promise<string |
 
 /**
  * Update info for paired devices from the uploaded releases; null when none is published. Also served in source
- * GITHUB so apps without GitHub support can step up once (see docs/SCANNER.md "App updates").
+ * GITHUB so apps without GitHub support can step up once (see docs/reference/SCANNER.md "App updates").
  */
 export async function appLatestInfo(ctx: CoreContext): Promise<AppLatestResponse | null> {
   const release = await getCurrentApkRelease(ctx);

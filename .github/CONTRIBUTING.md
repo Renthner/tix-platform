@@ -1,5 +1,7 @@
 # Contributing
 
+**English** | [Deutsch](CONTRIBUTING.de.md)
+
 Thank you for helping! Bug reports, documentation fixes and pull requests are welcome.
 
 ## Licence
@@ -26,7 +28,7 @@ See [Development in the README](../README.md#development): Node.js 24.7+, pnpm, 
   released. Constraints on large tables are added as `NOT VALID` and checked later with `VALIDATE CONSTRAINT`;
   big index builds go into their own migration file (the runner uses one transaction, so `CONCURRENTLY` needs a
   runner change first). Details in
-  [docs/DATABASE.md](../docs/DATABASE.md#migration-rules).
+  [docs/reference/DATABASE.md](../docs/reference/DATABASE.md#migration-rules).
 - Nothing organisation-specific in the repository: no real names, domains, bank data or secrets.
   Business settings belong in the Admin Portal, not in code.
 - Update the documentation and add a line under `[Unreleased]` in [CHANGELOG.md](../CHANGELOG.md)
@@ -34,16 +36,22 @@ See [Development in the README](../README.md#development): Node.js 24.7+, pnpm, 
 
 ## End-to-end tests
 
-`pnpm test:e2e` runs the Playwright suite in `apps/e2e/` (shop, 404 pages, admin, CSP) against an
-isolated Docker stack: it builds the web, worker and realtime images of your working tree, starts
-them as compose project `tix-e2e` on port 18090 (nothing else on your machine is touched),
-creates an admin, seeds the demo event, runs the tests and removes the stack again. Needs Docker,
-`pnpm install` and the browser once: `npx playwright install chromium`.
+`pnpm test:e2e` runs the Playwright suite in `apps/e2e/` (shop, admin, CSP, accessibility checks
+with axe, and more) against an isolated Docker stack: it builds the single `tix` image of your
+working tree, starts it as compose project `tix-e2e` on port 18090 (nothing else on your machine is
+touched), creates an admin, seeds the demo event, runs the tests and removes the stack again. Needs
+Docker, `pnpm install` and the browser once: `npx playwright install chromium`.
 
-- `E2E_SKIP_BUILD=1` reuses the images of the last run (`tix-e2e/tix-*:local`).
-- `E2E_KEEP=1` leaves the stack running afterwards and prints its admin login and the command to
-  stop it; run single tests with `pnpm test:e2e -- shop.spec.ts` (arguments go to Playwright).
-- `E2E_PORT` changes the HTTP port. In CI the HTML report and traces are uploaded on failure.
+| Variable           | Effect                                                                                 |
+| ------------------ | -------------------------------------------------------------------------------------- |
+| `E2E_SKIP_BUILD=1` | Reuse the image of the last run (`tix-e2e/tix:local`).                                 |
+| `E2E_KEEP=1`       | Leave the stack running afterwards; prints the admin login and the command to stop it. |
+| `E2E_PORT`         | Change the HTTP port (default 18090).                                                  |
+
+Run single tests with `pnpm test:e2e -- shop.spec.ts` (arguments go to Playwright). The Playwright
+projects in `apps/e2e/playwright.config.ts` list their spec files explicitly (`testMatch`): **a new
+spec file must be added there**, otherwise it never runs. In CI the HTML report and traces are
+uploaded on failure.
 
 ## Pull requests
 

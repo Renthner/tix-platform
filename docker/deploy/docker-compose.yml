@@ -27,7 +27,7 @@ services:
   tix:
     # TIX_VERSION: a channel (stable, next, 1, 1.0) or an exact version, set in .env. The message
     # below shows when .env still comes from the three-image layout (it has TIX_CHANNEL instead).
-    image: ghcr.io/TIX_IMAGE_OWNER_DEFAULT/tix:${TIX_VERSION:?set TIX_VERSION in .env - upgrading from the three-image layout (tix-web / tix-worker / tix-realtime)? Do NOT continue, read docs/MIGRATE-SINGLE-IMAGE.md first}
+    image: ghcr.io/TIX_IMAGE_OWNER_DEFAULT/tix:${TIX_VERSION:?set TIX_VERSION in .env - upgrading from the three-image layout (tix-web / tix-worker / tix-realtime)? Do NOT continue, read docs/operations/MIGRATE-SINGLE-IMAGE.md first}
     init: true
     restart: unless-stopped
     stop_grace_period: 40s
@@ -38,7 +38,7 @@ services:
     # Everything else in .env (optional settings such as LOG_LEVEL or the S3_* variables) is passed on.
     env_file: .env
     environment:
-      APP_URL: '${APP_URL:?set APP_URL in .env (a .env of the three-image layout? read docs/MIGRATE-SINGLE-IMAGE.md first)}'
+      APP_URL: '${APP_URL:?set APP_URL in .env (a .env of the three-image layout? read docs/operations/MIGRATE-SINGLE-IMAGE.md first)}'
       POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?set POSTGRES_PASSWORD in .env}
       APP_ENCRYPTION_KEYS: '${APP_ENCRYPTION_KEYS:?set APP_ENCRYPTION_KEYS in .env - create one with: docker run --rm ghcr.io/TIX_IMAGE_OWNER_DEFAULT/tix:__TIX_VERSION__ keygen}'
       # Empty = no proxy is trusted: every visitor then appears with the address of your reverse proxy.

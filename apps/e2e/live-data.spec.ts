@@ -1,7 +1,7 @@
 import { expect, test, type Browser, type Page } from '@playwright/test';
 import { EVENT_SLUG } from './helpers';
 
-// Shop pages are served from the shop data cache (docs/ARCHITECTURE.md). Admin edits must show on
+// Shop pages are served from the shop data cache (docs/reference/ARCHITECTURE.md). Admin edits must show on
 // the very next page load of a visitor; live state must never lag. Runs with the stored admin
 // session; visitors are fresh contexts without cookies.
 

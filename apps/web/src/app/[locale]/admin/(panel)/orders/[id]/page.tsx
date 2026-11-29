@@ -125,7 +125,7 @@ export default async function OrderDetailPage({
   const open = order.status === 'PENDING' || order.status === 'AWAITING_PAYMENT';
   const address = order.billingAddress;
   const canRefund = hasRole(session, ['FINANCE']);
-  // Cancelling paid orders and recording payments: finance and event managers (docs/ADMIN-SECURITY.md).
+  // Cancelling paid orders and recording payments: finance and event managers (docs/operations/ADMIN-SECURITY.md).
   const canCancelPaid = hasRole(session, ['FINANCE', 'EVENT_MANAGER']);
   const canManage = hasRole(session, ['FINANCE', 'EVENT_MANAGER']);
   const canOpenEvents = hasRole(session, ['EVENT_MANAGER']);

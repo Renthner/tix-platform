@@ -1,7 +1,7 @@
 /**
  * Signed ticket QR payload (format "tix v1"). Isomorphic: parsing and verification use only
  * WebCrypto (`crypto.subtle`, Ed25519) so the same code runs in the browser, Node and – as a
- * specification – in the Kotlin scanner. The byte-exact format is documented in docs/TICKETS.md.
+ * specification – in the Kotlin scanner. The byte-exact format is documented in docs/reference/TICKETS.md.
  *
  *   tix://v1/{keyId}.{eventId}.{ticketId}.{seatInfo}.{signature}
  *

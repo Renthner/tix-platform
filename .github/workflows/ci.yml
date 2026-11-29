@@ -25,7 +25,7 @@ jobs:
   node:
     name: Typecheck, format, tests
     # Fork PRs run only on GitHub-hosted runners (no CI_RUNS_ON override): on a self-hosted runner they
-    # would execute foreign code (see docs/RELEASES.md).
+    # would execute foreign code (see docs/operations/RELEASES.md).
     if: ${{ github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository || vars.CI_RUNS_ON == '' }}
     runs-on: ${{ (vars.CI_RUNS_ON != '' && github.actor != 'dependabot[bot]') && fromJSON(vars.CI_RUNS_ON) || 'ubuntu-latest' }}
     timeout-minutes: 30

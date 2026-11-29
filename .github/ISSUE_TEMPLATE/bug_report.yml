@@ -6,7 +6,7 @@ body:
     attributes:
       value: |
         Thanks for reporting! Please check the troubleshooting table in
-        [docs/INSTALL.md](https://github.com/Renthner/tix-platform/blob/main/docs/INSTALL.md#troubleshooting) first.
+        [docs/operations/INSTALL.md](https://github.com/Renthner/tix-platform/blob/main/docs/operations/INSTALL.md#troubleshooting) first.
         **Remove passwords, keys and customer data from everything you paste.**
   - type: input
     id: version

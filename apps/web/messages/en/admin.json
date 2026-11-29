@@ -1269,7 +1269,7 @@
       "ipLimitHint": "Generous safety net on top of the per-browser limits; many visitors can share one address (e.g. company or mobile networks). Empty or 0 = off (default). Only enable it when the real visitor address reaches the application (see the detected address above).",
       "seatIpLimitHint": "Protection against scripts that click seats en masse, on top of the per-browser limit. Default 600 – normal buyers do not reach it even when sharing an address. Empty or 0 = off. If the real visitor address does not reach the application (see above), all visitors share this limit.",
       "detectedIp": "Detected IP of your current request: {ip}",
-      "detectedIpPrivateWarning": "This looks like a private or loopback address, so a reverse proxy in front of the application probably hides the real visitor addresses. All visitors would then share one IP limit. Set TRUSTED_PROXIES in your .env (see docs/INSTALL) before enabling an IP limit.",
+      "detectedIpPrivateWarning": "This looks like a private or loopback address, so a reverse proxy in front of the application probably hides the real visitor addresses. All visitors would then share one IP limit. Set TRUSTED_PROXIES in your .env (see docs/operations/INSTALL) before enabling an IP limit.",
       "maxTicketsPerOrder": "Max. tickets per order",
       "maxTicketsPerCustomer": "Max. tickets per customer and event",
       "unlimitedHint": "Empty = unlimited.",
@@ -1457,14 +1457,14 @@
         "NO_INVOICE": "Do not issue an invoice"
       },
       "zeroValueInvoiceNote": "Invoice note for orders reduced to 0.00",
-      "zeroValueInvoiceNoteHint": "Printed on the invoice of an order that a discount code reduced to 0.00 when “Full discounts” (Settings → Checkout) is set to “Allow and print the invoice note”. Word it as agreed with your tax adviser. Empty = no note. Missing languages use the shop default language.",
+      "zeroValueInvoiceNoteHint": "Printed on the invoice of an order that a discount code reduced to 0.00 when “Full discounts” (Settings → Cart & seats) is set to “Allow and print the invoice note”. Word it as agreed with your tax adviser. Empty = no note. Missing languages use the shop default language.",
       "discountNoteOnAllInvoices": "Print the note on every discounted invoice",
       "discountNoteOnAllInvoicesHint": "Also prints the note on invoices that contain a discount code but still have an amount to pay."
     },
     "bankTransfer": {
       "title": "Bank transfer (prepayment)",
       "description": "Payment terms, reminders and automatic matching for orders paid by bank transfer.",
-      "overrideNotice": "These are global defaults. Events can override the payment term, reminder and cancellation days and the cut-off before the event. The receiving bank account is managed under “Bank & payments”.",
+      "overrideNotice": "These are global defaults. Events can override the payment term, reminder and cancellation days and the cut-off before the event. The receiving bank account is managed under “Bank & review”.",
       "enabled": "Offer bank transfer",
       "enabledHint": "Seats are reserved until the payment arrives or the order is cancelled.",
       "paymentReferencePrefix": "Payment reference prefix",
@@ -1483,7 +1483,7 @@
       "disableDaysBeforeEventHint": "0 = available until the event starts.",
       "autoMatchTolerance": "Matching tolerance",
       "autoMatchToleranceHint": "Accepted deviation of the transferred amount for automatic matching; 0.00 = exact amount only.",
-      "bankAccountNotice": "The account holder, IBAN and BIC shown in the confirmation e-mail come from the default receiving account under “Bank & payments”.",
+      "bankAccountNotice": "The account holder, IBAN and BIC shown in the confirmation e-mail come from the default receiving account under “Bank & review”.",
       "regions": {
         "nationwide": "Nationwide holidays only",
         "BW": "Baden-Württemberg",

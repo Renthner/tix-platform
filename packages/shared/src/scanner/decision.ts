@@ -9,7 +9,7 @@ import type {
 
 /**
  * Scan decision table shared by the server (online scans, offline batch merge) and – as a
- * specification, see docs/SCANNER.md – by the Android app. Pure: no I/O, no clock.
+ * specification, see docs/reference/SCANNER.md – by the Android app. Pure: no I/O, no clock.
  */
 
 /** What the decision needs to know about a ticket. */

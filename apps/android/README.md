@@ -1,10 +1,12 @@
 # Check-in App (Android)
 
+**English** | [Deutsch](README.de.md)
+
 Offline-first door scanner. Native Kotlin, Jetpack Compose (Material 3), CameraX + ML Kit
 barcode scanning (bundled model, QR only), Ktor client (OkHttp engine, kotlinx.serialization),
-WorkManager, Room (SQLite, KSP 2.3.13 + Room 2.8.5 work with AGP 9.5.1 built-in Kotlin 2.4.21).
-Distributed as a signed APK that is sideloaded (no Play Store). LAN sync via a master device
-is built on the `ScanAuthority` seam (see "LAN protocol").
+WorkManager and Room (SQLite, annotation processing with KSP). All versions are pinned in
+`gradle/libs.versions.toml`. Distributed as a signed APK that is sideloaded (no Play Store). LAN
+sync via a master device is built on the `ScanAuthority` seam (see "LAN protocol").
 
 This directory is a standalone Gradle build. It is **not** part of the pnpm workspace or the
 Turbo pipelines (there is no `package.json`), so `pnpm typecheck` / `pnpm test` ignore it.
@@ -13,12 +15,12 @@ Turbo pipelines (there is no `package.json`), so `pnpm typecheck` / `pnpm test` 
 
 | Module  | Type            | Purpose                                                                         |
 | ------- | --------------- | ------------------------------------------------------------------------------- |
-| `:core` | pure Kotlin/JVM | Ticket QR parsing + Ed25519 verification, scan decisions, URL policy, utilities |
-| `:app`  | Android app     | Compose UI, CameraX/ML Kit scanner, HTTP client, (later) Room + WorkManager sync |
+| `:core` | pure Kotlin/JVM | Ticket QR parsing + Ed25519 verification, scan decisions, sync, LAN protocol, URL policy |
+| `:app`  | Android app     | Compose UI, CameraX/ML Kit scanner, HTTP client, Room + WorkManager sync, LAN master     |
 
 Everything that can be unit-tested lives in `:core` (JUnit 5). `:core` has no Android
-dependencies; the later LAN-sync protocol logic belongs there too so a master device and the
-other scanners share one implementation.
+dependencies; the LAN-sync protocol logic lives there too, so the master device and the other
+scanners share one implementation.
 
 Package `org.tix.checkin`, application id `org.tix.checkin`, app name "TIX Check-in" (organiser
 branding comes from the server). UI languages: English (default) and German
@@ -26,7 +28,7 @@ branding comes from the server). UI languages: English (default) and German
 
 ## Architecture
 
-Contract: `docs/SCANNER.md`. All DTOs live in one file, `core/.../contract/Contract.kt` (shared
+Contract: `docs/reference/SCANNER.md`. All DTOs live in one file, `core/.../contract/Contract.kt` (shared
 `ScannerJson`: `explicitNulls = false`, because the server treats `"ticketId": null` as present;
 unknown enum values degrade to `UNKNOWN`/RED instead of failing a response).
 
@@ -40,8 +42,8 @@ unknown enum values degrade to `UNKNOWN`/RED instead of failing a response).
 | `:app` `ui`          | Compose screens: pairing, events, scanner + result overlay, lookup, history, settings        |
 
 `ScanAuthority` decides "where do scans go / who decides": the app wires
-`FallbackScanAuthority(server = ServerScanAuthority, local = LocalScanAuthority)`; the LAN work
-package adds a master-device authority there.
+`FallbackScanAuthority(server = ServerScanAuthority, local = LocalScanAuthority)`; with LAN sync
+switched on, the LAN master authority sits between the two (see "LAN protocol").
 
 ### Offline behaviour
 
@@ -71,25 +73,25 @@ package adds a master-device authority there.
 
 ### LAN protocol
 
-Several scanners in one venue WiFi sync through ONE master device (Settings -> LAN) so a ticket cannot
+Several scanners in one venue WiFi sync through ONE master device (app Settings -> LAN sync) so a ticket cannot
 enter at two doors during an internet outage. Chain per scan: server -> LAN master -> this device alone.
 Discovery by DNS-SD `_tixscan._tcp` (manual `host:port` fallback); every message is AES-256-GCM encrypted
 with a key derived (HKDF-SHA256) from the event's `lan.secret`, bound to method/path/event/time/device,
 replay- and clock-protected; an outdated key is reported ("LAN key outdated - sync with server").
-Full specification, security model and limits: `docs/LAN.md`. Code: `:core` `lan` package (+ tests), `:app` `lan` package.
+Full specification, security model and limits: `docs/reference/LAN.md`. Code: `:core` `lan` package (+ tests), `:app` `lan` package.
 Every read-modify-write of ticket rows runs under one shared lock (`dbLock`; `Locked*Store` wrappers in `:core`).
 
 ### Pairing with a local server
 
-Set Settings -> Scanner -> server URL in the admin to the PC's LAN address (e.g.
-`http://192.168.1.20:8080`; `localhost` is not reachable from a phone), create a pairing code in
-Check-in devices and scan its QR code in the app (or enter address + code manually). Cleartext
+Set Settings -> Scanner app -> _Server address for the app_ in the admin to the PC's LAN address
+(e.g. `http://192.168.1.20:8080`; `localhost` is not reachable from a phone), create a pairing code
+under **Check-in devices** (menu entry _Scanner devices_) and scan its QR code in the app (or enter address + code manually). Cleartext
 http is only accepted for local-network hosts (see below).
 
 ## Ticket QR verification (`:core`)
 
 `TicketPayload.parse` / `TicketPayload.verify` are a byte-for-byte port of
-`packages/shared/src/tickets/qr.ts`; the format and the test vector are in `docs/TICKETS.md`.
+`packages/shared/src/tickets/qr.ts`; the format and the test vector are in `docs/reference/TICKETS.md`.
 Ed25519 uses the BouncyCastle lightweight API (`Ed25519Signer`) because the platform provider only
 has Ed25519 from API 33 and the app supports API 26+. The scalar half `S >= L` of a signature is
 rejected explicitly. Verifiers must pass the expected event id (WRONG_EVENT is decided before any
@@ -160,7 +162,8 @@ macOS/Linux and troubleshooting follow below.
 - **A JDK 17 or newer** for Gradle. Android Studio's bundled JBR works, a separately installed JDK
   (17-25) works too. If `java -version` fails, set `JAVA_HOME` to Android Studio's `jbr` folder
   (Windows: `C:\Program Files\Android\Android Studio\jbr`).
-- Nothing else: the Gradle wrapper is checked in (Gradle 9.9.0, checksum pinned).
+- Nothing else: the Gradle wrapper is checked in (version and checksum pinned in
+  `gradle/wrapper/gradle-wrapper.properties`).
 
 **Android SDK location.** Gradle uses, in this order: `ANDROID_HOME` / `ANDROID_SDK_ROOT`, `sdk.dir` in
 `apps/android/local.properties`, or - if neither is set - the default install location
@@ -259,7 +262,7 @@ release you install over an older one needs a **higher `versionCode`**:
    uninstall it first (`adb uninstall org.tix.checkin` or long-press the app icon -> *Uninstall*).
 
 5. **Connect it to your server:** a phone cannot reach `localhost`. In the admin portal set
-   *Settings -> Scanner -> Server address for the app* to an address the phone can reach, e.g. the PC's WiFi IP
+   *Settings -> Scanner app -> Server address for the app* to an address the phone can reach, e.g. the PC's WiFi IP
    `http://192.168.x.y:8080` (phone and PC in the same WiFi; allow the port in the Windows firewall if
    needed), then *Check-in devices -> Pair device* and scan the QR code with the app. Plain `http://`
    is only accepted for private network addresses; everything public must use `https://`.
@@ -290,7 +293,7 @@ manual check-in and an offline check-in.
 
 ### Updates from GitHub releases (default)
 
-By default the app looks for updates in the GitHub releases of the project (Settings -> Scanner in the admin
+By default the app looks for updates in the GitHub releases of the project (Settings -> Scanner app in the admin
 portal: source and repository). The app installs exactly the version the connected server runs (`serverVersion`
 in the manifest, release tag `v<version>`); a newer app is never downgraded and scanning is never blocked by a
 mismatch. The update channels (**Stable** / **Next**) only apply to servers that do not report a version yet. The repository is the server setting, else the one compiled into the app:
@@ -299,7 +302,7 @@ the server must name a repository). A release is used only if it carries `tix-ch
 when Settings opens (cached for one hour, conditional requests) and about every 6 hours in the background sync;
 the unauthenticated GitHub limit (60/hour) is handled (the app shows when it can retry). Before the system
 installer starts, the SHA-256, the package/versionCode and the signing certificate are verified. See
-`docs/SCANNER.md` "App updates" for the full contract. The upload flow below is the alternative for **own server**
+`docs/reference/SCANNER.md` "App updates" for the full contract. The upload flow below is the alternative for **own server**
 mode.
 
 **Upgrading a server that already has installed apps:** old apps cannot use GitHub. Upload the new APK once under
@@ -316,11 +319,11 @@ installed apps. Afterwards the apps follow the GitHub releases.
 3. Paired devices see the update in Settings (the app compares `versionCode` and shows the SHA-256);
    staff without a paired phone use **Download link and QR code** (link valid 24 hours).
 4. The update check answers "no public address configured" when neither the scanner server address
-   (Settings -> Scanner) nor the shop `APP_URL` is set.
+   (Settings -> Scanner app) nor the shop `APP_URL` is set.
 
 ## Server contracts
 
-The binding device contract is `docs/SCANNER.md` (machine-readable: `packages/shared/src/scanner/contract.ts`);
+The binding device contract is `docs/reference/SCANNER.md` (machine-readable: `packages/shared/src/scanner/contract.ts`);
 the Kotlin DTOs in `core/.../contract/Contract.kt` mirror it and `ContractTest` decodes the documented
 examples. Unknown enum values from a newer server degrade to a safe fallback (unknown result = RED).
 

@@ -33,7 +33,7 @@ import { lockOrderTickets, reissueTicketInTransaction, type TicketRow } from './
 import { placeOrderBy } from './order';
 
 /**
- * Customer self-service for issued tickets (docs/TICKETS.md "Self-service"):
+ * Customer self-service for issued tickets (docs/reference/TICKETS.md "Self-service"):
  *  - change the attendee name of a ticket (QR code and ticket id stay, the name is not signed),
  *  - transfer a ticket to someone else (void + re-issue: new ticket id / QR / code, bound to the
  *    recipient's e-mail; the buyer's order, invoice and payments stay untouched).

@@ -9,7 +9,7 @@ import kotlinx.serialization.encoding.Encoder
 import kotlinx.serialization.json.Json
 
 /**
- * Wire format of the device API (`/api/scanner/v1`, docs/SCANNER.md). This file is the ONE place
+ * Wire format of the device API (`/api/scanner/v1`, docs/reference/SCANNER.md). This file is the ONE place
  * where the DTOs live; the zod schemas in packages/shared/src/scanner/contract.ts are the source.
  */
 const val SCANNER_API_VERSION = 1

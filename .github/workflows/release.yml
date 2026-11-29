@@ -1,7 +1,7 @@
 name: Release
 
 # Cut a release: update scripts/release/VERSION and CHANGELOG.md (node scripts/release/set-version.mjs <version>),
-# commit, then push the tag  v<version>  (see docs/RELEASES.md).
+# commit, then push the tag  v<version>  (see docs/operations/RELEASES.md).
 on:
   push:
     tags:
@@ -124,7 +124,7 @@ jobs:
     if: ${{ !cancelled() && needs.verify.result == 'success' && needs.ci-gate.result == 'success' && (needs.ci.result == 'success' || needs.ci.result == 'skipped') }}
     runs-on: ${{ (vars.CI_RUNS_ON != '' && github.actor != 'dependabot[bot]') && fromJSON(vars.CI_RUNS_ON) || 'ubuntu-latest' }}
     timeout-minutes: 40
-    # The signing secrets live in the GitHub Environment `release` (docs/RELEASES.md, Protecting the signing key).
+    # The signing secrets live in the GitHub Environment `release` (docs/operations/RELEASES.md, Protecting the signing key).
     environment: release
     permissions:
       contents: read
@@ -137,7 +137,7 @@ jobs:
       - name: Require signing secrets
         if: env.HAS_KEYSTORE != 'true'
         run: |
-          echo "::error::ANDROID_KEYSTORE_BASE64 / ANDROID_KEYSTORE_PASSWORD / ANDROID_KEY_ALIAS / ANDROID_KEY_PASSWORD are missing in the 'release' environment (see docs/RELEASES.md, Protecting the signing key)."
+          echo "::error::ANDROID_KEYSTORE_BASE64 / ANDROID_KEYSTORE_PASSWORD / ANDROID_KEY_ALIAS / ANDROID_KEY_PASSWORD are missing in the 'release' environment (see docs/operations/RELEASES.md, Protecting the signing key)."
           exit 1
 
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -352,7 +352,7 @@ jobs:
           REF: ${{ steps.name.outputs.repo }}@${{ steps.index.outputs.digest }}
         run: cosign sign --yes "$REF"
 
-  # Report only: findings never block the release (docs/RELEASES.md, Security scanning). Separate job
+  # Report only: findings never block the release (docs/operations/RELEASES.md, Security scanning). Separate job
   # with a read-only package token: the scanner never sees the signing or write credentials.
   scan:
     name: Scan tix
@@ -434,7 +434,7 @@ jobs:
           path: dist
 
       # docker-compose.yml (three services) + .env.example for running the published image; also
-      # zipped together with the S3 example and a README (docs/RELEASES.md).
+      # zipped together with the S3 example and a README (docs/operations/RELEASES.md).
       - name: Deploy bundle
         run: |
           mkdir -p dist bundle
@@ -473,24 +473,24 @@ jobs:
           if ls dist/tix-checkin-*.apk > /dev/null 2>&1; then
             apk_note="The Android check-in app is attached as \`tix-checkin-$VERSION.apk\` (verify with \`SHA256SUMS.txt\`). Upload it in the admin portal under Scanners to distribute it to devices."
           else
-            apk_note="> **Note:** no Android APK is attached to this release because the APK signing secrets are not configured in the repository. See docs/RELEASES.md for how to add a locally signed APK."
+            apk_note="> **Note:** no Android APK is attached to this release because the APK signing secrets are not configured in the repository. See docs/operations/RELEASES.md for how to add a locally signed APK."
           fi
           {
             node scripts/release/changelog-section.mjs "$VERSION"
             echo
             echo "## Quick start"
             echo
-            echo "Download \`docker-compose.yml\` and \`env.example\` from this release (nothing else is needed), save \`env.example\` as \`.env\`, fill in the three required values, run \`docker compose pull && docker compose up -d\` and create the admin with \`docker compose run --rm tix create-admin --email you@example.org --name \"Your Name\"\`. The image speaks plain HTTP on port 8080: put your own reverse proxy in front and set \`TRUSTED_PROXIES\` (see the README inside \`tix-deploy-$VERSION.zip\`). Requires Docker Compose 2.23.1 or newer. Later updates: download \`tix-update.sh\` once and run \`./tix-update.sh\` next to the compose file. Updates and backups: see the same README. **Upgrading from the three-image layout (\`tix-web\`, \`tix-worker\`, \`tix-realtime\`)? Do not replace your compose file: follow docs/MIGRATE-SINGLE-IMAGE.md.**"
+            echo "Download \`docker-compose.yml\` and \`env.example\` from this release (nothing else is needed), save \`env.example\` as \`.env\`, fill in the three required values, run \`docker compose pull && docker compose up -d\` and create the admin with \`docker compose run --rm tix create-admin --email you@example.org --name \"Your Name\"\`. The image speaks plain HTTP on port 8080: put your own reverse proxy in front and set \`TRUSTED_PROXIES\` (see the README inside \`tix-deploy-$VERSION.zip\`). Requires Docker Compose 2.23.1 or newer. Later updates: download \`tix-update.sh\` once and run \`./tix-update.sh\` next to the compose file. Updates and backups: see the same README. **Upgrading from the three-image layout (\`tix-web\`, \`tix-worker\`, \`tix-realtime\`)? Do not replace your compose file: follow docs/operations/MIGRATE-SINGLE-IMAGE.md.**"
             echo
             echo "## Install"
             echo
-            echo "Container image (linux/amd64, linux/arm64; signed with cosign, verification in docs/RELEASES.md):"
+            echo "Container image (linux/amd64, linux/arm64; signed with cosign, verification in docs/operations/RELEASES.md):"
             echo
             echo '```'
             echo "ghcr.io/$owner/tix:$VERSION"
             echo '```'
             echo
-            echo "To run it on a server, use the two files from the quick start above. Moving tags (\`next\`, \`stable\`, \`latest\`, \`alpha\`, \`beta\`, \`rc\`, \`X\`, \`X.Y\`) are described in docs/RELEASES.md (Channels)."
+            echo "To run it on a server, use the two files from the quick start above. Moving tags (\`next\`, \`stable\`, \`latest\`, \`alpha\`, \`beta\`, \`rc\`, \`X\`, \`X.Y\`) are described in docs/operations/RELEASES.md (Channels)."
             echo
             echo "$apk_note"
           } > release-notes.md

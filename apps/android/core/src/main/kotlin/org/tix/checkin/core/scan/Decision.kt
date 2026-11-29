@@ -9,7 +9,7 @@ import org.tix.checkin.core.contract.TicketStatus
 
 /**
  * Port of `decideScan` (packages/shared/src/scanner/decision.ts) - the decision table of
- * docs/SCANNER.md. Pure: no I/O, no clock. Keep it identical to the server's version.
+ * docs/reference/SCANNER.md. Pure: no I/O, no clock. Keep it identical to the server's version.
  */
 data class DecisionTicket(
     val status: TicketStatus,

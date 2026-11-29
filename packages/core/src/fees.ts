@@ -13,7 +13,7 @@ import { DomainError } from './context';
 /**
  * Service / booking fees administration – global defaults, adjustable per event.
  *
- * Rows of `fees` (see docs/DATABASE.md → "Fee resolution"):
+ * Rows of `fees` (see docs/reference/DATABASE.md → "Fee resolution"):
  *  - `event_id NULL`                       → global fee (PER_TICKET / PER_EVENT / PER_ORDER)
  *  - `event_id` + `overrides_fee_id`       → the event's version of a global fee: an active
  *    override replaces all fields of the global fee for that event, an inactive one waives it

@@ -24,7 +24,7 @@ const val SECTION_NONE = "00000000-0000-4000-8000-0000000000c2"
 const val TYPE_NORMAL = "00000000-0000-4000-8000-0000000000d1"
 const val TYPE_REDUCED = "00000000-0000-4000-8000-0000000000d2"
 
-/** Deterministic signing keys: Ed25519 from a fixed seed, like the vector in docs/TICKETS.md. */
+/** Deterministic signing keys: Ed25519 from a fixed seed, like the vector in docs/reference/TICKETS.md. */
 object TestKeys {
     val seed = ByteArray(32) { it.toByte() }
     val otherSeed = ByteArray(32) { (it + 100).toByte() }

@@ -38,7 +38,7 @@ import org.tix.checkin.core.contract.SyncPage
 data class Session(val serverUrl: String, val token: String)
 
 /**
- * Ktor implementation of the device API (docs/SCANNER.md). Every failure is mapped to
+ * Ktor implementation of the device API (docs/reference/SCANNER.md). Every failure is mapped to
  * [ApiException] (server answered with an error) or [NetworkException] (no usable answer), so the
  * callers only deal with those two. The one exception: an undecodable `/scans/batch` answer is a
  * `SerializationException` (the uploader bisects the batch on it).

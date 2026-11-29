@@ -11,7 +11,7 @@ import {
 } from './tag-cache';
 
 /**
- * Process-wide shop data cache (see docs/ARCHITECTURE.md "Shop data cache").
+ * Process-wide shop data cache (see docs/reference/ARCHITECTURE.md "Shop data cache").
  *
  * What may be cached: rarely changing data that is identical for every visitor (events, venues,
  * seat map geometry, prices, info boxes, queue display texts). What must NOT be cached: seat

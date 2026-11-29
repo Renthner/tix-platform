@@ -364,8 +364,22 @@ function CategoryDialog({
   const tc = useTranslations('common.actions');
   const { open, setOpen, state, formAction } = useDialogAction(action);
   const err = (n: string) => errorOf(state, n);
+  // "Active" follows the price for categories created without one (plan swap / plan import /
+  // event import: inactive, price 0): entering a price checks it, like the server's
+  // auto-activation on save. An explicit toggle always wins; other categories keep their value.
+  const placeholder = !!initial && !initial.isActive && initial.basePrice === 0;
+  const [priced, setPriced] = useState(false);
+  const [activeChoice, setActiveChoice] = useState<boolean | null>(null);
+  const active = activeChoice ?? (initial ? initial.isActive || (placeholder && priced) : true);
+  const onOpenChange = (next: boolean) => {
+    if (next) {
+      setPriced(false);
+      setActiveChoice(null);
+    }
+    setOpen(next);
+  };
   return (
-    <Dialog open={open} onOpenChange={setOpen}>
+    <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogTrigger asChild>
         <Button
           type="button"
@@ -422,6 +436,11 @@ function CategoryDialog({
                 name="basePrice"
                 inputMode="decimal"
                 defaultValue={centsToInput(initial?.basePrice)}
+                onChange={
+                  placeholder
+                    ? (e) => setPriced((parseMoneyToCents(e.target.value) ?? 0) > 0)
+                    : undefined
+                }
                 required
               />
             </Field>
@@ -448,7 +467,7 @@ function CategoryDialog({
             </Field>
           </div>
           <label className="flex items-center gap-3 text-sm">
-            <Switch name="isActive" defaultChecked={initial?.isActive ?? true} />
+            <Switch name="isActive" checked={active} onCheckedChange={setActiveChoice} />
             {t('active')}
           </label>
           {/* Best available picks seats: not offered for admission-only events (value kept). */}

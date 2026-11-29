@@ -9,7 +9,7 @@ import org.bouncycastle.crypto.signers.Ed25519Signer
 
 /**
  * Signed ticket QR payload "tix v1" - a byte-for-byte port of packages/shared/src/tickets/qr.ts
- * (specification and test vector: docs/TICKETS.md).
+ * (specification and test vector: docs/reference/TICKETS.md).
  *
  *     tix://v1/{keyId}.{eventId}.{ticketId}.{seatInfo}.{signature}
  */

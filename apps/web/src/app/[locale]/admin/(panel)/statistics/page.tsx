@@ -27,7 +27,7 @@ export default async function StatisticsPage({
   const filter = parseStatisticsParams(await searchParams);
   const [t, data, eventRows] = await Promise.all([
     getTranslations('statistics'),
-    getSalesStatistics(getCore(), filter),
+    getSalesStatistics(getCore(), { ...filter, locale }),
     listEvents(),
   ]);
   const filterQuery = statisticsFilterToParams(filter).toString();

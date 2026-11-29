@@ -5,7 +5,7 @@ import { CHECK_IN_STATES, SCAN_ACTIONS, SCAN_RESULTS, SCAN_SOURCES, SCAN_WARNING
 
 /**
  * Device API contract (`/api/scanner/v1/*`). Request schemas validate on the server; response
- * schemas document the wire format (docs/SCANNER.md) and are used by the tests.
+ * schemas document the wire format (docs/reference/SCANNER.md) and are used by the tests.
  */
 
 /** UUIDs are normalised to lower case so string comparisons on the server are safe. */
@@ -151,7 +151,7 @@ export const manifestSchema = z.object({
     offlineModeAllowed: z.boolean(),
     lanSyncEnabled: z.boolean(),
     syncIntervalSeconds: z.number().int(),
-    /** Screen colours (hex) per result / warning; see docs/SCANNER.md "Result colours". */
+    /** Screen colours (hex) per result / warning; see docs/reference/SCANNER.md "Result colours". */
     resultColors: z.object({
       accepted: z.string(),
       rejected: z.string(),
@@ -162,7 +162,7 @@ export const manifestSchema = z.object({
     }),
     /** Warning codes ordered by priority: the first one present decides the screen colour. */
     warningPriority: z.array(z.enum(SCAN_WARNINGS)),
-    /** Where the app looks for updates; see docs/SCANNER.md "App updates". */
+    /** Where the app looks for updates; see docs/reference/SCANNER.md "App updates". */
     appUpdate: z.object({
       source: z.enum(['GITHUB', 'SERVER']),
       /** `owner/repo` of the GitHub releases (only meaningful for source GITHUB). */

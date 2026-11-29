@@ -111,7 +111,7 @@ export default async function proxy(request: NextRequest): Promise<NextResponse 
   }
   response.headers.set('Content-Security-Policy', csp);
   // CSP violation reports: Reporting API over https, `report-uri` in the policy otherwise (see
-  // docs/ARCHITECTURE.md, "Security headers").
+  // docs/reference/ARCHITECTURE.md, "Security headers").
   const endpoints = reportingEndpoints(process.env, forwardedProto);
   if (endpoints) response.headers.set('Reporting-Endpoints', endpoints);
   // Settings → SEO: indexing switched off (e.g. a test or demo server).

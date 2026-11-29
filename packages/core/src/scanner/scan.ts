@@ -37,13 +37,13 @@ import { loadTicketViews, toDecisionTicket, toDisplay, type TicketView } from '.
  *     event keys, REVOKED keys never verify; or ticket id / code from the manual lookup).
  *  2. One transaction locks all affected ticket rows `FOR UPDATE ORDER BY id` (stable order, so
  *     concurrent batches cannot deadlock), re-reads their state and decides every scan with the
- *     pure `decideScan` (docs/SCANNER.md) against the CURRENT server state. A batch is applied
+ *     pure `decideScan` (docs/reference/SCANNER.md) against the CURRENT server state. A batch is applied
  *     in `scanned_at` order.
  *  3. The decision is appended to the immutable journal `check_in_logs` (unique on
  *     `(device_id, client_scan_id)`: a retry returns the recorded decision) and the ticket's
  *     denormalised state is updated.
  *
- * Offline merge (rules in docs/SCANNER.md):
+ * Offline merge (rules in docs/reference/SCANNER.md):
  *  - a scan is STALE when it is older than the ticket's last state-changing scan; a stale scan is
  *    journaled but never changes check_in_state / check_in_count / last_scan_at,
  *  - any check-in older than `first_checked_in_at` moves `first_checked_in_*` to that scan.

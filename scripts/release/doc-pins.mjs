@@ -5,9 +5,9 @@
 // mentions are left alone.
 export const DOC_PIN_FILES = [
   'README.md',
-  'docs/de/README.md',
-  'docs/INSTALL.md',
-  'docs/INSTALL.de.md',
+  'README.de.md',
+  'docs/operations/INSTALL.md',
+  'docs/operations/INSTALL.de.md',
 ];
 
 const ASSIGN = /^(\s*(?:export\s+)?TIX_VERSION=)\S+/gm;
@@ -33,9 +33,9 @@ export function findDocPins(text) {
 
 const PRE_RELEASE_WORDING = {
   'README.md': /^> \*\*Status:\*\*[^\n]*pre-release/im,
-  'docs/de/README.md': /^> \*\*Status:\*\*[^\n]*Vorabversion/im,
-  'docs/INSTALL.md': /^> TIX is currently a pre-release/im,
-  'docs/INSTALL.de.md': /^> TIX ist derzeit eine Vorabversion/im,
+  'README.de.md': /^> \*\*Status:\*\*[^\n]*Vorabversion/im,
+  'docs/operations/INSTALL.md': /^> TIX is currently a pre-release/im,
+  'docs/operations/INSTALL.de.md': /^> TIX ist derzeit eine Vorabversion/im,
 };
 
 /** True when the doc still carries the pre-release status wording (a stable release must drop it). */

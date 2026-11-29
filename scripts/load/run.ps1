@@ -1,7 +1,7 @@
 <#
 .SYNOPSIS
   Load test of the ticketing platform in an isolated Docker Compose project ("tixload").
-  See docs/LOAD-TEST.md.
+  See docs/operations/LOAD-TEST.md.
 
 .EXAMPLE
   .\scripts\load\run.ps1 -Vus 200

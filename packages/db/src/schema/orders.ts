@@ -486,13 +486,13 @@ export const tickets = pgTable(
     signingKeyId: uuid('signing_key_id')
       .notNull()
       .references((): AnyPgColumn => eventSigningKeys.id, { onDelete: 'restrict' }),
-    /** Full signed QR content, see docs/TICKETS.md (tix://v1/{keyId}.{eventId}.{ticketId}.{seatInfo}.{signature}). */
+    /** Full signed QR content, see docs/reference/TICKETS.md (tix://v1/{keyId}.{eventId}.{ticketId}.{seatInfo}.{signature}). */
     qrPayload: text('qr_payload').notNull(),
     attendeeName: text('attendee_name'),
     /**
      * Set on a ticket that was handed over to someone else (self-service / admin transfer): the
      * recipient's e-mail. Such a ticket belongs to its holder, not to the buyer's order page,
-     * PDFs, wallet buttons and e-mails (docs/TICKETS.md "Self-service").
+     * PDFs, wallet buttons and e-mails (docs/reference/TICKETS.md "Self-service").
      */
     holderEmail: text('holder_email'),
     pdfObjectKey: text('pdf_object_key'),
@@ -519,7 +519,7 @@ export const tickets = pgTable(
       .default(sql`nextval('ticket_sync_version_seq')`),
     /**
      * Transaction id of the last sync-relevant change (set by the sync-version trigger). Delta sync
-     * uses it as an xid-horizon cursor, which is immune to out-of-order commits (docs/SCANNER.md).
+     * uses it as an xid-horizon cursor, which is immune to out-of-order commits (docs/reference/SCANNER.md).
      */
     syncXid: xid8('sync_xid')
       .notNull()

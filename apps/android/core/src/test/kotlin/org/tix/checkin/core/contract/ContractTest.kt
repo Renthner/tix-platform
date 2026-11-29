@@ -7,7 +7,7 @@ import kotlin.test.assertNull
 import kotlin.test.assertTrue
 import org.tix.checkin.core.Pairing
 
-/** DTO (de)serialization against the JSON examples of docs/SCANNER.md. */
+/** DTO (de)serialization against the JSON examples of docs/reference/SCANNER.md. */
 class ContractTest {
     private val json = ScannerJson
 

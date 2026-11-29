@@ -274,7 +274,7 @@
   },
   "loadTest": {
     "title": "Load test mode",
-    "description": "Time-limited switch for a realistic load test against this server (see docs/LOAD-TEST.md).",
+    "description": "Time-limited switch for a realistic load test against this server (see docs/operations/LOAD-TEST.md).",
     "statusOn": "Active",
     "statusOff": "Off",
     "until": "Ends {time}",

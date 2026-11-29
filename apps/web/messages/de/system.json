@@ -274,7 +274,7 @@
   },
   "loadTest": {
     "title": "Lasttest-Modus",
-    "description": "Zeitlich begrenzter Schalter für einen realistischen Lasttest gegen diesen Server (siehe docs/LOAD-TEST.de.md).",
+    "description": "Zeitlich begrenzter Schalter für einen realistischen Lasttest gegen diesen Server (siehe docs/operations/LOAD-TEST.de.md).",
     "statusOn": "Aktiv",
     "statusOff": "Aus",
     "until": "Endet {time}",

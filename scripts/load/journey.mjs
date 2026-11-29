@@ -8,7 +8,7 @@
 // WebSocket subscription (fan-out latency), contention on the SAME hot seats, best available,
 // cart churn and cleanup, optional checkout. Verifies hot-seat exclusivity from the hold intervals
 // of all sessions, optionally double bookings in the database, and scrapes /api/metrics and
-// /__tix/health before / during / after. See docs/LOAD-TEST.md. Exit code 0 = all assertions held,
+// /__tix/health before / during / after. See docs/operations/LOAD-TEST.md. Exit code 0 = all assertions held,
 // 1 = an assertion failed, 2 = refused / failed to run.
 import { fork } from 'node:child_process';
 import { mkdirSync, writeFileSync } from 'node:fs';
@@ -46,7 +46,7 @@ const args = parseArgs(process.argv.slice(2));
 const worker = fileURLToPath(new URL('./journey-worker.mjs', import.meta.url));
 const resultsDir = new URL('./results/', import.meta.url);
 
-const HELP = `Journey load test (see docs/LOAD-TEST.md)
+const HELP = `Journey load test (see docs/operations/LOAD-TEST.md)
 
   --target <url>            server under test (required; never the regular stack on :8080/:3000)
   --event-id <uuid>[,...]   event(s) to shop on (required; PUBLISHED, ideally unlisted test events;

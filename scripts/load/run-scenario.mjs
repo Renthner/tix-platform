@@ -5,7 +5,7 @@
 //        --database-url postgres://... --redis-url redis://... [--fake-ip] --confirm-non-production
 //
 // Exit code 0 = all invariants held, 1 = an invariant was violated, 2 = the run itself failed.
-// See docs/LOAD-TEST.md.
+// See docs/operations/LOAD-TEST.md.
 import { mkdirSync, writeFileSync } from 'node:fs';
 import { performance } from 'node:perf_hooks';
 import {
@@ -39,7 +39,7 @@ const log = (msg) => console.log(`[${scenarioName}] ${msg}`);
 const resultsDir = new URL('./results/', import.meta.url);
 mkdirSync(resultsDir, { recursive: true });
 
-// Latency targets (reported, never failing the run - see docs/LOAD-TEST.md).
+// Latency targets (reported, never failing the run - see docs/operations/LOAD-TEST.md).
 const P95_TARGET_MS = {
   LOCK_HOT: 500,
   LOCK_RANDOM: 500,
