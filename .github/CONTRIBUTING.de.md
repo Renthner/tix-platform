@@ -1,16 +1,16 @@
 # Mitwirken
 
-[English](CONTRIBUTING.md) | **Deutsch**
+[English](https://github.com/Renthner/tix-platform/blob/main/.github/CONTRIBUTING.md) | **Deutsch**
 
 Danke für deine Hilfe! Fehlerberichte, Korrekturen an der Dokumentation und Pull Requests sind
 willkommen.
 
 ## Lizenz
 
-TIX ist freie Software unter der [GNU Affero General Public License v3.0 only](../LICENSE)
+TIX ist freie Software unter der [GNU Affero General Public License v3.0 only](https://github.com/Renthner/tix-platform/blob/main/LICENSE)
 (AGPL-3.0-only). Inbound = Outbound: Mit deinem Beitrag stimmst du zu, dass er ebenfalls unter der
 AGPL-3.0-only lizenziert wird. Lies bitte zuerst die Zusammenfassung in einfachen Worten in der
-[README](../README.de.md#lizenz).
+[README](https://github.com/Renthner/tix-platform/blob/main/README.de.md#lizenz).
 
 Wer eine **veränderte** Version als Netzwerkdienst betreibt (z. B. den eigenen Ticketshop), muss den
 Nutzerinnen und Nutzern des Shops den vollständigen Quellcode anbieten (AGPL-3.0 § 13). Das
@@ -20,10 +20,10 @@ zusätzlich im Shop-Footer.
 
 ## Entwicklungsumgebung
 
-Siehe [Entwicklung in der README](../README.de.md#entwicklung): Node.js 24.7+, pnpm, Docker, dann
+Siehe [Entwicklung in der README](https://github.com/Renthner/tix-platform/blob/main/README.de.md#entwicklung): Node.js 24.7+, pnpm, Docker, dann
 `pnpm install`, `pnpm infra:up`, `pnpm db:migrate && pnpm db:seed`, `pnpm dev`. Die Android-App
 (`apps/android`) ist ein eigener Gradle-Build, siehe
-[apps/android/README.de.md](../apps/android/README.de.md).
+[apps/android/README.de.md](https://github.com/Renthner/tix-platform/blob/main/apps/android/README.de.md).
 
 ## Bevor du einen Pull Request öffnest
 
@@ -41,11 +41,11 @@ Siehe [Entwicklung in der README](../README.de.md#entwicklung): Node.js 24.7+, p
   wird nie mehr geändert. Constraints auf großen Tabellen werden als `NOT VALID` angelegt und später
   mit `VALIDATE CONSTRAINT` geprüft; große Index-Builds kommen in eine eigene Migrationsdatei (der
   Runner nutzt eine Transaktion, `CONCURRENTLY` erfordert daher zuerst eine Änderung am Runner).
-  Details in [docs/reference/DATABASE.de.md](../docs/reference/DATABASE.de.md#regeln-für-migrationen).
+  Details in [docs/reference/DATABASE.de.md](https://github.com/Renthner/tix-platform/blob/main/docs/reference/DATABASE.de.md#regeln-für-migrationen).
 - Nichts Organisationsspezifisches im Repository: keine echten Namen, Domains, Bankdaten oder
   Geheimnisse. Fachliche Einstellungen gehören in den Admin-Bereich, nicht in den Code.
 - Wenn sich Verhalten ändert: Dokumentation aktualisieren und eine Zeile unter `[Unreleased]` in
-  [CHANGELOG.md](../CHANGELOG.md) ergänzen (auf Englisch).
+  [CHANGELOG.md](https://github.com/Renthner/tix-platform/blob/main/CHANGELOG.md) ergänzen (auf Englisch).
 
 ## End-to-End-Tests
 
@@ -76,4 +76,4 @@ In der CI werden HTML-Report und Traces bei Fehlern hochgeladen.
 
 ## Sicherheitsprobleme
 
-Bitte nicht in öffentlichen Issues melden; siehe [SECURITY.de.md](SECURITY.de.md).
+Bitte nicht in öffentlichen Issues melden; siehe [SECURITY.de.md](https://github.com/Renthner/tix-platform/blob/main/.github/SECURITY.de.md).

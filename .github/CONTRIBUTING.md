@@ -1,15 +1,15 @@
 # Contributing
 
-**English** | [Deutsch](CONTRIBUTING.de.md)
+**English** | [Deutsch](https://github.com/Renthner/tix-platform/blob/main/.github/CONTRIBUTING.de.md)
 
 Thank you for helping! Bug reports, documentation fixes and pull requests are welcome.
 
 ## Licence
 
-TIX is free software under the [GNU Affero General Public License v3.0 only](../LICENSE)
+TIX is free software under the [GNU Affero General Public License v3.0 only](https://github.com/Renthner/tix-platform/blob/main/LICENSE)
 (AGPL-3.0-only). Inbound = outbound: by contributing you agree that your contribution is licensed
 under the AGPL-3.0-only as well. Please read the plain-words summary in the
-[README](../README.md#licence) first.
+[README](https://github.com/Renthner/tix-platform/blob/main/README.md#licence) first.
 
 Running a **modified** version as a network service (e.g. your own ticket shop) obliges you to offer
 its complete source code to the shop's users (AGPL-3.0 § 13). The admin account menu links to the
@@ -18,9 +18,9 @@ at your public fork and add a link to it in the shop footer.
 
 ## Development setup
 
-See [Development in the README](../README.md#development): Node.js 24.7+, pnpm, Docker, then
+See [Development in the README](https://github.com/Renthner/tix-platform/blob/main/README.md#development): Node.js 24.7+, pnpm, Docker, then
 `pnpm install`, `pnpm infra:up`, `pnpm db:migrate && pnpm db:seed`, `pnpm dev`. The Android app
-(`apps/android`) is a separate Gradle build, see [apps/android/README.md](../apps/android/README.md).
+(`apps/android`) is a separate Gradle build, see [apps/android/README.md](https://github.com/Renthner/tix-platform/blob/main/apps/android/README.md).
 
 ## Before you open a pull request
 
@@ -34,10 +34,10 @@ See [Development in the README](../README.md#development): Node.js 24.7+, pnpm, 
   released. Constraints on large tables are added as `NOT VALID` and checked later with `VALIDATE CONSTRAINT`;
   big index builds go into their own migration file (the runner uses one transaction, so `CONCURRENTLY` needs a
   runner change first). Details in
-  [docs/reference/DATABASE.md](../docs/reference/DATABASE.md#migration-rules).
+  [docs/reference/DATABASE.md](https://github.com/Renthner/tix-platform/blob/main/docs/reference/DATABASE.md#migration-rules).
 - Nothing organisation-specific in the repository: no real names, domains, bank data or secrets.
   Business settings belong in the Admin Portal, not in code.
-- Update the documentation and add a line under `[Unreleased]` in [CHANGELOG.md](../CHANGELOG.md)
+- Update the documentation and add a line under `[Unreleased]` in [CHANGELOG.md](https://github.com/Renthner/tix-platform/blob/main/CHANGELOG.md)
   when behaviour changes.
 
 ## End-to-end tests
@@ -68,4 +68,4 @@ uploaded on failure.
 
 ## Security problems
 
-Please do not report them in public issues; see [SECURITY.md](SECURITY.md).
+Please do not report them in public issues; see [SECURITY.md](https://github.com/Renthner/tix-platform/blob/main/.github/SECURITY.md).

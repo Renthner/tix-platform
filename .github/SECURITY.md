@@ -1,6 +1,6 @@
 # Security policy
 
-**English** | [Deutsch](SECURITY.de.md)
+**English** | [Deutsch](https://github.com/Renthner/tix-platform/blob/main/.github/SECURITY.de.md)
 
 ## Supported versions
 
@@ -26,7 +26,7 @@ before you publish details.
 
 Releases are built by a GitHub workflow; images are signed with cosign, the APK, compose file and
 deploy bundle carry build attestations. See
-[docs/operations/RELEASES.md](../docs/operations/RELEASES.md#verifying-releases).
+[docs/operations/RELEASES.md](https://github.com/Renthner/tix-platform/blob/main/docs/operations/RELEASES.md#verifying-releases).
 
 ## Deployment hardening
 
@@ -34,12 +34,12 @@ Set `TRUSTED_PROXIES` to the exact IP/CIDR of your TLS reverse proxy and publish
 interface that proxy uses; TIX warns at startup about risky values. The built-in proxy answers 421 to
 foreign `Host` headers (`TIX_ALLOWED_HOSTS`) and limits connections and request time
 (`TIX_PROXY_*`); every internal process receives only the secrets it needs. See
-[docs/operations/INSTALL.md](../docs/operations/INSTALL.md#built-in-proxy-host-check-and-limits).
+[docs/operations/INSTALL.md](https://github.com/Renthner/tix-platform/blob/main/docs/operations/INSTALL.md#built-in-proxy-host-check-and-limits).
 
 Restoring a backup executes its SQL as the database user. Restoring a backup of **another system** (entering
 its encryption key) is therefore off unless the operator sets `TIX_ALLOW_FOREIGN_BACKUP_KEYS=1`; with it on, a
 SUPER_ADMIN effectively has database-superuser power (arbitrary SQL, e.g. `COPY ... PROGRAM`). Enable it only
-temporarily for a migration. See [docs/operations/BACKUP.md](../docs/operations/BACKUP.md#restoring-a-backup-from-another-system).
+temporarily for a migration. See [docs/operations/BACKUP.md](https://github.com/Renthner/tix-platform/blob/main/docs/operations/BACKUP.md#restoring-a-backup-from-another-system).
 
 ## Browser protections
 
@@ -57,7 +57,7 @@ temporarily for a migration. See [docs/operations/BACKUP.md](../docs/operations/
 ## Admin sign-in
 
 Passkeys, mandatory two-factor authentication and the recovery paths are described in
-[docs/operations/ADMIN-SECURITY.md](../docs/operations/ADMIN-SECURITY.md).
+[docs/operations/ADMIN-SECURITY.md](https://github.com/Renthner/tix-platform/blob/main/docs/operations/ADMIN-SECURITY.md).
 
 ## Libraries that parse untrusted data
 

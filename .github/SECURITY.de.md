@@ -1,8 +1,8 @@
 # Sicherheitsrichtlinie
 
-[English](SECURITY.md) | **Deutsch**
+[English](https://github.com/Renthner/tix-platform/blob/main/.github/SECURITY.md) | **Deutsch**
 
-> GitHub zeigt im Reiter **Security** nur die englische [SECURITY.md](SECURITY.md) an. Inhaltlich
+> GitHub zeigt im Reiter **Security** nur die englische [SECURITY.md](https://github.com/Renthner/tix-platform/blob/main/.github/SECURITY.md) an. Inhaltlich
 > sind beide Fassungen gleich.
 
 ## Unterstützte Versionen
@@ -29,7 +29,7 @@ bevor du Details veröffentlichst.
 
 Releases baut ein GitHub-Workflow. Die Images sind mit cosign signiert, APK, Compose-Datei und
 Deploy-Bundle tragen Build-Attestierungen. Siehe
-[docs/operations/RELEASES.de.md](../docs/operations/RELEASES.de.md#releases-prüfen).
+[docs/operations/RELEASES.de.md](https://github.com/Renthner/tix-platform/blob/main/docs/operations/RELEASES.de.md#releases-prüfen).
 
 ## Absicherung der Installation
 
@@ -38,7 +38,7 @@ Setze `TRUSTED_PROXIES` auf die genaue IP/CIDR deines TLS-Reverse-Proxys und ver
 Der eingebaute Proxy beantwortet fremde `Host`-Header mit 421 (`TIX_ALLOWED_HOSTS`) und begrenzt
 Verbindungen und Anfragedauer (`TIX_PROXY_*`); jeder interne Prozess erhält nur die Geheimnisse,
 die er braucht. Siehe
-[docs/operations/INSTALL.de.md](../docs/operations/INSTALL.de.md#eingebauter-proxy-host-prüfung-und-limits).
+[docs/operations/INSTALL.de.md](https://github.com/Renthner/tix-platform/blob/main/docs/operations/INSTALL.de.md#eingebauter-proxy-host-prüfung-und-limits).
 
 Beim Wiederherstellen eines Backups wird dessen SQL als Datenbankbenutzer ausgeführt. Das
 Wiederherstellen eines Backups **eines anderen Systems** (mit Eingabe von dessen
@@ -46,7 +46,7 @@ Verschlüsselungsschlüssel) ist deshalb gesperrt, solange der Betreiber nicht
 `TIX_ALLOW_FOREIGN_BACKUP_KEYS=1` setzt. Ist es eingeschaltet, hat ein SUPER_ADMIN faktisch die
 Rechte eines Datenbank-Superusers (beliebiges SQL, z. B. `COPY ... PROGRAM`). Schalte es nur
 vorübergehend für einen Umzug ein. Siehe
-[docs/operations/BACKUP.de.md](../docs/operations/BACKUP.de.md#ein-backup-aus-einem-anderen-system-wiederherstellen).
+[docs/operations/BACKUP.de.md](https://github.com/Renthner/tix-platform/blob/main/docs/operations/BACKUP.de.md#ein-backup-aus-einem-anderen-system-wiederherstellen).
 
 ## Schutzmaßnahmen im Browser
 
@@ -65,7 +65,7 @@ vorübergehend für einen Umzug ein. Siehe
 ## Admin-Anmeldung
 
 Passkeys, verpflichtende Zwei-Faktor-Authentifizierung und die Wege zur Wiederherstellung des
-Zugangs beschreibt [docs/operations/ADMIN-SECURITY.de.md](../docs/operations/ADMIN-SECURITY.de.md).
+Zugangs beschreibt [docs/operations/ADMIN-SECURITY.de.md](https://github.com/Renthner/tix-platform/blob/main/docs/operations/ADMIN-SECURITY.de.md).
 
 ## Bibliotheken, die nicht vertrauenswürdige Daten verarbeiten
 
