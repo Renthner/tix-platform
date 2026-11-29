@@ -16,7 +16,7 @@ normalen Release-Dateien plus ein kleines **Demo-Kit** (Ordner
 - den **Demo-Modus** (`TIX_DEMO_MODE=1`): Banner, ein veröffentlichter Demo-Zugang, gesperrte
   Aktionen, keine echten E-Mails oder Zahlungen,
 - ein **automatisches Zurücksetzen** (systemd-Timer): Alles wird gelöscht und neu angelegt,
-  standardmäßig alle 6 Stunden (04:00, 10:00, 16:00, 22:00 deutscher Zeit).
+  standardmäßig alle 6 Stunden (04:00, 10:00, 16:00, 20:00 deutscher Zeit).
 
 Das Kit gehört zu jedem Release nach `1.0.0-beta.1` (das Image braucht den Befehl `demo-seed`).
 
@@ -24,7 +24,7 @@ Das Kit gehört zu jedem Release nach `1.0.0-beta.1` (das Image braucht den Befe
 
 | Bereich            | Verhalten                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                       |
 | ------------------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Banner             | Shop und Admin zeigen „Demo – alles wird täglich um 04:00, 10:00, 16:00 und 22:00 Uhr … zurückgesetzt, keine echten Tickets, Zahlungen oder E-Mails, bitte nur ausgedachte Daten eingeben (Demo-Bestellungen sind für alle sichtbar)". Das Shop-Banner verlinkt den Admin; die Kasse wiederholt den Hinweis am E-Mail-Feld.                                                                                                                                                                                                                                                                                                                                                                     |
+| Banner             | Shop und Admin zeigen „Demo – alles wird täglich um 04:00, 10:00, 16:00 und 20:00 Uhr … zurückgesetzt, keine echten Tickets, Zahlungen oder E-Mails, bitte nur ausgedachte Daten eingeben (Demo-Bestellungen sind für alle sichtbar)". Das Shop-Banner verlinkt den Admin; die Kasse wiederholt den Hinweis am E-Mail-Feld.                                                                                                                                                                                                                                                                                                                                                                     |
 | Demo-Zugang        | `/admin/login` zeigt (und füllt vor) das Demo-Konto `TIX_DEMO_ADMIN_EMAIL` / `TIX_DEMO_ADMIN_PASSWORD`. Seine Rolle ist **Veranstaltungsleitung**: Veranstaltungen, Saalplan-Editor, Preise, Bestellungen, Abendkasse, Statistik, Einlass, Warteraum, Gebühren, Mediathek. Falsche Passwörter sperren es nie (die adressweiten Grenzen entfallen dafür, die pro Client bleiben), und es bekommt keine Links zum Zurücksetzen des Passworts.                                                                                                                                                                                                                                                     |
 | Kein Super-Admin   | Der Seed legt einen Super-Admin (`TIX_DEMO_OWNER_EMAIL`) mit zufälligem Passwort an, das nirgends angezeigt wird – Einstellungen, Benutzer, Backups und Bank bleiben für Besucher:innen zu. Bei Bedarf gibst du ihm ein Passwort ([unten](#als-super-admin-anmelden)).                                                                                                                                                                                                                                                                                                                                                                                                                          |
 | Gesperrt           | Für das Demo-Konto: Name, Passwort, Zwei-Faktor, Passkeys und Wiederherstellungscodes ändern, „Andere Sitzungen abmelden", Bilder oder Symbole hochladen, Dateien mit neuen Bildern oder Symbolen importieren (die Mediathek ist nutzbar), Bilder und Symbole der Mediathek löschen, die Assistenten zum Absagen und Verschieben. Für alle: Benutzerverwaltung, Backups und Wiederherstellung, APK-Upload, Metrik-Token und das Speichern der Einstellungsseiten E-Mail, PayPal, Sicherheit, Scanner, Kundenkonten, SEO und eigenes Startseiten-HTML (alle übrigen Einstellungsseiten sind ohnehin nur für Super-Admins). Der Server lehnt sie ab („In der öffentlichen Demo nicht verfügbar"). |
@@ -131,7 +131,7 @@ Du nutzt Cloudflare? Die graue Wolke (**DNS only**) ist am einfachsten. Zur oran
 ### 6. Dateien herunterladen
 
 ```bash
-export TIX_VERSION=1.0.0-beta.3
+export TIX_VERSION=1.0.0-beta.4
 sudo mkdir -p /opt/tix-demo && sudo chown $USER: /opt/tix-demo && cd /opt/tix-demo   # in Schritt 7 wieder root
 curl -fLO https://github.com/Renthner/tix-platform/releases/download/v$TIX_VERSION/docker-compose.yml
 KIT=https://raw.githubusercontent.com/Renthner/tix-platform/v$TIX_VERSION/docker/demo
@@ -227,7 +227,7 @@ und legt die Demo an (auf A1 etwa zwei bis fünf Minuten). Er endet mit
 sudo cp systemd/tix-demo-reset.service systemd/tix-demo-reset.timer /etc/systemd/system/
 sudo systemctl daemon-reload
 sudo systemctl enable --now tix-demo-reset.timer
-systemctl list-timers tix-demo-reset.timer   # nächster Lauf: 04:00, 10:00, 16:00 oder 22:00 Uhr
+systemctl list-timers tix-demo-reset.timer   # nächster Lauf: 04:00, 10:00, 16:00 oder 20:00 Uhr
 ```
 
 Die Units erwarten das Kit in `/opt/tix-demo`; sonst passt du `WorkingDirectory` und `ExecStart`

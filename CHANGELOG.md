@@ -8,6 +8,14 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html) with pre-r
 
 ## [Unreleased]
 
+## [1.0.0-beta.4] - 2026-11-29
+
+No database migration.
+
+### Changed
+
+- Public demo kit: the default reset times are 04:00, 10:00, 16:00 and 20:00 (Berlin time) instead of 22:00, so tonight's show is never listed after it has ended.
+
 ## [1.0.0-beta.3] - 2026-11-29
 
 No database migration. Licence change: from this version on the project is licensed under AGPL-3.0-only.

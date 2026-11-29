@@ -14,7 +14,7 @@ files plus a small **demo kit** (folder [`docker/demo`](../../docker/demo) of th
 - **demo mode** (`TIX_DEMO_MODE=1`): banner, a published demo login, blocked actions, no real
   e-mails or payments,
 - an **automatic reset** (systemd timer): everything is wiped and seeded again, by default every
-  6 hours (04:00, 10:00, 16:00, 22:00 Berlin time).
+  6 hours (04:00, 10:00, 16:00, 20:00 Berlin time).
 
 The kit is part of every release after `1.0.0-beta.1` (the image needs the `demo-seed` command).
 
@@ -22,7 +22,7 @@ The kit is part of every release after `1.0.0-beta.1` (the image needs the `demo
 
 | Area           | Behaviour                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                           |
 | -------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Banner         | Shop and admin show "Demo – everything is reset every day at 04:00, 10:00, 16:00 and 22:00 …, no real tickets, payments or e-mails, enter made-up data only (demo orders are visible to every visitor)". The shop banner links to the admin; the checkout repeats the hint next to the e-mail field.                                                                                                                                                                                                                                                                                                                                                                |
+| Banner         | Shop and admin show "Demo – everything is reset every day at 04:00, 10:00, 16:00 and 20:00 …, no real tickets, payments or e-mails, enter made-up data only (demo orders are visible to every visitor)". The shop banner links to the admin; the checkout repeats the hint next to the e-mail field.                                                                                                                                                                                                                                                                                                                                                                |
 | Demo login     | `/admin/login` shows (and pre-fills) the demo account `TIX_DEMO_ADMIN_EMAIL` / `TIX_DEMO_ADMIN_PASSWORD`. Its role is **event manager**: events, seating plan editor, pricing, orders, box office, statistics, check-in, waiting room, fees, media library. Wrong passwords never lock it (the address-wide limits are skipped for it, the per-client limits stay) and it gets no password reset links.                                                                                                                                                                                                                                                             |
 | No super admin | The seed creates a super admin (`TIX_DEMO_OWNER_EMAIL`) with a random password that is never shown – settings, users, backups and banking stay closed to visitors. You can give it a password when you need it (see [below](#signing-in-as-super-admin)).                                                                                                                                                                                                                                                                                                                                                                                                           |
 | Blocked        | For the demo account: changing its name, password, two-factor, passkeys and recovery codes, "sign out other sessions", uploading images or symbols, importing files with new images or symbols (the library can be used), deleting library images and symbols, the event cancellation and postponement assistants. For everybody: user management, backups and restore, the scanner APK upload, the metrics token, and saving the settings pages E-mail, PayPal, Security, Scanner, Customer accounts, SEO and custom start-page HTML (all other settings pages are for super admins only anyway). The server refuses them with "Not available in the public demo". |
@@ -126,7 +126,7 @@ Using Cloudflare? Grey cloud (**DNS only**) is the simplest choice. With the ora
 ### 6. Download the files
 
 ```bash
-export TIX_VERSION=1.0.0-beta.3
+export TIX_VERSION=1.0.0-beta.4
 sudo mkdir -p /opt/tix-demo && sudo chown $USER: /opt/tix-demo && cd /opt/tix-demo   # root again in step 7
 curl -fLO https://github.com/Renthner/tix-platform/releases/download/v$TIX_VERSION/docker-compose.yml
 KIT=https://raw.githubusercontent.com/Renthner/tix-platform/v$TIX_VERSION/docker/demo
@@ -221,7 +221,7 @@ certificate and seeds the demo (about two to five minutes on A1). It ends with
 sudo cp systemd/tix-demo-reset.service systemd/tix-demo-reset.timer /etc/systemd/system/
 sudo systemctl daemon-reload
 sudo systemctl enable --now tix-demo-reset.timer
-systemctl list-timers tix-demo-reset.timer   # next run: 04:00, 10:00, 16:00 or 22:00 Berlin time
+systemctl list-timers tix-demo-reset.timer   # next run: 04:00, 10:00, 16:00 or 20:00 Berlin time
 ```
 
 The units expect the kit in `/opt/tix-demo`; edit `WorkingDirectory` and `ExecStart` otherwise.

@@ -1,6 +1,6 @@
 {
   "name": "tix-platform",
-  "version": "1.0.0-beta.3",
+  "version": "1.0.0-beta.4",
   "private": true,
   "license": "AGPL-3.0-only",
   "description": "High-concurrency ticketing platform with seating editor, virtual waiting room, Vorkasse reconciliation and offline check-in.",
