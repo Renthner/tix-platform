@@ -23,7 +23,7 @@ offline-capable check-in app. On your own server, without platform fees.
 
 </div>
 
-> **Status:** beta pre-release (`1.0.0-beta.2`) – feature-complete and being field-tested, not yet
+> **Status:** beta pre-release (`1.0.0-beta.3`) – feature-complete and being field-tested, not yet
 > declared stable. Take a backup before every update and read the [CHANGELOG](CHANGELOG.md); update
 > with the release's update script ([install guide](docs/operations/INSTALL.md#updating-and-backups)).
 
@@ -193,7 +193,7 @@ troubleshooting is [docs/operations/INSTALL.md](docs/operations/INSTALL.md).
 
 ```bash
 # 1. Download the two files of the release
-export TIX_VERSION=1.0.0-beta.2
+export TIX_VERSION=1.0.0-beta.3
 mkdir tix && cd tix
 curl -fLO https://github.com/Renthner/tix-platform/releases/download/v$TIX_VERSION/docker-compose.yml
 curl -fLO https://github.com/Renthner/tix-platform/releases/download/v$TIX_VERSION/env.example

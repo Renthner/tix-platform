@@ -44,7 +44,9 @@ test.describe.serial('legal pages', () => {
 
     await footer.getByRole('link', { name: 'Imprint' }).click();
     await expect(page.getByRole('heading', { level: 1 })).toHaveText('Imprint');
-    await expect(page.getByTestId('legal-page-imprint')).toContainText('Information about the provider');
+    await expect(page.getByTestId('legal-page-imprint')).toContainText(
+      'Information about the provider',
+    );
     await page.goto('/privacy');
     await expect(page.getByRole('heading', { level: 1 })).toHaveText('Privacy policy');
     await expect(page.getByTestId('legal-page-privacy')).toContainText('Controller');

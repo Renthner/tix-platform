@@ -8,9 +8,11 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html) with pre-r
 
 ## [Unreleased]
 
-## [1.0.0-beta.2] - 2026-11-29
+## [1.0.0-beta.3] - 2026-11-29
 
 No database migration. Licence change: from this version on the project is licensed under AGPL-3.0-only.
+
+The tag `v1.0.0-beta.2` was never released (its CI run failed on a formatting check); beta.3 is the first beta with these changes.
 
 ### Added
 

@@ -131,7 +131,7 @@ Du nutzt Cloudflare? Die graue Wolke (**DNS only**) ist am einfachsten. Zur oran
 ### 6. Dateien herunterladen
 
 ```bash
-export TIX_VERSION=1.0.0-beta.2
+export TIX_VERSION=1.0.0-beta.3
 sudo mkdir -p /opt/tix-demo && sudo chown $USER: /opt/tix-demo && cd /opt/tix-demo   # in Schritt 7 wieder root
 curl -fLO https://github.com/Renthner/tix-platform/releases/download/v$TIX_VERSION/docker-compose.yml
 KIT=https://raw.githubusercontent.com/Renthner/tix-platform/v$TIX_VERSION/docker/demo

@@ -126,7 +126,7 @@ Using Cloudflare? Grey cloud (**DNS only**) is the simplest choice. With the ora
 ### 6. Download the files
 
 ```bash
-export TIX_VERSION=1.0.0-beta.2
+export TIX_VERSION=1.0.0-beta.3
 sudo mkdir -p /opt/tix-demo && sudo chown $USER: /opt/tix-demo && cd /opt/tix-demo   # root again in step 7
 curl -fLO https://github.com/Renthner/tix-platform/releases/download/v$TIX_VERSION/docker-compose.yml
 KIT=https://raw.githubusercontent.com/Renthner/tix-platform/v$TIX_VERSION/docker/demo
