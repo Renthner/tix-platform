@@ -29,3 +29,6 @@ What `run.mjs` does:
 
 The ticket picture renders the PDF with pdf.js from the jsDelivr CDN (network access needed). The Android
 pictures (`app-*.webp`) are not part of this run.
+
+`node scripts/screenshots/promo.mjs` renders the promo images `docs/img/promo-reddit.png` (1600x900) and
+`docs/img/social-preview.png` (1280x640, GitHub social preview) from the existing `docs/img/*.webp` (no stack needed).

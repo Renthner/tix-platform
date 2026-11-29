@@ -12,6 +12,10 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html) with pre-r
 
 No database migration.
 
+### Added
+
+- README and README.de: link to the public live demo. Promo images (`docs/img/promo-reddit.png`, `docs/img/social-preview.png`) and the script that renders them (`scripts/screenshots/promo.mjs`).
+
 ### Changed
 
 - Public demo kit: the default reset times are 04:00, 10:00, 16:00 and 20:00 (Berlin time) instead of 22:00, so tonight's show is never listed after it has ended.

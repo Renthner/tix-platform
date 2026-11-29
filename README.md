@@ -16,6 +16,9 @@ offline-capable check-in app. On your own server, without platform fees.
 
 **English** · [Deutsch](README.de.md)
 
+**[Live demo →](https://tix-demo.renthner.de)** · resets every 6 hours, the admin login is pre-filled on the
+[admin login page](https://tix-demo.renthner.de/admin/login) · please enter made-up data only
+
 [Features](#features) · [Quick start](#quick-start) · [Documentation](#documentation) ·
 [Status](#project-status) · [Licence](#licence)
 

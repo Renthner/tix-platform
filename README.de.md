@@ -16,6 +16,9 @@ offline-fähige Check-in-App. Auf deinem eigenen Server, ohne Plattformgebühren
 
 [English](README.md) · **Deutsch**
 
+**[Live-Demo →](https://tix-demo.renthner.de)** · wird alle 6 Stunden zurückgesetzt, der Admin-Zugang ist auf der
+[Admin-Anmeldeseite](https://tix-demo.renthner.de/admin/login) vorausgefüllt · bitte nur ausgedachte Daten eingeben
+
 [Funktionen](#funktionen) · [Schnellstart](#schnellstart) · [Dokumentation](#dokumentation) ·
 [Status](#projektstatus) · [Lizenz](#lizenz)
 
