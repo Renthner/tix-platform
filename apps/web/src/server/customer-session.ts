@@ -77,7 +77,7 @@ export async function signInCustomer(
     { ipAddress: ip, userAgent },
     options,
   );
-  jar.set(CUSTOMER_COOKIE, session.token, cookieDefaults(session.maxAgeSeconds));
+  jar.set(CUSTOMER_COOKIE, session.token, await cookieDefaults(session.maxAgeSeconds));
 }
 
 /** Ends the current session and removes the cookie (route handlers / server actions only). */

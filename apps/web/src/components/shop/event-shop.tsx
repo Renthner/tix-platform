@@ -2,20 +2,48 @@
 
 import { Clock, KeyRound, Loader2, Megaphone, Users } from 'lucide-react';
 import { useLocale, useTranslations } from 'next-intl';
-import { useCallback, useEffect, useRef, useState, type FormEvent } from 'react';
-import { toast } from 'sonner';
+import dynamic from 'next/dynamic';
+import {
+  useCallback,
+  useEffect,
+  useId,
+  useRef,
+  useState,
+  type FormEvent,
+  type ReactNode,
+} from 'react';
+import { toast } from '@/lib/toast';
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
-import { localized, type Translations } from '@tix/shared';
+import { Label } from '@/components/ui/label';
+import { fallbackLang, localized, type Translations } from '@tix/shared';
 import { apiFetch, errorCode } from '@/lib/api';
 import { formatCountdown } from '@/lib/format';
 import { retryDelayMs } from '@/lib/retry';
 import { onRealtime, onResync, subscribeRoom } from '@/lib/realtime';
+import { prefetchSeatMap } from '@/lib/seatmap-prefetch';
+import { setShoppingWindow } from '@/lib/shopping-window';
+import { cn } from '@/lib/utils';
 import type { PublicDecision } from '@/server/shop';
 import type { SeatColors } from './seat-chart/seat-chart';
-import { SeatSelection, type ShopConfig } from './seat-selection';
+import { SEAT_PLAN_PLACEHOLDER_CLASS } from './seat-plan-placeholder';
+import type { ShopConfig } from './seat-selection';
+
+/** The seat selection code (plan, list, selection) – loaded only for visitors who may shop. */
+const loadSeatSelection = () => import('./seat-selection');
+/** Early load (preload); a failure surfaces when the component itself is loaded. */
+const preloadSeatSelection = () => void loadSeatSelection().catch(() => undefined);
+const SeatSelection = dynamic(
+  () =>
+    loadSeatSelection().then(
+      (m) => m.SeatSelection,
+      // Chunk failed to load (deploy in between, network): offer a reload instead of a crash.
+      () => SeatSelectionLoadFailed,
+    ),
+  { ssr: false, loading: SeatSelectionLoading },
+);
 
 export interface Announcement {
   id: string;
@@ -28,6 +56,9 @@ export interface Announcement {
 export interface QueueInfo {
   title: string | null;
   message: string | null;
+  /** Language of title / message when they fall back to the shop default language. */
+  titleLang?: string;
+  messageLang?: string;
   admissionBatchSize: number;
   admissionIntervalSeconds: number;
 }
@@ -40,6 +71,11 @@ interface Props {
   announcements: Announcement[];
   /** Shop default language (base language of announcement texts). */
   defaultLocale: string;
+  /**
+   * No waiting room configured and the sale is open: visitors are normally let in right away, so
+   * the seat selection code and the seat map are requested together with the admission check.
+   */
+  directEntry?: boolean;
 }
 
 type QueueBroadcast =
@@ -48,6 +84,10 @@ type QueueBroadcast =
   | ({ type: 'announcement'; eventId: string } & Announcement);
 
 const POLL_MS = 20_000;
+/** Minimum time between two position announcements while waiting (screen readers). */
+const ANNOUNCE_EVERY_MS = 60_000;
+/** Minimum length of an access code (the API rejects shorter ones). */
+const MIN_CODE_LENGTH = 4;
 
 /** Entry point of an event shop: waiting room / code gate → seat selection. */
 export function EventShop({
@@ -57,6 +97,7 @@ export function EventShop({
   queue,
   announcements: initialAnnouncements,
   defaultLocale,
+  directEntry = false,
 }: Props) {
   const locale = useLocale();
   const t = useTranslations('queue');
@@ -112,6 +153,23 @@ export function EventShop({
   useEffect(() => {
     void enter();
   }, [enter]);
+
+  // Direct admission is likely: load the seat selection code and the plan in parallel with /enter
+  // instead of one after the other (waiting-room events keep the plan request back).
+  useEffect(() => {
+    if (!directEntry) return;
+    preloadSeatSelection();
+    prefetchSeatMap(eventId, locale);
+  }, [directEntry, eventId, locale]);
+
+  // Waiting visitors load the seat selection code only shortly before their turn.
+  const nearTurn =
+    decision?.status === 'GRANTED' ||
+    decision?.status === 'ADMITTED' ||
+    (decision?.status === 'QUEUED' && decision.position <= queue.admissionBatchSize * 2);
+  useEffect(() => {
+    if (nearTurn) preloadSeatSelection();
+  }, [nearTurn]);
 
   // Live queue updates, admission notification and announcements.
   useEffect(() => {
@@ -188,12 +246,57 @@ export function EventShop({
     return () => clearInterval(id);
   }, [claim, decision?.status, eventId]);
 
+  // The pass expiry is a time limit only for waiting-room events: shown and warned about globally.
+  const grantedWindow =
+    decision?.status === 'GRANTED' && decision.shoppingWindow ? decision.passExpiresAt : null;
+  useEffect(() => {
+    setShoppingWindow(grantedWindow === null ? null : { eventId, expiresAt: grantedWindow });
+  }, [eventId, grantedWindow]);
+  useEffect(() => () => setShoppingWindow(null), []);
+
+  // Admission after waiting: one assertive announcement, focus moves to the seat selection (or the
+  // "enter the shop" button) and the tab title says so - also for visitors waiting in another tab.
+  const waited = useRef(false);
+  const [admission, setAdmission] = useState<{ text: string; focus: boolean } | null>(null);
+  const status = decision?.status;
+  useEffect(() => {
+    if (status === 'QUEUED' || status === 'LOBBY') waited.current = true;
+    if (!waited.current || !decision) return;
+    if (decision.status === 'ADMITTED') {
+      setAdmission({ text: t('announce.admitted'), focus: true });
+    } else if (decision.status === 'GRANTED') {
+      waited.current = false;
+      const minutes = Math.max(1, Math.round((decision.passExpiresAt - Date.now()) / 60_000));
+      setAdmission({
+        text: decision.shoppingWindow
+          ? t('announce.granted', { minutes })
+          : t('announce.grantedNoWindow'),
+        focus: true,
+      });
+    }
+    // Only status changes matter (position updates must not re-announce).
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [status]);
+  useDocumentTitlePrefix(
+    decision?.status === 'QUEUED'
+      ? t('title.queued', { position: decision.position })
+      : decision?.status === 'LOBBY'
+        ? t('title.lobby')
+        : admission
+          ? t('title.yourTurn')
+          : null,
+  );
+
   const announcementList = announcements.length > 0 && (
     <div className="space-y-2">
       {announcements.map((a) => (
-        <Alert key={a.id} variant={a.severity === 'INFO' ? 'default' : 'destructive'}>
+        <Alert
+          key={a.id}
+          variant={a.severity === 'INFO' ? 'default' : 'destructive'}
+          role={a.severity === 'INFO' ? 'status' : 'alert'}
+        >
           <Megaphone className="size-4" />
-          <AlertDescription>
+          <AlertDescription lang={fallbackLang(a, 'message', locale, defaultLocale)}>
             {localized(a, 'message', locale, defaultLocale, a.message)}
           </AlertDescription>
         </Alert>
@@ -201,8 +304,16 @@ export function EventShop({
     </div>
   );
 
+  // Always mounted (only filled): regions inserted pre-filled are often not announced.
+  const admissionRegion = (
+    <div role="alert" className="sr-only" data-testid="queue-admission-announcement">
+      {admission?.text}
+    </div>
+  );
+
   if (!decision && enterFailure) {
-    return (
+    return withRegion(
+      admissionRegion,
       <div className="mx-auto max-w-xl space-y-3">
         <Alert variant="destructive" role="alert">
           <AlertTitle>{tLoad('failed')}</AlertTitle>
@@ -211,46 +322,63 @@ export function EventShop({
         <Button variant="outline" onClick={() => void enter()}>
           {tLoad('retry')}
         </Button>
-      </div>
+      </div>,
     );
   }
 
   if (!decision) {
-    return (
-      <div role="status" className="flex h-48 items-center justify-center text-muted-foreground">
+    return withRegion(
+      admissionRegion,
+      <div
+        role="status"
+        className={cn(
+          'flex items-center justify-center text-muted-foreground',
+          // Likely followed by the plan: reserve its footprint (no layout shift below the shop).
+          directEntry && !config.admission ? SEAT_PLAN_PLACEHOLDER_CLASS : 'h-48',
+        )}
+      >
         <Loader2 className="mr-2 size-4 animate-spin" /> {t('checking')}
-      </div>
+      </div>,
     );
   }
 
   if (decision.status === 'GRANTED') {
-    return (
+    return withRegion(
+      admissionRegion,
       <div className="space-y-4">
         {announcementList}
         <SeatSelection
           eventId={eventId}
           config={config}
           colors={seatColors}
+          focusHeading={admission?.focus === true}
           onPassLost={() => {
             setDecision(null);
             void enter();
           }}
         />
-      </div>
+      </div>,
     );
   }
 
-  return (
+  return withRegion(
+    admissionRegion,
     <div className="mx-auto max-w-xl space-y-4">
       {announcementList}
       {decision.status === 'QUEUED' && <QueueCard decision={decision} queue={queue} />}
       {decision.status === 'ADMITTED' && (
         <Card>
           <CardHeader>
-            <CardTitle>{t('admitted.title')}</CardTitle>
+            <CardTitle as="h2">{t('admitted.title')}</CardTitle>
           </CardHeader>
           <CardContent>
-            <Button className="w-full" onClick={claim}>
+            <Button
+              className="w-full"
+              onClick={claim}
+              ref={(el) => {
+                if (el && admission?.focus) el.focus();
+              }}
+            >
               {t('admitted.enter')}
             </Button>
           </CardContent>
@@ -259,7 +387,9 @@ export function EventShop({
       {decision.status === 'LOBBY' && (
         <CountdownCard
           title={queue.title ?? t('lobby.title')}
+          titleLang={queue.title ? queue.titleLang : undefined}
           description={queue.message ?? t('lobby.description')}
+          descriptionLang={queue.message ? queue.messageLang : undefined}
           target={decision.saleOpensAt}
           onElapsed={enter}
         />
@@ -280,8 +410,63 @@ export function EventShop({
           <AlertTitle>{t(`closed.${decision.reason}`)}</AlertTitle>
         </Alert>
       )}
+    </div>,
+  );
+}
+
+/** Shown while the seat selection code loads (the plan's footprint, see SEAT_PLAN_PLACEHOLDER_CLASS). */
+function SeatSelectionLoading() {
+  const t = useTranslations('shop.selection');
+  return (
+    <div
+      role="status"
+      className={cn(
+        'flex items-center justify-center text-muted-foreground',
+        SEAT_PLAN_PLACEHOLDER_CLASS,
+      )}
+    >
+      <Loader2 className="mr-2 size-4 animate-spin" /> {t('loading')}
     </div>
   );
+}
+
+/** The seat selection code could not be loaded: a reload fetches the current build. */
+function SeatSelectionLoadFailed() {
+  const t = useTranslations('shop.loadState');
+  return (
+    <div className="mx-auto max-w-xl space-y-3 py-8">
+      <Alert variant="destructive" role="alert">
+        <AlertTitle>{t('codeFailed')}</AlertTitle>
+      </Alert>
+      <Button variant="outline" onClick={() => window.location.reload()}>
+        {t('reload')}
+      </Button>
+    </div>
+  );
+}
+
+/** Keeps the live region at the same tree position whatever the shop renders below it. */
+function withRegion(region: ReactNode, content: ReactNode) {
+  return (
+    <>
+      {region}
+      {content}
+    </>
+  );
+}
+
+/** Prefixes the tab title ("(#12)", "Your turn!") while set; restores it afterwards. */
+function useDocumentTitlePrefix(prefix: string | null) {
+  useEffect(() => {
+    if (!prefix) return;
+    const base = document.title;
+    const prefixed = `${prefix} · ${base}`;
+    document.title = prefixed;
+    return () => {
+      // Only restore when nobody else changed the title meanwhile (soft navigation).
+      if (document.title === prefixed) document.title = base;
+    };
+  }, [prefix]);
 }
 
 function QueueCard({
@@ -296,14 +481,40 @@ function QueueCard({
   if (decision.position > initial.current) initial.current = decision.position;
   const progress = initial.current > 1 ? 1 - (decision.position - 1) / initial.current : 0.98;
   const minutes = Math.max(1, Math.round(decision.estimatedWaitSeconds / 60));
+
+  // Screen readers hear milestones only (first position, then at most once a minute, pause /
+  // resume) - the numbers themselves update silently on every queue broadcast.
+  const [spoken, setSpoken] = useState('');
+  const last = useRef<{ at: number; position: number; paused: boolean } | null>(null);
+  useEffect(() => {
+    const prev = last.current;
+    const now = Date.now();
+    let text: string | null = null;
+    if (!prev) text = t('waiting.announcePosition', { position: decision.position, minutes });
+    else if (prev.paused !== decision.paused)
+      text = decision.paused ? t('waiting.paused') : t('waiting.resumed');
+    else if (now - prev.at >= ANNOUNCE_EVERY_MS && prev.position !== decision.position)
+      text = t('waiting.announcePosition', { position: decision.position, minutes });
+    if (text === null) return;
+    last.current = { at: now, position: decision.position, paused: decision.paused };
+    setSpoken(text);
+  }, [decision.paused, decision.position, minutes, t]);
+
   return (
     <Card>
       <CardHeader>
-        <CardTitle>{queue.title ?? t('waiting.title')}</CardTitle>
-        <CardDescription>{queue.message ?? t('waiting.description')}</CardDescription>
+        <CardTitle as="h2" lang={queue.title ? queue.titleLang : undefined}>
+          {queue.title ?? t('waiting.title')}
+        </CardTitle>
+        <CardDescription lang={queue.message ? queue.messageLang : undefined}>
+          {queue.message ?? t('waiting.description')}
+        </CardDescription>
       </CardHeader>
       <CardContent className="space-y-5">
-        <div className="grid grid-cols-2 gap-4 text-center" aria-live="polite" aria-atomic="true">
+        <div role="status" className="sr-only" data-testid="queue-announcement">
+          {spoken}
+        </div>
+        <div className="grid grid-cols-2 gap-4 text-center" aria-live="off">
           <div className="rounded-lg bg-muted p-4">
             <Users className="mx-auto mb-1 size-5 text-muted-foreground" aria-hidden />
             <div className="text-3xl font-semibold tabular-nums">{decision.position}</div>
@@ -324,13 +535,11 @@ function QueueCard({
           aria-valuenow={Math.round(progress * 100)}
         >
           <div
-            className="h-full rounded-full bg-primary transition-all duration-1000"
-            style={{ width: `${Math.round(progress * 100)}%` }}
+            className="h-full w-full origin-left rounded-full bg-primary transition-transform duration-1000 motion-reduce:transition-none"
+            style={{ transform: `scaleX(${Math.round(progress * 100) / 100})` }}
           />
         </div>
-        <div aria-live="polite" className="empty:hidden">
-          {decision.paused && <p className="text-sm text-warning">{t('waiting.paused')}</p>}
-        </div>
+        {decision.paused && <p className="text-sm text-warning">{t('waiting.paused')}</p>}
         <p className="text-xs text-muted-foreground">{t('waiting.keepOpen')}</p>
       </CardContent>
     </Card>
@@ -339,12 +548,16 @@ function QueueCard({
 
 function CountdownCard({
   title,
+  titleLang,
   description,
+  descriptionLang,
   target,
   onElapsed,
 }: {
   title: string;
+  titleLang?: string;
   description: string;
+  descriptionLang?: string;
   target: string | null;
   onElapsed: () => void;
 }) {
@@ -365,8 +578,10 @@ function CountdownCard({
   return (
     <Card>
       <CardHeader>
-        <CardTitle>{title}</CardTitle>
-        <CardDescription>{description}</CardDescription>
+        <CardTitle as="h2" lang={titleLang}>
+          {title}
+        </CardTitle>
+        <CardDescription lang={descriptionLang}>{description}</CardDescription>
       </CardHeader>
       {remaining !== null && (
         <CardContent>
@@ -393,8 +608,16 @@ function AccessCodeForm({
   const [code, setCode] = useState('');
   const [pending, setPending] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const id = useId();
+  const inputRef = useRef<HTMLInputElement>(null);
   const submit = async (e: FormEvent) => {
     e.preventDefault();
+    if (pending) return;
+    if (code.trim().length < MIN_CODE_LENGTH) {
+      setError(t('tooShort', { min: MIN_CODE_LENGTH }));
+      inputRef.current?.focus();
+      return;
+    }
     setPending(true);
     setError(null);
     try {
@@ -407,6 +630,7 @@ function AccessCodeForm({
     } catch (err) {
       const c = errorCode(err);
       setError(tErr.has(c as never) ? tErr(c as never) : tErr('INTERNAL_ERROR'));
+      inputRef.current?.focus();
     } finally {
       setPending(false);
     }
@@ -414,24 +638,44 @@ function AccessCodeForm({
   return (
     <Card>
       <CardHeader>
-        <CardTitle className="flex items-center gap-2">
-          <KeyRound className="size-5" /> {t(`title.${reason}`)}
+        <CardTitle as="h2" className="flex items-center gap-2">
+          <KeyRound className="size-5" aria-hidden /> {t(`title.${reason}`)}
         </CardTitle>
         <CardDescription>{t(`description.${reason}`)}</CardDescription>
       </CardHeader>
       <CardContent>
-        <form onSubmit={submit} className="space-y-3">
-          <Input
-            value={code}
-            onChange={(e) => setCode(e.target.value.toUpperCase())}
-            placeholder={t('placeholder')}
-            autoComplete="off"
-            aria-label={t('placeholder')}
-            aria-invalid={!!error}
-            required
-          />
-          {error && <p className="text-sm text-destructive">{error}</p>}
-          <Button type="submit" className="w-full" disabled={pending || code.trim().length < 4}>
+        <form onSubmit={submit} className="space-y-3" noValidate>
+          <div className="space-y-1.5">
+            <Label htmlFor={`${id}-code`}>{t('label')}</Label>
+            <p id={`${id}-hint`} className="text-xs text-muted-foreground">
+              {t('hint', { min: MIN_CODE_LENGTH })}
+            </p>
+            <Input
+              ref={inputRef}
+              id={`${id}-code`}
+              value={code}
+              onChange={(e) => setCode(e.target.value.toUpperCase())}
+              placeholder={t('placeholder')}
+              autoComplete="off"
+              autoCapitalize="characters"
+              autoCorrect="off"
+              spellCheck={false}
+              enterKeyHint="go"
+              aria-invalid={error ? true : false}
+              aria-describedby={error ? `${id}-hint ${id}-error` : `${id}-hint`}
+              required
+            />
+            {error && (
+              <p id={`${id}-error`} role="alert" className="text-sm text-destructive">
+                {error}
+              </p>
+            )}
+          </div>
+          <Button
+            type="submit"
+            className="w-full aria-disabled:opacity-60"
+            aria-disabled={pending || undefined}
+          >
             {t('submit')}
           </Button>
         </form>

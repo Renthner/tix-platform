@@ -4,7 +4,6 @@ import { Info, Table2 } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 import {
   useEffect,
-  useId,
   useRef,
   useState,
   type KeyboardEvent,
@@ -13,6 +12,7 @@ import {
 } from 'react';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
+import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
 import {
   Table,
   TableBody,
@@ -81,47 +81,23 @@ export interface ChartTable {
   rows: ReactNode[][];
 }
 
+/** Toggletip with a chart's definition (Radix Popover: Esc, outside click, edge flipping). */
 export function InfoPopover({ label, children }: { label: string; children: ReactNode }) {
-  const [open, setOpen] = useState(false);
-  const id = useId();
-  const ref = useRef<HTMLDivElement | null>(null);
-  useEffect(() => {
-    if (!open) return;
-    const onDown = (e: MouseEvent) => {
-      if (ref.current && !ref.current.contains(e.target as Node)) setOpen(false);
-    };
-    const onKey = (e: globalThis.KeyboardEvent) => e.key === 'Escape' && setOpen(false);
-    document.addEventListener('mousedown', onDown);
-    document.addEventListener('keydown', onKey);
-    return () => {
-      document.removeEventListener('mousedown', onDown);
-      document.removeEventListener('keydown', onKey);
-    };
-  }, [open]);
   return (
-    <div ref={ref} className="relative inline-block">
-      <Button
-        type="button"
-        variant="ghost"
-        size="icon"
-        className="size-7"
+    <Popover>
+      <PopoverTrigger asChild>
+        <Button type="button" variant="ghost" size="icon" className="size-7" aria-label={label}>
+          <Info className="size-4" />
+        </Button>
+      </PopoverTrigger>
+      <PopoverContent
+        align="end"
         aria-label={label}
-        aria-expanded={open}
-        aria-controls={id}
-        onClick={() => setOpen((v) => !v)}
+        className="w-[min(22rem,80vw)] p-3 text-xs leading-relaxed"
       >
-        <Info className="size-4" />
-      </Button>
-      {open && (
-        <div
-          id={id}
-          role="note"
-          className="absolute right-0 z-20 mt-1 w-[min(22rem,80vw)] rounded-md border bg-popover p-3 text-xs leading-relaxed text-popover-foreground shadow-md"
-        >
-          {children}
-        </div>
-      )}
-    </div>
+        {children}
+      </PopoverContent>
+    </Popover>
   );
 }
 
@@ -172,30 +148,29 @@ export function ChartCard({
       </CardHeader>
       <CardContent className="min-w-0">
         {showTable && table ? (
-          <div className="max-h-80 overflow-auto">
-            <Table>
-              <TableHeader>
-                <TableRow>
-                  {table.columns.map((c, i) => (
-                    <TableHead key={c} className={i > 0 ? 'text-right' : undefined}>
-                      {c}
-                    </TableHead>
+          // The table container is the only scroller (sticky header), named after the chart.
+          <Table label={title} containerClassName="max-h-80 overflow-auto">
+            <TableHeader className="sticky top-0 z-10 bg-card">
+              <TableRow>
+                {table.columns.map((c, i) => (
+                  <TableHead key={c} className={i > 0 ? 'text-right' : undefined}>
+                    {c}
+                  </TableHead>
+                ))}
+              </TableRow>
+            </TableHeader>
+            <TableBody>
+              {table.rows.map((row, r) => (
+                <TableRow key={r}>
+                  {row.map((cell, i) => (
+                    <TableCell key={i} className={cn('tabular-nums', i > 0 && 'text-right')}>
+                      {cell}
+                    </TableCell>
                   ))}
                 </TableRow>
-              </TableHeader>
-              <TableBody>
-                {table.rows.map((row, r) => (
-                  <TableRow key={r}>
-                    {row.map((cell, i) => (
-                      <TableCell key={i} className={cn('tabular-nums', i > 0 && 'text-right')}>
-                        {cell}
-                      </TableCell>
-                    ))}
-                  </TableRow>
-                ))}
-              </TableBody>
-            </Table>
-          </div>
+              ))}
+            </TableBody>
+          </Table>
         ) : (
           children
         )}

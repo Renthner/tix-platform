@@ -700,6 +700,8 @@ function buildCart(
   }
   return {
     expiresAt: null,
+    graceActive: false,
+    lifetimeEndsAt: null,
     events: views,
     itemCount: views.reduce((n, e) => n + e.items.length, 0),
     totalGross: views.reduce((n, e) => n + e.subtotalGross, 0),

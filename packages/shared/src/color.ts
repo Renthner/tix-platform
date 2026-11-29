@@ -144,6 +144,11 @@ export interface BrandTheme {
   foreground: string;
   /** Contrast of `primary` as text on the theme's page surface. */
   textContrast: number;
+  /**
+   * Keyboard focus outline colour: `primary` when it reaches the WCAG 1.4.11 minimum of 3:1 on the
+   * theme's page background, otherwise near-black (light) / white (dark).
+   */
+  focus: string;
 }
 
 export interface BrandTokens {
@@ -156,17 +161,30 @@ export interface BrandTokens {
 }
 
 /** All colours derived from the brand colour (and the optional dark override). */
+/** Non-text contrast minimum (WCAG 1.4.11) – focus indicators. */
+export const WCAG_NON_TEXT = 3;
+
+function focusColor(color: string, background: string, fallback: string): string {
+  return contrastRatio(color, background) >= WCAG_NON_TEXT ? color : fallback;
+}
+
 export function brandTokens(brand: string, darkOverride?: string | null): BrandTokens {
   const light = toHex(parseHex(brand) ?? [17, 24, 39]);
   const override = darkOverride && parseHex(darkOverride) ? toHex(parseHex(darkOverride)!) : null;
   const dark = override ?? darkVariant(light);
   const lightText = contrastRatio(light, LIGHT_SURFACE_HEX);
   return {
-    light: { primary: light, foreground: foregroundOn(light), textContrast: lightText },
+    light: {
+      primary: light,
+      foreground: foregroundOn(light),
+      textContrast: lightText,
+      focus: focusColor(light, LIGHT_SURFACE_HEX, ON_BRAND_DARK),
+    },
     dark: {
       primary: dark,
       foreground: foregroundOn(dark),
       textContrast: contrastRatio(dark, DARK_SURFACE_HEX),
+      focus: focusColor(dark, DARK_BACKGROUND_HEX, ON_BRAND_LIGHT),
     },
     darkComputed: !override,
     lightTextOk: lightText >= WCAG_AA_TEXT,

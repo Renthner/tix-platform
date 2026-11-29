@@ -47,6 +47,12 @@ import {
 } from '@/server/admin/banking-actions';
 import { getConnectionDetail } from '@/server/admin/banking-queries';
 
+/** Own page title (WCAG 2.4.2): "<page> · Banking" – static, no data before the auth check. */
+export async function generateMetadata() {
+  const t = await getTranslations('banking');
+  return { title: `${t('tabs.accounts')} · ${t('title')}` };
+}
+
 export default async function ConnectionPage({
   params,
 }: {

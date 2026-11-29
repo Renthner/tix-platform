@@ -98,7 +98,10 @@ export async function CheckInPanel({
           aria-valuemin={0}
           aria-valuemax={100}
         >
-          <div className="h-full bg-primary transition-all" style={{ width: `${percent}%` }} />
+          <div
+            className="h-full bg-primary transition-[width] motion-reduce:transition-none"
+            style={{ width: `${percent}%` }}
+          />
         </div>
         <div className="text-xs text-muted-foreground">
           {t('stats.lastScan')}: {stats.lastScanAt ? dateTime(stats.lastScanAt) : t('stats.noScan')}
@@ -158,7 +161,7 @@ export async function CheckInPanel({
         {log.entries.length === 0 ? (
           <p className="text-sm text-muted-foreground">{t('log.empty')}</p>
         ) : (
-          <Table>
+          <Table label={t('log.title')}>
             <TableHeader>
               <TableRow>
                 <TableHead>{t('log.time')}</TableHead>

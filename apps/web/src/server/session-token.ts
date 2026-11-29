@@ -20,7 +20,3 @@ export function sessionIdFromToken(token: string | undefined, secret: string): s
     ? claims.sid
     : null;
 }
-
-export function secureCookies(appUrl: string | undefined): boolean {
-  return (appUrl ?? '').startsWith('https://');
-}

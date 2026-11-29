@@ -20,6 +20,7 @@ import { formatMoney } from '@/lib/money';
 import type { DashboardPayload } from '@/server/admin/dashboard';
 import { saveDashboardPreferencesAction } from '@/server/admin/dashboard-actions';
 import { EventStatusBadge, SaleStateBadge } from './badges';
+import { DismissableDetails } from '@/components/admin/dismissable-details';
 
 /** Refresh interval of the live figures (cheap aggregated queries + Redis counters). */
 const POLL_INTERVAL_MS = 8_000;
@@ -285,13 +286,13 @@ export function LiveDashboard({
             </p>
           </div>
           <div className="flex flex-wrap items-center gap-2">
-            <details className="group relative">
+            <DismissableDetails className="group relative">
               <summary className="inline-flex h-8 cursor-pointer list-none items-center gap-1.5 rounded-md border px-2.5 text-xs select-none hover:bg-accent focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none [&::-webkit-details-marker]:hidden">
                 <Filter className="size-3.5" aria-hidden />
                 {t('overview.statusLabel')}
                 <span className="rounded-full bg-muted px-1.5 tabular-nums">{filter.length}</span>
                 <ChevronDown
-                  className="size-3 opacity-70 transition-transform group-open:rotate-180"
+                  className="size-3 opacity-70 transition-transform group-open:rotate-180 motion-reduce:transition-none"
                   aria-hidden
                 />
               </summary>
@@ -309,7 +310,7 @@ export function LiveDashboard({
                   </label>
                 ))}
               </fieldset>
-            </details>
+            </DismissableDetails>
             {canOpenEvents && (
               <Link
                 href="/admin/events"

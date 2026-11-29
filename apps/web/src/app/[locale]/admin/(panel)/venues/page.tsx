@@ -70,7 +70,7 @@ export default async function VenuesPage({
                 }
               />
             ) : (
-              <Table>
+              <Table label={t('title')}>
                 <TableHeader>
                   <TableRow>
                     <TableHead>{t('columns.name')}</TableHead>

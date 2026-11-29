@@ -34,7 +34,9 @@
     "title": "Bist du sicher?"
   },
   "a11y": {
-    "skipToContent": "Zum Inhalt springen"
+    "skipToContent": "Zum Inhalt springen",
+    "notifications": "Benachrichtigungen",
+    "closeNotification": "Benachrichtigung schließen"
   },
   "pagination": {
     "label": "Seitennavigation",
@@ -68,6 +70,7 @@
     "SECTION_SOLD_OUT": "In diesem Bereich sind nicht mehr genug Plätze frei.",
     "NOT_ENOUGH_SEATS": "In dieser Kategorie sind nicht genügend Plätze frei. Wähle weniger Tickets oder eine andere Kategorie.",
     "PASS_REQUIRED": "Deine Einkaufssitzung ist abgelaufen. Bitte betritt den Shop erneut.",
+    "EVENT_NOT_FOUND": "Diese Veranstaltung ist nicht verfügbar.",
     "SALE_CLOSED": "Für diese Veranstaltung läuft aktuell kein Verkauf.",
     "RATE_LIMITED": "Zu viele Anfragen. Bitte warte einen Moment.",
     "CODE_INVALID": "Dieser Code ist ungültig oder abgelaufen.",
@@ -161,7 +164,8 @@
     "DISCOUNT_PERCENT_CAP": "Dieser Rabattcode ist nicht gültig.",
     "DISCOUNT_BELOW_MINIMUM_TOTAL": "Dieser Rabattcode kann nicht verwendet werden, weil die Bestellsumme unter den Mindestzahlbetrag fiele.",
     "DISCOUNT_TOO_MANY_CODES": "Zu viele Rabattcodes.",
-    "ITEM_DISCOUNTED": "Mit einem Rabattcode gekaufte Tickets können nicht auf einen anderen Tarif umgestellt werden."
+    "ITEM_DISCOUNTED": "Mit einem Rabattcode gekaufte Tickets können nicht auf einen anderen Tarif umgestellt werden.",
+    "CART_IN_CHECKOUT": "Deine Reservierung wurde für die Kasse bereits verlängert."
   },
   "errorPages": {
     "notFound": {
@@ -184,5 +188,16 @@
   "filterSelect": {
     "search": "Suchen…",
     "searchLabel": "Suchen in {field}"
+  },
+  "fieldErrors": {
+    "required": "Bitte fülle dieses Feld aus.",
+    "email": "Bitte gib eine gültige E-Mail-Adresse ein, z. B. name@beispiel.de.",
+    "pattern": "Bitte prüfe das Format dieser Eingabe.",
+    "tooLong": "Diese Eingabe ist zu lang.",
+    "tooShort": "Diese Eingabe ist zu kurz.",
+    "invalid": "Bitte prüfe diese Eingabe."
+  },
+  "password": {
+    "show": "Passwort anzeigen"
   }
 }

@@ -13,6 +13,7 @@ import { rateLimit } from '@tix/redis';
 import { headers } from 'next/headers';
 import { NextResponse } from 'next/server';
 import { z } from 'zod';
+import { zodIssueCode } from '@/lib/issue-code';
 import { getCore } from './core';
 import { assertNotInMaintenance } from './maintenance-assert';
 
@@ -51,9 +52,12 @@ export async function handle(
     if (err instanceof DomainError) return apiError(err.code, err.message, err.status, err.details);
     if (err instanceof z.ZodError) {
       return apiError('VALIDATION_FAILED', 'Invalid request', 422, {
-        issues: err.issues
-          .slice(0, 20)
-          .map((i) => ({ path: i.path.join('.'), message: i.message })),
+        issues: err.issues.slice(0, 20).map((i) => ({
+          path: i.path.join('.'),
+          message: i.message,
+          // Stable code the forms translate (`common.fieldErrors.<code>`).
+          code: zodIssueCode(i as Parameters<typeof zodIssueCode>[0]),
+        })),
       });
     }
     // Errors thrown by redirect()/notFound() must propagate.

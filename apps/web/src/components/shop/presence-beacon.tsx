@@ -1,7 +1,8 @@
 'use client';
 
 import { useEffect } from 'react';
-import { HTTP_BEAT_MS, socketPresenceActive } from '@/lib/presence';
+// Not '@/lib/presence': that module loads the realtime client (socket.io) on every shop page.
+import { HTTP_BEAT_MS, socketPresenceActive } from '@/lib/presence-state';
 
 /**
  * Lightweight heartbeat for shop pages that have no realtime socket (cart, checkout …): a

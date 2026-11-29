@@ -20,12 +20,12 @@ import {
   isValidElement,
   useContext,
   useEffect,
+  useId,
   useMemo,
   useRef,
   useState,
   type FormEvent,
 } from 'react';
-import { toast } from 'sonner';
 import { Alert, AlertDescription } from '@/components/ui/alert';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
@@ -40,25 +40,11 @@ import { useFieldErrors, type FieldMap } from '@/lib/field-errors';
 import { useEventDate, useMoney } from '@/lib/format';
 import { cn } from '@/lib/utils';
 import { useCart } from './cart-context';
+import { CountrySelect } from './country-select';
 import { DiscountCodeBox } from './discount-code-box';
-import { CartCountdown } from './header-cart';
+import { ReservationInlineNotice } from './reservation-notices';
 
-export const COUNTRIES = [
-  'DE',
-  'AT',
-  'CH',
-  'LU',
-  'NL',
-  'BE',
-  'FR',
-  'DK',
-  'PL',
-  'CZ',
-  'IT',
-  'ES',
-  'GB',
-  'US',
-];
+export { COUNTRIES } from './country-select';
 const METHOD_ICON = { PAYPAL: Wallet, BANK_TRANSFER: Landmark } as const;
 /** Errors after which the cart has to be reviewed before ordering again. */
 const CART_ERRORS = new Set([
@@ -99,10 +85,31 @@ interface Props {
   } | null;
 }
 
+/** Controls checked in the browser before the order is sent (document order). */
+const CLIENT_CHECKED = [
+  'co-first',
+  'co-last',
+  'co-email',
+  'co-phone',
+  'co-company',
+  'co-street',
+  'co-line2',
+  'co-zip',
+  'co-city',
+  'co-country',
+  'co-note',
+];
+
 export function CheckoutForm(props: Props) {
   const t = useTranslations('checkout');
   const tErr = useTranslations('common.errors');
-  const fe = useFieldErrors(CHECKOUT_FIELDS, tErr('FIELD_INVALID'));
+  const tField = useTranslations('common.fieldErrors');
+  // Field messages say what to fix (issue code of the server / the browser check).
+  const fe = useFieldErrors(CHECKOUT_FIELDS, tErr('FIELD_INVALID'), (code, id) => {
+    if (id === 'co-terms') return tErr('TERMS_NOT_ACCEPTED');
+    if (id === 'co-phone' && code === 'pattern') return t('contact.phoneHint');
+    return tField.has(code as never) ? tField(code as never) : undefined;
+  });
   const router = useRouter();
   const { refresh: refreshCart } = useCart();
   const available = props.methods.filter((m) => m.available);
@@ -146,9 +153,11 @@ export function CheckoutForm(props: Props) {
     'co-city': t('address.city'),
     'co-country': t('address.country'),
     'co-note': t('contact.note'),
+    'co-terms': t('termsField'),
   };
   const invalidFields = Object.keys(fe.errors).filter((id) => id in fieldLabels);
   const termsMissing = props.requireTerms && !acceptTerms && !pending;
+  const summaryId = useId();
 
   // Entering the checkout extended the reservation – let the header countdown pick it up.
   useEffect(() => {
@@ -164,10 +173,25 @@ export function CheckoutForm(props: Props) {
 
   const submit = async (e: FormEvent) => {
     e.preventDefault();
-    if (!method || pending) return;
-    setPending(true);
+    if (pending) return;
     setError(null);
     fe.reset();
+    if (!method) {
+      setError({ code: 'PAYMENT_METHOD_UNAVAILABLE', message: t('payment.noneAvailable') });
+      setErrorFocus((n) => n + 1);
+      return;
+    }
+    // Browser pre-check (the server validates again): missing / malformed fields and the terms box
+    // are reported at once – no request, the first problem gets focus, the summary lists all.
+    const valid = fe.check(
+      CLIENT_CHECKED,
+      props.requireTerms && !acceptTerms ? { 'co-terms': 'required' } : {},
+    );
+    if (!valid) {
+      setError({ code: 'VALIDATION_FAILED', message: t('fixFields') });
+      return;
+    }
+    setPending(true);
     try {
       const result = await apiFetch<{ redirect: string }>('/api/checkout', {
         method: 'POST',
@@ -189,9 +213,10 @@ export function CheckoutForm(props: Props) {
       const code = errorCode(err);
       const message = errorMessage(tErr, err);
       const fieldFocused = fe.apply(err);
+      if (code === 'TERMS_NOT_ACCEPTED') fe.set('co-terms', 'required');
+      // Inline only (summary + field messages): focus goes to the first field or the summary.
       setError({ code, message });
       if (!fieldFocused) setErrorFocus((n) => n + 1);
-      toast.error(message);
       // New prices / availability: re-render the server part, the form keeps its input.
       if (code === 'PRICE_CHANGED' || code === 'PAYMENT_METHOD_UNAVAILABLE') router.refresh();
       setPending(false);
@@ -203,8 +228,10 @@ export function CheckoutForm(props: Props) {
       <form
         onSubmit={submit}
         onChange={fe.onFormChange}
+        onBlur={fe.onFormBlur}
         className="grid grid-cols-1 gap-6 lg:grid-cols-[1fr_380px]"
         noValidate
+        aria-describedby={error ? summaryId : undefined}
       >
         <div className="space-y-6">
           {error && (
@@ -213,7 +240,8 @@ export function CheckoutForm(props: Props) {
               ref={errorRef}
               tabIndex={-1}
               data-testid="checkout-error-summary"
-              className="focus:outline-none focus-visible:ring-2 focus-visible:ring-destructive"
+              id={summaryId}
+              className="outline-hidden focus-visible:ring-2 focus-visible:ring-destructive"
             >
               <AlertCircle className="size-4" aria-hidden />
               <AlertDescription className="flex flex-wrap items-center gap-2">
@@ -266,7 +294,9 @@ export function CheckoutForm(props: Props) {
           <fieldset aria-labelledby="co-contact-title" className="m-0 min-w-0 border-0 p-0">
             <Card>
               <CardHeader>
-                <CardTitle id="co-contact-title">{t('contact.title')}</CardTitle>
+                <CardTitle as="h2" id="co-contact-title">
+                  {t('contact.title')}
+                </CardTitle>
               </CardHeader>
               <CardContent className="grid gap-4 sm:grid-cols-2">
                 <FieldBox id="co-first" label={t('contact.firstName')}>
@@ -315,6 +345,7 @@ export function CheckoutForm(props: Props) {
                     type="tel"
                     autoComplete="tel"
                     required={props.requirePhone}
+                    aria-required={props.requirePhone}
                     aria-invalid={error?.code === 'PHONE_REQUIRED' || fe.invalid('co-phone')}
                     maxLength={50}
                     // Mirrors PHONE_PATTERN (escaped for the browser's `v`-flag pattern syntax).
@@ -343,7 +374,7 @@ export function CheckoutForm(props: Props) {
                       <Input
                         id="co-company"
                         aria-invalid={fe.invalid('co-company')}
-                        autoComplete="organization"
+                        autoComplete="billing organization"
                         maxLength={200}
                         value={form.company}
                         onChange={set('company')}
@@ -358,7 +389,7 @@ export function CheckoutForm(props: Props) {
                         id="co-street"
                         aria-invalid={error?.code === 'ADDRESS_REQUIRED' || fe.invalid('co-street')}
                         required
-                        autoComplete="address-line1"
+                        autoComplete="billing address-line1"
                         maxLength={200}
                         value={address.street}
                         onChange={(e) => setAddress((a) => ({ ...a, street: e.target.value }))}
@@ -368,7 +399,7 @@ export function CheckoutForm(props: Props) {
                       <Input
                         id="co-line2"
                         aria-invalid={fe.invalid('co-line2')}
-                        autoComplete="address-line2"
+                        autoComplete="billing address-line2"
                         maxLength={200}
                         value={address.addressLine2 ?? ''}
                         onChange={(e) =>
@@ -382,7 +413,7 @@ export function CheckoutForm(props: Props) {
                           id="co-zip"
                           aria-invalid={fe.invalid('co-zip')}
                           required
-                          autoComplete="postal-code"
+                          autoComplete="billing postal-code"
                           maxLength={20}
                           value={address.postalCode}
                           onChange={(e) =>
@@ -395,7 +426,7 @@ export function CheckoutForm(props: Props) {
                           id="co-city"
                           aria-invalid={fe.invalid('co-city')}
                           required
-                          autoComplete="address-level2"
+                          autoComplete="billing address-level2"
                           maxLength={120}
                           value={address.city}
                           onChange={(e) => setAddress((a) => ({ ...a, city: e.target.value }))}
@@ -404,8 +435,11 @@ export function CheckoutForm(props: Props) {
                     </div>
                     <FieldBox id="co-country" label={t('address.country')}>
                       <CountrySelect
+                        id="co-country"
+                        autoComplete="billing country"
                         locale={props.locale}
                         value={address.country}
+                        invalid={fe.invalid('co-country')}
                         onChange={(country) => setAddress((a) => ({ ...a, country }))}
                       />
                     </FieldBox>
@@ -429,7 +463,7 @@ export function CheckoutForm(props: Props) {
 
           <Card>
             <CardHeader>
-              <CardTitle>{t('payment.title')}</CardTitle>
+              <CardTitle as="h2">{t('payment.title')}</CardTitle>
             </CardHeader>
             <CardContent>
               <fieldset className="m-0 min-w-0 space-y-3 border-0 p-0">
@@ -453,18 +487,17 @@ export function CheckoutForm(props: Props) {
           </Card>
         </div>
 
-        <aside>
+        <aside aria-labelledby="co-summary-title">
           <Card className="lg:sticky lg:top-20">
             <CardHeader>
-              <CardTitle>{t('summary.title')}</CardTitle>
+              <CardTitle as="h2" id="co-summary-title">
+                {t('summary.title')}
+              </CardTitle>
             </CardHeader>
             <CardContent className="space-y-4">
               {props.expiresAt && (
                 <div className="space-y-1 rounded-md bg-muted px-3 py-2 text-sm">
-                  <div className="flex items-center justify-between">
-                    <span>{t('summary.reservedFor')}</span>
-                    <CartCountdown expiresAt={props.expiresAt} />
-                  </div>
+                  <ReservationInlineNotice className="text-sm text-foreground" />
                   {props.graceMinutes > 0 && (
                     <p className="text-xs text-muted-foreground">
                       {t('summary.graceNote', { minutes: props.graceMinutes })}
@@ -480,7 +513,13 @@ export function CheckoutForm(props: Props) {
                     id="co-terms"
                     className="mt-0.5"
                     checked={acceptTerms}
-                    onCheckedChange={(v) => setAcceptTerms(v === true)}
+                    aria-required
+                    aria-invalid={fe.invalid('co-terms')}
+                    aria-describedby={fe.invalid('co-terms') ? 'co-terms-error' : undefined}
+                    onCheckedChange={(v) => {
+                      setAcceptTerms(v === true);
+                      fe.clear('co-terms');
+                    }}
                   />
                   <Label htmlFor="co-terms" className="block text-sm leading-snug font-normal">
                     {t.rich('terms', {
@@ -514,11 +553,18 @@ export function CheckoutForm(props: Props) {
                   </Label>
                 </div>
               )}
+              {fe.invalid('co-terms') && (
+                <p id="co-terms-error" className="text-xs text-destructive">
+                  {fe.message('co-terms')}
+                </p>
+              )}
+              {/* Always focusable (aria-disabled only while sending): what is missing is reported
+                  on submit – the button stays reachable together with its explanation. */}
               <Button
                 type="submit"
                 size="lg"
-                className="h-auto min-h-10 w-full whitespace-normal py-2 text-center"
-                disabled={pending || !method || (props.requireTerms && !acceptTerms)}
+                className="h-auto min-h-10 w-full whitespace-normal py-2 text-center aria-disabled:opacity-60"
+                aria-disabled={pending || undefined}
                 aria-describedby={
                   [termsMissing ? 'co-submit-terms' : null, !method ? 'co-no-method' : null]
                     .filter(Boolean)
@@ -552,7 +598,7 @@ function AccountBox() {
     <Card className="border-primary/40 bg-primary/5">
       <CardContent className="flex flex-col gap-4 py-5 sm:flex-row sm:items-center">
         <div className="flex-1 space-y-1">
-          <div className="text-base font-semibold">{t('title')}</div>
+          <h2 className="text-base font-semibold">{t('title')}</h2>
           <p className="text-sm text-muted-foreground">{t('text')}</p>
         </div>
         <div className="flex flex-col gap-2 sm:w-56">
@@ -636,38 +682,6 @@ function FieldBox({
   );
 }
 
-function CountrySelect({
-  locale,
-  value,
-  onChange,
-  'aria-describedby': describedBy,
-}: {
-  locale: string;
-  value: string;
-  onChange: (country: string) => void;
-  'aria-describedby'?: string;
-}) {
-  const names = useMemo(() => new Intl.DisplayNames([locale], { type: 'region' }), [locale]);
-  const options = COUNTRIES.includes(value) ? COUNTRIES : [value, ...COUNTRIES];
-  return (
-    <select
-      id="co-country"
-      autoComplete="country"
-      aria-invalid={useContext(FieldErrorsContext)?.invalid('co-country')}
-      aria-describedby={describedBy}
-      className="h-9 w-full rounded-md border border-input bg-transparent px-3 text-sm shadow-xs aria-invalid:border-destructive aria-invalid:ring-[3px] aria-invalid:ring-destructive/20"
-      value={value}
-      onChange={(e) => onChange(e.target.value)}
-    >
-      {options.map((code) => (
-        <option key={code} value={code}>
-          {names.of(code) ?? code}
-        </option>
-      ))}
-    </select>
-  );
-}
-
 function MethodCard({
   option,
   quote,
@@ -693,12 +707,12 @@ function MethodCard({
       <input
         type="radio"
         name="method"
-        className="mt-1 accent-primary"
+        className="mt-1"
         checked={selected}
         disabled={!option.available}
         onChange={onSelect}
       />
-      <Icon className="mt-0.5 size-5 shrink-0 text-muted-foreground" />
+      <Icon className="mt-0.5 size-5 shrink-0 text-muted-foreground" aria-hidden />
       <div className="min-w-0 flex-1">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <span className="font-medium">{t(`methods.${option.method}.label`)}</span>

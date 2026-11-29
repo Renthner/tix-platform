@@ -28,6 +28,7 @@ import {
   filterEntriesToParams,
   isApplicableDateValue,
 } from '@/lib/filter-query';
+import { isImeComposing } from '@/lib/keyboard';
 import { cn } from '@/lib/utils';
 
 /**
@@ -202,7 +203,7 @@ export function AutoSubmitForm({
   const handleKeyDown = (e: KeyboardEvent<HTMLFormElement>) => {
     onKeyDown?.(e);
     const el = e.target as EventTarget;
-    if (e.key !== 'Enter' || e.defaultPrevented || e.nativeEvent.isComposing) return;
+    if (e.key !== 'Enter' || e.defaultPrevented || isImeComposing(e)) return;
     if (!(el instanceof HTMLInputElement) || !handles(el)) return;
     if (!TEXT_INPUT_TYPES.has(el.type) && !DATE_INPUT_TYPES.has(el.type)) return;
     // Not left to implicit submission (the fallback button is hidden): apply right away.
@@ -326,5 +327,19 @@ export function AutoSubmitPending({ className }: { className?: string }) {
       aria-hidden
       data-testid={ctx?.pending ? 'auto-submit-pending' : undefined}
     />
+  );
+}
+
+/**
+ * Visually hidden result announcement of an `AutoSubmitForm` (WCAG 4.1.3): `message` (e.g.
+ * "12 orders") comes from the server render; it is blanked while a filter navigation runs, so
+ * the new result is announced once it arrived – even when the count did not change.
+ */
+export function AutoSubmitStatus({ message }: { message?: string }) {
+  const ctx = useContext(AutoSubmitContext);
+  return (
+    <p role="status" className="sr-only" data-testid="list-result-status">
+      {ctx?.pending ? '' : (message ?? '')}
+    </p>
   );
 }

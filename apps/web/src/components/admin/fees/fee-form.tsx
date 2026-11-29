@@ -13,7 +13,6 @@ import { useTranslations } from 'next-intl';
 import { useState, type ReactNode } from 'react';
 import {
   Dialog,
-  DialogContent,
   DialogDescription,
   DialogFooter,
   DialogHeader,
@@ -26,6 +25,7 @@ import type { FeeActionState } from '@/server/admin/fees';
 import { ActionForm, Field, NativeSelect, SubmitButton, errorOf } from '../form-controls';
 import type { Action, FeeView, TaxRateOption } from './types';
 import { FeeFeedback, useDialogAction } from './ui';
+import { GuardedDialogContent } from '@/components/admin/guarded-dialog-content';
 
 // ─── Fee form ───────────────────────────────────────────────────────────────
 
@@ -249,7 +249,7 @@ export function FeeDialog({
   return (
     <Dialog open={open} onOpenChange={setOpen}>
       <DialogTrigger asChild>{trigger}</DialogTrigger>
-      <DialogContent className="max-h-[90dvh] overflow-y-auto sm:max-w-xl">
+      <GuardedDialogContent className="max-h-[90dvh] overflow-y-auto sm:max-w-xl">
         <DialogHeader>
           <DialogTitle>{title}</DialogTitle>
           {description && <DialogDescription>{description}</DialogDescription>}
@@ -268,7 +268,7 @@ export function FeeDialog({
             <SubmitButton>{tc('save')}</SubmitButton>
           </DialogFooter>
         </ActionForm>
-      </DialogContent>
+      </GuardedDialogContent>
     </Dialog>
   );
 }

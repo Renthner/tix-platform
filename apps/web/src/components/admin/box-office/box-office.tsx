@@ -502,12 +502,12 @@ export function BoxOffice({
   return (
     <div className="space-y-4">
       <div className="max-w-xl space-y-1.5">
-        <Label>{t('event')}</Label>
+        <Label htmlFor="bo-event">{t('event')}</Label>
         {events.length === 0 ? (
           <p className="text-sm text-muted-foreground">{t('noEvents')}</p>
         ) : (
           <Select value={eventId} onValueChange={chooseEvent} disabled={!tabId}>
-            <SelectTrigger className="w-full">
+            <SelectTrigger id="bo-event" className="w-full">
               <SelectValue placeholder={t('chooseEvent')} />
             </SelectTrigger>
             <SelectContent>

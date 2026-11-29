@@ -11,7 +11,11 @@
     "draftBanner": "Draft – visible to super admins only. Orders are test orders.",
     "sponsors": "Sponsors",
     "sponsorPrevious": "Previous sponsor",
-    "sponsorNext": "Next sponsor"
+    "sponsorNext": "Next sponsor",
+    "sponsorLink": "Sponsor",
+    "newTab": "(opens in a new tab)",
+    "sponsorPause": "Pause sponsor rotation",
+    "sponsorPlay": "Resume sponsor rotation"
   },
   "cookies": {
     "notice": "We only use technically necessary cookies (e.g. for your cart).",
@@ -75,11 +79,16 @@
       "queueTest": {
         "purpose": "Staff only: remembers that a super admin wants to try the waiting room like a customer.",
         "lifetime": "Session"
+      },
+      "signedOut": {
+        "purpose": "Set when you sign out, so that the next page can ask the browser to empty its cache of this shop (signed-in pages cannot be shown again with Back).",
+        "lifetime": "5 minutes; deleted as soon as the cache was cleared"
       }
     },
     "ipHeading": "IP addresses",
     "ip": "To protect the shop against abuse, the IP address of your requests is processed briefly for rate limiting. For this it is kept in short-lived counters only and not stored long-term. When you place an order, the IP address is stored with the order as part of the order record.",
-    "privacy": "For more information please read our privacy policy."
+    "privacy": "For more information please read our privacy policy.",
+    "noticeLabel": "Cookie notice"
   },
   "home": {
     "title": "Upcoming events",
@@ -133,7 +142,8 @@
     "retrying": "We are trying again automatically. You can also try again right away.",
     "retry": "Try again",
     "liveLost": "Live updates interrupted – reconnecting…",
-    "reload": "Reload page"
+    "reload": "Reload page",
+    "codeFailed": "The seat selection could not be loaded. Please reload the page."
   },
   "selectionPrice": {
     "subtotal": "Subtotal",
@@ -230,6 +240,18 @@
       "noSeats": "No seats are available with these filters.",
       "seatsAvailable": "{count, plural, one {# seat available} other {# seats available}}",
       "standing": "Standing area {name}: {remaining}"
+    },
+    "heading": {
+      "seats": "Choose your seats",
+      "admission": "Choose your tickets"
+    },
+    "rule": {
+      "title": "Please adjust your selection",
+      "conflict": "breaks a seat rule",
+      "orphanSeats": "Affected: {seats}.",
+      "companionSeats": "Affected: {seats}.",
+      "show": "Show seats",
+      "short": "Your selection breaks a seat rule."
     }
   },
   "waitlist": {

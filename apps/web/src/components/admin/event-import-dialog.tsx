@@ -179,14 +179,14 @@ export function EventImportDialog({ venues }: { venues: { id: string; name: stri
           <Upload /> {t('button')}
         </Button>
       </DialogTrigger>
-      <DialogContent className="max-h-[90vh] overflow-y-auto sm:max-w-xl">
+      <DialogContent className="max-h-[90vh] supports-[height:1dvh]:max-h-[90dvh] overflow-y-auto sm:max-w-xl">
         <DialogHeader>
           <DialogTitle>{t('title')}</DialogTitle>
           <DialogDescription>{t('description')}</DialogDescription>
         </DialogHeader>
         {done ? (
           <div className="space-y-3">
-            <Alert>
+            <Alert role="status">
               <AlertDescription>
                 <p className="mb-2 font-medium">{t('warningsTitle')}</p>
                 <ul className="list-disc space-y-1 pl-5">

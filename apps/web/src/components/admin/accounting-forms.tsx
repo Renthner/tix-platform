@@ -109,7 +109,7 @@ export function AccountingExportForm({
   return (
     <div className="space-y-5">
       {error && (
-        <Alert variant="destructive">
+        <Alert variant="destructive" role="alert">
           <AlertDescription>{error}</AlertDescription>
         </Alert>
       )}

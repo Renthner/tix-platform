@@ -1404,7 +1404,7 @@
       },
       "html": "HTML-Code",
       "htmlInsertImage": "Bild einfügen",
-      "htmlHint": "Fülle die Seite mit eigenem HTML und CSS (style-Elemente und style-Attribute sind erlaubt; begrenze dein CSS mit der Klasse .tix-start-custom). Die Seite wird immer auf hellem Hintergrund angezeigt (sie passt sich dem dunklen Farbschema nicht an), gestalte sie also für helle Farben. Skripte, eingebettete Frames, Formulare und Event-Handler (onclick usw.) werden beim Speichern und bei der Anzeige entfernt. Bilder lädst du unter Medien hoch und verweist mit /api/media/ID darauf, oder du fügst über „Bild einfügen“ ein img-Tag an der Cursorposition ein. Höchstens {max} KB pro Sprache; eine leere Sprache greift auf die Standardsprache des Shops zurück, ganz ohne HTML wird der Baukasten-Inhalt angezeigt. Die Baukasten-Inhalte bleiben beim Umschalten erhalten."
+      "htmlHint": "Fülle die Seite mit eigenem HTML und CSS (style-Elemente und style-Attribute sind erlaubt). Dein CSS wirkt nur innerhalb dieser Seite: Jeder Selektor wird automatisch auf den Block begrenzt (html, body und :root stehen für den Block selbst), eigene @keyframes- und @font-face-Namen werden umbenannt, und verschachtelte Regeln, :has()-Selektoren, Kommentare und Regeln wie @import, @property und @page werden entfernt (ein style-Element mit skriptartigem CSS entfällt ganz). Die Seite wird immer auf hellem Hintergrund angezeigt (sie passt sich dem dunklen Farbschema nicht an), gestalte sie also für helle Farben. Skripte, eingebettete Frames, Formulare und Event-Handler (onclick usw.) werden beim Speichern und bei der Anzeige entfernt. Bilder lädst du unter Medien hoch und verweist mit /api/media/ID darauf (Bilder, Videos und Audio von anderen Servern brauchen https), oder du fügst über „Bild einfügen“ ein img-Tag an der Cursorposition ein. Höchstens {max} KB pro Sprache; eine leere Sprache greift auf die Standardsprache des Shops zurück, ganz ohne HTML wird der Baukasten-Inhalt angezeigt. Die Baukasten-Inhalte bleiben beim Umschalten erhalten."
     },
     "secret": {
       "stored": "gespeichert",
@@ -2079,7 +2079,8 @@
       "none": "Nichts gefunden.",
       "minChars": "Mindestens 2 Zeichen eingeben, um Bestellungen, Kunden und Veranstaltungen zu suchen.",
       "failed": "Die Suche ist gerade nicht verfügbar.",
-      "footer": "↑ ↓ zum Wechseln, Enter zum Öffnen, Esc zum Schließen"
+      "footer": "↑ ↓ zum Wechseln, Enter zum Öffnen, Esc zum Schließen",
+      "count": "{count, plural, one {# Treffer} other {# Treffer}}"
     },
     "bell": {
       "label": "Aufgaben",

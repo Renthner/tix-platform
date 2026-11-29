@@ -7,6 +7,7 @@ import {
   type StartPageSettings,
 } from '@tix/shared';
 import { inArray } from 'drizzle-orm';
+import { cache } from 'react';
 import { getTranslations } from 'next-intl/server';
 import { MediaImage } from '@/components/media-image';
 import { Button } from '@/components/ui/button';
@@ -25,9 +26,12 @@ function aspect({ width, height }: Size, min: number, max: number): number {
 }
 
 /** Sanitised custom HTML when HTML mode is on and a text exists for the locale/default locale. */
+/** Sanitised once per request (the page checks for content and then renders it). */
+const sanitizeOnce = cache((html: string | null | undefined) => sanitizeCustomHtml(html));
+
 function customHtml(settings: StartPageSettings, locale: string, defaultLocale: string): string {
   if (settings.mode !== 'HTML') return '';
-  return sanitizeCustomHtml(resolveStartPageHtml(settings, locale, defaultLocale));
+  return sanitizeOnce(resolveStartPageHtml(settings, locale, defaultLocale));
 }
 
 /**
@@ -63,12 +67,18 @@ export async function StartPage({
   const custom = customHtml(settings, locale, defaultLocale);
   if (custom) {
     // Sanitised with the wide custom-HTML allowlist (no scripts/frames/handlers), also on save.
-    // No prose styles here so the admin's own CSS controls the look.
+    // No prose styles here so the admin's own CSS controls the look. Its <style> sheets are
+    // scoped to `.tix-start-custom` by the sanitiser. The frame (unreachable for those selectors;
+    // the block has no siblings) has layout + paint containment and its own stacking context:
+    // `position: fixed` resolves against it and everything is clipped to its box, so the block
+    // cannot paint over the shop header, cart or cookie notice.
     return (
-      <div
-        className="tix-start-custom tix-light-scope"
-        dangerouslySetInnerHTML={{ __html: protectEmailsInHtml(custom) }}
-      />
+      <div className="isolate [contain:layout_paint]">
+        <div
+          className="tix-start-custom tix-light-scope"
+          dangerouslySetInnerHTML={{ __html: protectEmailsInHtml(custom) }}
+        />
+      </div>
     );
   }
   const t = await getTranslations('shop.home');

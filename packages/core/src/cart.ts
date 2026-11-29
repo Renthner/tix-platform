@@ -14,6 +14,7 @@ import {
   type PublicTicketType,
   type RowSeat,
 } from '@tix/shared';
+import { defineScript, runScript } from '@tix/redis';
 import { eq, inArray } from 'drizzle-orm';
 import { DomainError, type CoreContext } from './context';
 import { effectiveCheckoutConfig, getEventCached, type EventRow } from './events';
@@ -37,6 +38,11 @@ const CART_RETENTION_MS = 60 * 60 * 1000;
 const BEST_AVAILABLE_ATTEMPTS = 5;
 /** Below this remaining cart lifetime (maxCartLifetimeMinutes) no further seats can be added. */
 const MIN_REMAINING_LIFETIME_MS = 30_000;
+/**
+ * A cart this close to its expiry counts as expired for "keep my seats" (TS pre-check and the Lua
+ * compare-and-set use the same margin), so a keep never races the sweeper releasing the seats.
+ */
+const CART_EXPIRY_MARGIN_MS = 2_000;
 
 export interface CartItemView {
   key: string;
@@ -73,6 +79,13 @@ export interface CartEventView {
 
 export interface CartView {
   expiresAt: number | null;
+  /**
+   * The one-time checkout grace extension is armed (the buyer entered the checkout): "keep my
+   * seats" is not offered until adding seats restarts the timer.
+   */
+  graceActive: boolean;
+  /** End of the maximum cart lifetime (`maxCartLifetimeMinutes`); null = not limited. */
+  lifetimeEndsAt: number | null;
   events: CartEventView[];
   itemCount: number;
   totalGross: number;
@@ -141,7 +154,8 @@ async function freshCartExpiry(
   }
   const proposed = now + ttlSeconds * 1000;
   const lifetimeMs = await cartLifetimeMs(ctx);
-  if (lifetimeMs === null) return proposed;
+  // Never shorten what the cart already holds (e.g. after the payment grace period).
+  if (lifetimeMs === null) return Math.max(current ?? 0, proposed);
   const key = ctx.keys.cart(sessionId);
   // No live timer: a cart that expired was discarded above; this also drops the leftover of a
   // selection that failed before locking anything. Removing single seats keeps the lifetime
@@ -181,18 +195,38 @@ async function setCartExpiry(ctx: CoreContext, sessionId: string, exp: number): 
     .hset(key, 'exp', String(exp))
     .pexpireat(key, exp + CART_RETENTION_MS)
     .exec();
-  for (const eventId of await cartEventIds(ctx, sessionId)) {
-    await ctx.seats.extendCart(eventId, sessionId, exp);
+  await syncCartLocks(ctx, sessionId, await cartEventIds(ctx, sessionId), exp);
+}
+
+/**
+ * Moves the locks and standing holds of every event of the cart to `exp` (the engine script never
+ * goes below the cart hash expiry). A failure in the middle is retried once (the script is
+ * idempotent), then rethrown.
+ */
+async function syncCartLocks(
+  ctx: CoreContext,
+  sessionId: string,
+  eventIds: string[],
+  exp: number,
+): Promise<void> {
+  const run = async () => {
+    for (const eventId of eventIds) await ctx.seats.extendCart(eventId, sessionId, exp);
+  };
+  try {
+    await run();
+  } catch {
+    await run();
   }
 }
 
-/** New seats were added: restart the timer and re-arm the payment grace period. */
+/** New seats were added: restart the timer (re-arms the payment grace period if it moved on). */
 async function restartCartTimer(ctx: CoreContext, sessionId: string, exp: number): Promise<void> {
   const key = ctx.keys.cart(sessionId);
   const before = await cartExpiry(ctx, sessionId);
-  // With a lifetime limit the grace period is only re-armed when the timer really moved on,
-  // otherwise adding seats at the limit would hand out another grace extension each time.
-  if ((await cartLifetimeMs(ctx)) === null || before === null || exp > before) {
+  // The grace period is only re-armed when the timer really moved on: otherwise adding seats while
+  // the (grace-extended) timer runs longer than a restart – or at the lifetime limit – would hand
+  // out another grace extension with every add + checkout round.
+  if (before === null || exp > before) {
     await ctx.redis.hdel(key, 'grace');
   }
   // Last time seats were added: lets the checkout recognise a re-submit of an already ordered cart.
@@ -204,7 +238,8 @@ async function restartCartTimer(ctx: CoreContext, sessionId: string, exp: number
  * Two-stage lock TTL: when the customer enters the checkout, the whole cart is extended ONCE
  * by the payment grace period (largest `paymentGraceSeconds` of the events in the cart), so
  * seats never run out while the buyer fills in the form or pays. Adding seats afterwards
- * restarts the normal timer and re-arms the grace period. Returns the (new) expiry.
+ * restarts the normal timer and re-arms the grace period when the timer really moved on. Returns
+ * the (new) expiry.
  */
 export async function extendCartForCheckout(
   ctx: CoreContext,
@@ -215,13 +250,111 @@ export async function extendCartForCheckout(
   if (!current || current <= Date.now()) return null;
   const eventIds = await cartEventIds(ctx, sessionId);
   if (eventIds.length === 0) return current;
-  // HSETNX makes the extension one-shot, also for parallel requests.
-  if (!(await ctx.redis.hsetnx(key, 'grace', '1'))) return current;
+  // No grace period configured: nothing to extend, and the flag stays unset so "keep my seats"
+  // keeps working in the checkout.
   const graceSeconds = await cartGraceSeconds(ctx, sessionId);
   if (graceSeconds === 0) return current;
-  const next = current + graceSeconds * 1000;
-  await setCartExpiry(ctx, sessionId, next);
-  return next;
+  // One-shot and atomic (also for parallel requests): flag + expiry + grace in one script.
+  const result = Number(
+    await runScript(
+      ctx.redis,
+      GRACE_CART,
+      [key],
+      [graceSeconds * 1000, CART_RETENTION_MS, Date.now()],
+    ),
+  );
+  if (result === -2) return null;
+  // Also when the grace was armed before: re-syncing is idempotent and repairs locks a failed
+  // earlier request may have left behind.
+  await syncCartLocks(ctx, sessionId, eventIds, result);
+  return result;
+}
+
+// KEYS: cart   ARGV: graceMs, retentionMs, now
+// Arms the checkout grace extension: -2 once the cart expired; the running expiry when the grace was
+// already armed; otherwise sets the flag and moves the expiry by the grace period (returned).
+const GRACE_CART = defineScript(
+  'graceCart',
+  `
+local cur = tonumber(redis.call('HGET', KEYS[1], 'exp') or '0') or 0
+if cur <= tonumber(ARGV[3]) then return -2 end
+if redis.call('HEXISTS', KEYS[1], 'grace') == 1 then return cur end
+local nextExp = cur + tonumber(ARGV[1])
+redis.call('HSET', KEYS[1], 'grace', '1', 'exp', string.format('%d', nextExp))
+redis.call('PEXPIREAT', KEYS[1], nextExp + tonumber(ARGV[2]))
+return nextExp
+`,
+);
+
+// KEYS: cart   ARGV: newExp, retentionMs, now + CART_EXPIRY_MARGIN_MS
+// Compare-and-set of the cart expiry for "keep my seats": refused while the checkout grace is armed
+// (-1) or once the cart expired (-2); never shortens the running timer. Returns the resulting expiry.
+const KEEP_CART = defineScript(
+  'keepCart',
+  `
+if redis.call('HEXISTS', KEYS[1], 'grace') == 1 then return -1 end
+local cur = tonumber(redis.call('HGET', KEYS[1], 'exp') or '0')
+if cur <= tonumber(ARGV[3]) then return -2 end
+local nextExp = tonumber(ARGV[1])
+if nextExp > cur then
+  redis.call('HSET', KEYS[1], 'exp', ARGV[1])
+  redis.call('PEXPIREAT', KEYS[1], nextExp + tonumber(ARGV[2]))
+  return nextExp
+end
+return cur
+`,
+);
+
+/**
+ * "Keep my seats": restarts the reservation timer of the WHOLE cart (all events, seats and standing
+ * spots) exactly like adding a seat does – same reservation time (the longest `cartLockTtlSeconds`
+ * of the events in the cart), same cap by the maximum cart lifetime and the same refusal in its
+ * last 30 seconds (CART_LIFETIME_REACHED). Unlike adding seats it neither re-arms the checkout
+ * grace period nor marks the cart as changed, and it is refused while that grace extension is
+ * active (CART_IN_CHECKOUT). The queue pass is not touched (the caller checks it per event).
+ * The expiry is written atomically (Lua compare-and-set), then every event's locks and standing
+ * holds are moved with the same per-event engine script the add path uses.
+ */
+export async function keepCartReservation(
+  ctx: CoreContext,
+  sessionId: string,
+): Promise<{ expiresAt: number; extended: boolean }> {
+  const key = ctx.keys.cart(sessionId);
+  const current = await cartExpiry(ctx, sessionId);
+  const eventIds = await cartEventIds(ctx, sessionId);
+  if (!current || current <= Date.now() + CART_EXPIRY_MARGIN_MS || eventIds.length === 0) {
+    throw new DomainError('CART_EXPIRED', 'The reservation has already ended', 409);
+  }
+  const inCheckout = () =>
+    new DomainError(
+      'CART_IN_CHECKOUT',
+      'The reservation was already extended for the checkout',
+      409,
+    );
+  if (await ctx.redis.hexists(key, 'grace')) throw inCheckout();
+  let ttlSeconds = 0;
+  for (const eventId of eventIds) {
+    const config = await effectiveCheckoutConfig(ctx, await getEventCached(ctx, eventId));
+    ttlSeconds = Math.max(ttlSeconds, config.cartLockTtlSeconds);
+  }
+  const proposed = await freshCartExpiry(ctx, sessionId, ttlSeconds);
+  const result = Number(
+    await runScript(
+      ctx.redis,
+      KEEP_CART,
+      [key],
+      [proposed, CART_RETENTION_MS, Date.now() + CART_EXPIRY_MARGIN_MS],
+    ),
+  );
+  if (result === -1) throw inCheckout();
+  if (result === -2)
+    throw new DomainError('CART_EXPIRED', 'The reservation has already ended', 409);
+  await syncCartLocks(ctx, sessionId, eventIds, result);
+  // Another request (checkout grace of another tab, an add) may have moved the cart meanwhile:
+  // the locks always follow the expiry the cart has now, in either direction.
+  const after = await cartExpiry(ctx, sessionId);
+  if (after !== null && after !== result) await syncCartLocks(ctx, sessionId, eventIds, after);
+  return { expiresAt: result, extended: result > current };
 }
 
 /** Payment grace period of the cart: the largest effective value of its events (seconds). */
@@ -974,6 +1107,19 @@ export async function getAvailability(
   };
 }
 
+/** Cart of a session without items. */
+export function emptyCart(expiresAt: number | null = null): CartView {
+  return {
+    expiresAt,
+    graceActive: false,
+    lifetimeEndsAt: null,
+    events: [],
+    itemCount: 0,
+    totalGross: 0,
+    currencies: [],
+  };
+}
+
 export async function getCart(
   ctx: CoreContext,
   sessionId: string,
@@ -983,11 +1129,10 @@ export async function getCart(
   const now = Date.now();
   if (!expiresAt || expiresAt <= now) {
     if (expiresAt) await discardCart(ctx, sessionId);
-    return { expiresAt: null, events: [], itemCount: 0, totalGross: 0, currencies: [] };
+    return emptyCart();
   }
   const eventIds = await cartEventIds(ctx, sessionId);
-  if (eventIds.length === 0)
-    return { expiresAt, events: [], itemCount: 0, totalGross: 0, currencies: [] };
+  if (eventIds.length === 0) return emptyCart(expiresAt);
 
   const { locale: loc, defaultLocale } = await contentLocale(ctx, locale);
   const rows = await ctx.db
@@ -996,6 +1141,9 @@ export async function getCart(
     .leftJoin(venues, eq(venues.id, events.venueId))
     .where(inArray(events.id, eventIds));
   const fields = await ctx.redis.hgetall(ctx.keys.cart(sessionId));
+  const lifetimeMs = await cartLifetimeMs(ctx);
+  const lifetimeEndsAt =
+    lifetimeMs !== null && fields.first ? Number(fields.first) + lifetimeMs : null;
 
   const views: CartEventView[] = [];
   for (const { event, venue } of rows.sort(
@@ -1105,6 +1253,8 @@ export async function getCart(
 
   return {
     expiresAt,
+    graceActive: fields.grace !== undefined,
+    lifetimeEndsAt,
     events: views,
     itemCount: views.reduce((n, e) => n + e.items.length, 0),
     totalGross: views.reduce((n, e) => n + e.subtotalGross, 0),

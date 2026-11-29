@@ -53,7 +53,8 @@ import {
   TableHeader,
   TableRow,
 } from '@/components/ui/table';
-import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
+import { FindableTabs } from '@/components/admin/findable-tabs';
+import { TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { Link } from '@/i18n/navigation';
 import { resolveLocale } from '@/i18n/locale';
 import { hasRole, requireAdmin } from '@/server/auth';
@@ -65,8 +66,11 @@ export async function generateMetadata() {
   return { title: t('detailTitle') };
 }
 
-/** Inactive activity tabs stay in the DOM (hidden), so their lists need no extra request. */
-const TAB_PANEL = 'mt-2 data-[state=inactive]:hidden';
+/**
+ * Inactive activity tabs stay in the DOM (hidden, but found by find-in-page), so their lists need
+ * no extra request.
+ */
+const TAB_PANEL = 'mt-2 [&[data-state=inactive]:not([hidden])]:hidden [&[hidden]]:-mt-2';
 
 export default async function OrderDetailPage({
   params,
@@ -518,7 +522,7 @@ export default async function OrderDetailPage({
               )
             }
           >
-            <Table>
+            <Table label={t('tickets.title')}>
               <TableHeader>
                 <TableRow>
                   <TableHead>{t('tickets.code')}</TableHead>
@@ -639,7 +643,7 @@ export default async function OrderDetailPage({
           {view.payments.length === 0 ? (
             <EmptyState size="sm" icon={CreditCard} title={t('payments.empty')} />
           ) : (
-            <Table>
+            <Table label={t('payments.title')}>
               <TableHeader>
                 <TableRow>
                   <TableHead>{t('payments.date')}</TableHead>
@@ -737,7 +741,7 @@ export default async function OrderDetailPage({
         />
 
         <DetailSection title={t('activity.title')} data-testid="order-activity">
-          <Tabs defaultValue="history">
+          <FindableTabs defaultValue="history">
             <TabsList>
               <TabsTrigger value="history">{t('history.title')}</TabsTrigger>
               <TabsTrigger value="emails">
@@ -773,7 +777,7 @@ export default async function OrderDetailPage({
                 showFullLogLink={hasRole(session, ['SUPER_ADMIN'])}
               />
             </TabsContent>
-          </Tabs>
+          </FindableTabs>
         </DetailSection>
       </DetailLayout>
     </>

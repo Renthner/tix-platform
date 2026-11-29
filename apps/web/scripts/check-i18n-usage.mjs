@@ -104,6 +104,19 @@ const under = (dir) => files.filter((f) => f.startsWith(dir));
 const authEntries = ['admin/login/page.tsx', 'admin/forgot-password/page.tsx'].map((p) =>
   join(localeApp, p),
 );
+// Shop routes whose layout adds namespaces to the shop provider (<ExtendMessages>): their files
+// are checked against root + shop + own lists, the rest of the shop against root + shop.
+const shopDir = join(localeApp, '(shop)');
+const rootProvider = join(localeApp, 'layout.tsx');
+const shopProvider = join(shopDir, 'layout.tsx');
+const shopSubProviders = files.filter(
+  (f) =>
+    f.startsWith(shopDir) &&
+    f !== shopProvider &&
+    /[\\/]layout\.tsx$/.test(f) &&
+    text.get(f).includes('<ExtendMessages'),
+);
+const inSubtree = (f) => shopSubProviders.some((p) => f.startsWith(dirname(p)));
 const groups = [
   {
     name: 'admin panel',
@@ -117,9 +130,16 @@ const groups = [
   },
   {
     name: 'shop',
-    provider: join(localeApp, '(shop)', 'layout.tsx'),
-    entries: under(join(localeApp, '(shop)')),
+    provider: shopProvider,
+    inherits: [rootProvider],
+    entries: under(shopDir).filter((f) => !inSubtree(f)),
   },
+  ...shopSubProviders.map((provider) => ({
+    name: rel(dirname(provider)),
+    provider,
+    inherits: [rootProvider, shopProvider],
+    entries: under(dirname(provider)),
+  })),
   ...authEntries.map((e) => ({ name: rel(e), provider: e, entries: [e] })),
   {
     name: 'admin set-password pages',
@@ -136,7 +156,9 @@ const fail = (msg) => {
 
 for (const group of groups) {
   if (!existsSync(group.provider)) continue;
-  const allowed = pickList(group.provider);
+  const allowed = new Set(
+    [group.provider, ...(group.inherits ?? [])].flatMap((p) => [...pickList(p)]),
+  );
   const seen = new Set();
   const stack = group.entries.map((f) => ({ f, client: isClient(f) }));
   const missing = new Map(); // namespace -> files

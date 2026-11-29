@@ -12,7 +12,7 @@ export interface EventFilterOption {
 }
 
 const selectClass =
-  'border-input bg-background h-9 w-full rounded-md border px-3 text-sm shadow-xs outline-none focus-visible:border-ring focus-visible:ring-[3px] focus-visible:ring-ring/50';
+  'border-input bg-background h-9 w-full rounded-md border px-3 text-base shadow-xs outline-hidden focus-visible:border-ring focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-solid focus-visible:outline-focus focus-visible:ring-[3px] focus-visible:ring-ring/50 md:text-sm';
 
 /**
  * Search + month + city filter of the start page. The cards stay server-rendered and carry

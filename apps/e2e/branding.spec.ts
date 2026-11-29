@@ -697,7 +697,7 @@ test.describe.serial('brand colour, theme mode, logo and sponsors', () => {
       await shop.goto('/');
       await expect(shop.getByTestId('display-menu')).toBeVisible();
       await expect(shop.getByTestId('theme-switcher')).toBeHidden();
-      await expect(shop.locator('header button[aria-label^="Language:"]')).toBeHidden();
+      await expect(shop.locator('header button[aria-label*="Language:"]')).toBeHidden();
       // The opened menu paints above the page content (event cards, seat chart), in both themes.
       const menuOnTop = async (page: Page) => {
         await expect(page.getByRole('menuitemradio').first()).toBeVisible();
@@ -775,7 +775,7 @@ test.describe.serial('brand colour, theme mode, logo and sponsors', () => {
       await shop.setViewportSize({ width: 768, height: 800 });
       await expect(shop.getByTestId('display-menu')).toBeHidden();
       await expect(shop.getByTestId('theme-switcher')).toBeVisible();
-      await expect(shop.locator('header button[aria-label^="Language:"]')).toBeVisible();
+      await expect(shop.locator('header button[aria-label*="Language:"]')).toBeVisible();
 
       if (SHOT_DIR) {
         for (const [name, p] of [

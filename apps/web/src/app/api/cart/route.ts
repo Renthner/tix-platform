@@ -1,4 +1,4 @@
-import { discardCart, getCart } from '@tix/core';
+import { discardCart, emptyCart, getCart } from '@tix/core';
 import { NextResponse } from 'next/server';
 import { getCore } from '@/server/core';
 import { handle } from '@/server/http';
@@ -11,9 +11,7 @@ export const dynamic = 'force-dynamic';
 export async function GET(req: Request) {
   return handle(async () => {
     const sid = await readSessionId();
-    const cart = sid
-      ? await getCart(getCore(), sid, localeParam(req))
-      : { expiresAt: null, events: [], itemCount: 0, totalGross: 0, currencies: [] };
+    const cart = sid ? await getCart(getCore(), sid, localeParam(req)) : emptyCart();
     return NextResponse.json(cart, { headers: { 'cache-control': 'no-store' } });
   });
 }

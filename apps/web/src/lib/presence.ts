@@ -1,16 +1,12 @@
 'use client';
 
 import { emitRealtime, onConnectionChange } from '@/lib/realtime';
+import { holdSocketPresence } from '@/lib/presence-state';
+
+export { HTTP_BEAT_MS, socketPresenceActive } from '@/lib/presence-state';
 
 /** Heartbeat of shoppers on pages WITH a realtime socket (event page): ~15 s. */
 export const SOCKET_BEAT_MS = 15_000;
-/** Heartbeat of shop pages without a socket (cart, checkout): ~20 s, visible tabs only. */
-export const HTTP_BEAT_MS = 20_000;
-
-let socketPresence = 0;
-
-/** True while a page reports presence through the socket (then the HTTP beacon stays quiet). */
-export const socketPresenceActive = () => socketPresence > 0;
 
 /**
  * Reports "this visitor is shopping event `eventId`" over the realtime socket: right away, after
@@ -18,7 +14,7 @@ export const socketPresenceActive = () => socketPresence > 0;
  * removes the visitor on the server. Returns the stop function.
  */
 export function startSocketPresence(eventId: string): () => void {
-  socketPresence += 1;
+  const release = holdSocketPresence();
   const beat = () => {
     if (document.visibilityState === 'visible') emitRealtime('presence:beat', eventId);
   };
@@ -27,7 +23,7 @@ export function startSocketPresence(eventId: string): () => void {
   document.addEventListener('visibilitychange', beat);
   beat();
   return () => {
-    socketPresence -= 1;
+    release();
     clearInterval(timer);
     offConnection();
     document.removeEventListener('visibilitychange', beat);

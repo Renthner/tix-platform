@@ -94,4 +94,11 @@ export async function collectCsp(page: Page): Promise<() => Promise<string[]>> {
       .catch(() => []);
 }
 
-export const AUTH_FILE = path.resolve(__dirname, '.auth/admin.json');
+/**
+ * Signed-in admin session of the run. One file per stack (port): runs against different stacks
+ * from the same checkout must not overwrite each other's session.
+ */
+export const AUTH_FILE = path.resolve(
+  __dirname,
+  `.auth/admin-${new URL(process.env.E2E_BASE_URL ?? 'http://localhost:18090').port || 'default'}.json`,
+);

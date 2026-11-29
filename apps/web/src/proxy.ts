@@ -4,7 +4,7 @@ import { NextResponse } from 'next/server';
 import { DEFAULT_LOCALE_HEADER, isAdminPath, localizedPath } from '@tix/shared';
 import { routing } from './i18n/routing';
 import { AREA_HEADER } from './lib/theme';
-import { buildCsp, newNonce } from './server/csp';
+import { buildCsp, newNonce, reportingEndpoints } from './server/csp';
 import { getDefaultLocale } from './server/default-locale';
 import { maintenanceGate } from './server/maintenance-gate';
 import { logger } from './server/logger';
@@ -24,9 +24,9 @@ import {
   SESSION_COOKIE,
   SESSION_TTL_SECONDS,
   newSessionToken,
-  secureCookies,
   sessionIdFromToken,
 } from './server/session-token';
+import { LOCALE_COOKIE_NAME, secureCookies } from './lib/secure-cookies';
 
 /**
  * The unprefixed language is the live shop default (Settings → General), so the middleware is
@@ -70,7 +70,8 @@ export default async function proxy(request: NextRequest): Promise<NextResponse 
   // CSP nonce: next-intl copies the request headers when it builds the (rewritten) request, so
   // the headers must be set before it runs. Next reads the nonce from the CSP request header.
   const nonce = newNonce();
-  const csp = buildCsp(nonce, process.env);
+  const forwardedProto = request.headers.get('x-forwarded-proto');
+  const csp = buildCsp(nonce, process.env, forwardedProto);
   request.headers.set('x-nonce', nonce);
   // Same value the URL rules used; set (not append) so a client-sent header is overwritten.
   request.headers.set(DEFAULT_LOCALE_HEADER, defaultLocale);
@@ -83,6 +84,11 @@ export default async function proxy(request: NextRequest): Promise<NextResponse 
   request.headers.delete(PAGE_CACHE_FILL_HEADER);
   if (!internalFill) request.headers.delete(PAGE_CACHE_FILL_ID_HEADER);
   const intl = intlFor(defaultLocale)(request);
+  // Cookies are Secure when the app is served over https (APP_URL or the proxy's
+  // X-Forwarded-Proto); next-intl sets its locale cookie without that flag.
+  const secure = secureCookies(process.env.APP_URL, forwardedProto);
+  const localeCookie = intl.cookies.get(LOCALE_COOKIE_NAME);
+  if (secure && localeCookie) intl.cookies.set({ ...localeCookie, secure: true });
   // Any failure of the page cache (decision, fill, building the hit) falls back to the normal
   // render of this request without a cache marker.
   const cached: PageCacheDecision = internalFill
@@ -104,6 +110,10 @@ export default async function proxy(request: NextRequest): Promise<NextResponse 
     markPageCache(response, cached.kind === 'served' ? cached.outcome : cached.kind);
   }
   response.headers.set('Content-Security-Policy', csp);
+  // CSP violation reports: Reporting API over https, `report-uri` in the policy otherwise (see
+  // docs/ARCHITECTURE.md, "Security headers").
+  const endpoints = reportingEndpoints(process.env, forwardedProto);
+  if (endpoints) response.headers.set('Reporting-Endpoints', endpoints);
   // Settings → SEO: indexing switched off (e.g. a test or demo server).
   if (!(await getSeoIndexing())) response.headers.set('X-Robots-Tag', 'noindex, nofollow');
   const secret = process.env.SESSION_SECRET;
@@ -112,7 +122,7 @@ export default async function proxy(request: NextRequest): Promise<NextResponse 
     response.cookies.set(SESSION_COOKIE, token, {
       httpOnly: true,
       sameSite: 'lax',
-      secure: secureCookies(process.env.APP_URL),
+      secure,
       path: '/',
       maxAge: SESSION_TTL_SECONDS,
     });

@@ -33,3 +33,23 @@ test('the footer links to the cookie page in German as well', async ({ page }) =
   await expect(page).toHaveURL(/\/de\/cookies$/);
   await expect(page.getByRole('heading', { name: 'Cookies im Shop' })).toBeVisible();
 });
+
+test('over plain http the cookies carry no Secure flag (they would be dropped otherwise)', async ({
+  page,
+  context,
+}) => {
+  await page.goto('/');
+  await page.getByTestId('cookie-notice').getByRole('button', { name: 'OK' }).click();
+  const cookies = await context.cookies();
+  const sid = cookies.find((c) => c.name === 'tix_sid');
+  expect(sid, 'session cookie').toBeTruthy();
+  expect(sid!.httpOnly).toBe(true);
+  for (const c of cookies) expect(c.secure, `${c.name} is not Secure over http`).toBe(false);
+});
+
+test('the cookie page lists the sign-out flag cookie', async ({ page }) => {
+  await page.goto('/cookies');
+  await expect(
+    page.getByTestId('cookies-shop').getByRole('cell', { name: 'tix_csd', exact: true }),
+  ).toBeVisible();
+});

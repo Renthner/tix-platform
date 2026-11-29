@@ -40,7 +40,7 @@ export default async function HolderTicketPage({
     <div className="mx-auto max-w-xl space-y-6" data-slot="holder-ticket">
       <Card>
         <CardHeader>
-          <CardTitle>{view.eventTitle}</CardTitle>
+          <CardTitle as="h1">{view.eventTitle}</CardTitle>
           <p className="text-sm text-muted-foreground">
             {format.dateTime(view.startsAt, {
               dateStyle: 'full',

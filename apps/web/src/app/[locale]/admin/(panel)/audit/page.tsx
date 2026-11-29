@@ -139,6 +139,7 @@ export default async function AuditPage({
       />
       <div className="space-y-4 p-4 sm:p-6">
         <ListToolbar
+          resultStatus={t('total', { count: result.total })}
           data-testid="audit-toolbar"
           search={{ value: filter.q, placeholder: t('searchPlaceholder') }}
           filters={
@@ -215,7 +216,7 @@ export default async function AuditPage({
                 }
               />
             ) : (
-              <Table>
+              <Table label={t('title')}>
                 <TableHeader>
                   <TableRow>
                     <TableHead>{t('columns.time')}</TableHead>

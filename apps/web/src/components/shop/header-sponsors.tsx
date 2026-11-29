@@ -1,6 +1,7 @@
 'use client';
 
-import { ChevronLeft, ChevronRight } from 'lucide-react';
+import { ChevronLeft, ChevronRight, Pause, Play } from 'lucide-react';
+import { useTranslations } from 'next-intl';
 import { useEffect, useState, type CSSProperties } from 'react';
 import { MediaImage } from '@/components/media-image';
 import { cn } from '@/lib/utils';
@@ -19,9 +20,11 @@ export interface SponsorView {
 
 /**
  * Sponsors directly next to the logo (phones and desktop alike; the controls follow on the right), with the optional label small and centred ABOVE the banner: one visible at a time, cross-fading to the next after its own
- * duration. Pauses while hovered or focused; with `prefers-reduced-motion` nothing rotates by
- * itself (previous / next buttons instead). The first sponsor is rendered by the server, so the
- * banner is complete without JavaScript. Not a live region: rotation is never announced.
+ * duration. Pauses while hovered or focused and has a visible pause / play button (WCAG 2.2.2 –
+ * touch users cannot hover); with `prefers-reduced-motion` nothing rotates by itself (previous /
+ * next buttons instead). The first sponsor is rendered by the server, so the banner is complete
+ * without JavaScript. Not a live region: rotation is never announced. A link without alt text
+ * (legacy data – the admin now requires it) is named "Sponsor" instead of staying nameless.
  */
 export function HeaderSponsors({
   items,
@@ -41,8 +44,10 @@ export function HeaderSponsors({
   previousLabel: string;
   nextLabel: string;
 }) {
+  const t = useTranslations('shop.layout');
   const [index, setIndex] = useState(0);
   const [paused, setPaused] = useState(false);
+  const [stopped, setStopped] = useState(false);
   const [reduced, setReduced] = useState(false);
   const count = items.length;
 
@@ -56,19 +61,20 @@ export function HeaderSponsors({
 
   const active = count > 0 ? index % count : 0;
   useEffect(() => {
-    if (count < 2 || paused || reduced) return;
+    if (count < 2 || paused || stopped || reduced) return;
     const timer = window.setTimeout(
       () => setIndex((active + 1) % count),
       Math.max(1, items[active]?.seconds ?? 5) * 1000,
     );
     return () => window.clearTimeout(timer);
-  }, [active, count, items, paused, reduced]);
+  }, [active, count, items, paused, stopped, reduced]);
 
   if (count === 0) return null;
   const step = (delta: number) => setIndex((active + delta + count) % count);
 
   return (
-    <section
+    <div
+      role="group"
       aria-label={label || regionLabel}
       aria-live="off"
       data-testid="header-sponsors"
@@ -117,6 +123,9 @@ export function HeaderSponsors({
                     : '200px'
                 }
                 loading={i === 0 ? 'eager' : 'lazy'}
+                // Hidden slides sit in the viewport (opacity 0), so lazy loading does not defer
+                // them: low priority keeps them from competing with the page's LCP image.
+                fetchPriority={i === 0 ? undefined : 'low'}
                 className="tix-header-image w-auto max-w-full object-contain"
               />
             );
@@ -139,6 +148,9 @@ export function HeaderSponsors({
                     className="flex min-w-0 rounded-sm"
                   >
                     {image}
+                    <span className="sr-only">
+                      {item.alt ? '' : t('sponsorLink')} {t('newTab')}
+                    </span>
                   </a>
                 ) : (
                   image
@@ -157,7 +169,22 @@ export function HeaderSponsors({
             <ChevronRight className="size-4" aria-hidden />
           </button>
         )}
+        {!reduced && count > 1 && (
+          <button
+            type="button"
+            onClick={() => setStopped((s) => !s)}
+            aria-label={stopped ? t('sponsorPlay') : t('sponsorPause')}
+            data-testid="sponsor-pause"
+            className="shrink-0 rounded-md p-1 text-muted-foreground hover:bg-accent"
+          >
+            {stopped ? (
+              <Play className="size-3.5" aria-hidden />
+            ) : (
+              <Pause className="size-3.5" aria-hidden />
+            )}
+          </button>
+        )}
       </div>
-    </section>
+    </div>
   );
 }

@@ -11,7 +11,6 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/com
 import { Checkbox } from '@/components/ui/checkbox';
 import {
   Dialog,
-  DialogContent,
   DialogDescription,
   DialogFooter,
   DialogHeader,
@@ -23,6 +22,7 @@ import { Label } from '@/components/ui/label';
 import { Textarea } from '@/components/ui/textarea';
 import { postponeEventAction, startEventCancellationAction } from '@/server/admin/communication';
 import { COMMUNICATION_IDLE, useCommunicationFeedback } from './use-communication-feedback';
+import { GuardedDialogContent } from '@/components/admin/guarded-dialog-content';
 
 export interface CancellationPreviewData {
   unpaid: { orders: number; tickets: number };
@@ -153,7 +153,7 @@ export function EventCancellationCard({
               {cancelled ? t('rerun') : t('open')}
             </Button>
           </DialogTrigger>
-          <DialogContent className="max-w-xl">
+          <GuardedDialogContent className="max-w-xl">
             <DialogHeader>
               <DialogTitle>{cancelled ? t('rerunTitle') : t('wizardTitle')}</DialogTitle>
               <DialogDescription>{t('wizardDescription')}</DialogDescription>
@@ -204,7 +204,7 @@ export function EventCancellationCard({
                 </SubmitButton>
               </DialogFooter>
             </ActionForm>
-          </DialogContent>
+          </GuardedDialogContent>
         </Dialog>
         {liveRuns.length > 0 && (
           <div>

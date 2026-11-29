@@ -77,6 +77,9 @@ async function eventId(page: import('@playwright/test').Page): Promise<string> {
 
 test('seat plan editor renders its canvas', async ({ page }) => {
   const id = await eventId(page);
+  // The editor builds zod schemas in the browser: zod's eval probe must stay off (jitless is set
+  // by every schema module of @tix/shared, see zod-config.ts) – no CSP violation.
+  const violations = await collectCsp(page);
   await page.goto(`/admin/events/${id}/seating`);
   await page.getByRole('link', { name: 'Open seating editor' }).click();
   await page.waitForURL('**/admin/seat-maps/**');
@@ -88,6 +91,7 @@ test('seat plan editor renders its canvas', async ({ page }) => {
   ]);
   expect(size[0]).toBeGreaterThan(100);
   expect(size[1]).toBeGreaterThan(100);
+  expect(await violations()).toEqual([]);
 });
 
 test('ticket designer preview iframe receives a blob: src', async ({ page }) => {

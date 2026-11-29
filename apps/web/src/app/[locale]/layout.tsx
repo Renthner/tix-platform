@@ -14,6 +14,7 @@ import type { Metadata, Viewport } from 'next';
 import { notFound } from 'next/navigation';
 import type { ReactNode } from 'react';
 import { getSetting } from '@tix/core';
+import { ClearSiteDataTrigger } from '@/components/clear-site-data-trigger';
 import { Toaster } from '@/components/ui/sonner';
 import { ThemeProvider } from '@/components/theme-provider';
 import { TooltipProvider } from '@/components/ui/tooltip';
@@ -86,7 +87,14 @@ export async function generateViewport(): Promise<Viewport> {
       : branding.themeMode === 'ALWAYS_DARK'
         ? DARK_BACKGROUND_HEX
         : tokens.light.primary;
-  return { width: 'device-width', initialScale: 1, themeColor };
+  // Announce the supported themes before the CSS arrives (no white flash in dark mode).
+  const colorScheme =
+    area === 'admin' || branding.themeMode === 'VISITOR_CHOICE'
+      ? 'light dark'
+      : branding.themeMode === 'ALWAYS_DARK'
+        ? 'dark'
+        : 'light';
+  return { width: 'device-width', initialScale: 1, themeColor, colorScheme };
 }
 
 export default async function LocaleLayout({
@@ -120,6 +128,8 @@ export default async function LocaleLayout({
     '--brand-fg-light': brand.light.foreground,
     '--brand-dark': brand.dark.primary,
     '--brand-fg-dark': brand.dark.foreground,
+    '--brand-focus-light': brand.light.focus,
+    '--brand-focus-dark': brand.dark.focus,
   } as React.CSSProperties;
   return (
     <html
@@ -139,6 +149,7 @@ export default async function LocaleLayout({
             <DefaultLocaleProvider value={defaultLocale}>
               <TooltipProvider>{children}</TooltipProvider>
               <Toaster richColors position="top-center" />
+              <ClearSiteDataTrigger />
             </DefaultLocaleProvider>
           </NextIntlClientProvider>
         </ThemeProvider>

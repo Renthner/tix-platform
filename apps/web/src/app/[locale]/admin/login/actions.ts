@@ -152,7 +152,7 @@ export async function passkeyLoginOptionsAction(): Promise<PasskeyOptionsResult>
   }
   const secret = generateToken(16);
   (await cookies()).set(PASSKEY_COOKIE, secret, {
-    ...cookieDefaults(PASSKEY_COOKIE_TTL_SECONDS),
+    ...(await cookieDefaults(PASSKEY_COOKIE_TTL_SECONDS)),
     sameSite: 'strict',
   });
   try {

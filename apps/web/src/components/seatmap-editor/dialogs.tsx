@@ -264,7 +264,7 @@ export function RowDialog({
         />
       )}
       {conflicts.length > 0 && (
-        <Alert variant="destructive">
+        <Alert variant="destructive" role="alert">
           <AlertDescription>
             {t('dialogs.row.labelsConflict', { labels: conflicts.join(', ') })}
           </AlertDescription>

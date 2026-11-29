@@ -1,3 +1,5 @@
+// Before any schema is built (the browser CSP forbids zod's eval probe).
+import '../zod-config';
 import { z } from 'zod';
 import { SEAT_SELECTION_STYLES, WAITLIST_TRIGGERS } from '../enums';
 import { SUPPORTED_LOCALES } from '../i18n';

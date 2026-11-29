@@ -70,6 +70,15 @@ describe('brandTokens', () => {
     expect(t.dark.foreground).toBe('#0a0a0a');
   });
 
+  it('keeps the focus outline at 3:1 against the page background', () => {
+    expect(brandTokens('#111827').light.focus).toBe('#111827');
+    // Light yellow brand: too faint as an outline on white → near-black.
+    expect(brandTokens('#FACC15').light.focus).toBe('#0a0a0a');
+    // Dark override too dark for the dark background → white.
+    expect(brandTokens('#111827', '#1f2937').dark.focus).toBe('#ffffff');
+    expect(brandTokens('#111827', '#93c5fd').dark.focus).toBe('#93C5FD');
+  });
+
   it('falls back safely for garbage input', () => {
     expect(brandTokens('nope').light.primary).toBe('#111827');
   });

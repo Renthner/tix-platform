@@ -3,7 +3,7 @@
 import { useEffect } from 'react';
 
 /** Colours live in CSS so the page follows the OS light/dark preference (no theme cookie here). */
-const GLOBAL_ERROR_CSS = `.ge{color:#18181b;background:#fff}.ge-muted{color:#52525b}.ge-btn{background:#18181b;color:#fff}
+const GLOBAL_ERROR_CSS = `.ge{color:#18181b;background:#fff;min-height:100vh;min-height:100dvh}.ge-muted{color:#52525b}.ge-btn{background:#18181b;color:#fff}
 @media (prefers-color-scheme:dark){.ge{color:#fafafa;background:#18181b}.ge-muted{color:#a1a1aa}.ge-btn{background:#fafafa;color:#18181b}}`;
 
 /**
@@ -29,7 +29,6 @@ export default function GlobalError({
         className="ge"
         style={{
           margin: 0,
-          minHeight: '100vh',
           display: 'flex',
           alignItems: 'center',
           justifyContent: 'center',

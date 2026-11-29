@@ -318,7 +318,7 @@ export const EditorCanvas = forwardRef<CanvasHandle, CanvasProps>(
           if (distance(p, e) <= Math.max(10, radius * 1.8) + tolerance)
             return { kind: 'entrances', id: e.id };
         }
-        const elements = [...doc.elements].sort((a, b) => b.zIndex - a.zIndex);
+        const elements = doc.elements.toSorted((a, b) => b.zIndex - a.zIndex);
         for (const e of elements) {
           if (elementContains(e.geometry, p, tolerance * 2)) return { kind: 'elements', id: e.id };
         }
@@ -651,7 +651,7 @@ export const EditorCanvas = forwardRef<CanvasHandle, CanvasProps>(
           : 'crosshair';
 
     const sortedElements = useMemo(
-      () => [...doc.elements].sort((a, b) => a.zIndex - b.zIndex),
+      () => doc.elements.toSorted((a, b) => a.zIndex - b.zIndex),
       [doc.elements],
     );
 

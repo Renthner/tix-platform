@@ -1,7 +1,9 @@
 'use client';
 
 import { observeEpoch, shouldRunFullResync, spreadDelayMs } from '@tix/shared';
-import { io, type Socket } from 'socket.io-client';
+import { retryDelayMs } from '@/lib/retry';
+// Type only: the client library is loaded on the first connect (only pages with live data need it).
+import type { Socket } from 'socket.io-client';
 
 /**
  * One Socket.io connection per browser tab, shared by all components. Subscriptions are
@@ -11,6 +13,9 @@ import { io, type Socket } from 'socket.io-client';
  * refuses the handshake with "maintenance"). The client then stops reconnecting, polls
  * `/api/maintenance` and reconnects once it is over. Every (re)connect after an interruption
  * fires the resync listeners: deltas were missed, so state must be refetched in full.
+ *
+ * Back/forward cache: the socket is closed on `pagehide` (an open connection keeps a page out of
+ * the bfcache) and reopened when the page is restored; that reconnect runs the resync as well.
  */
 
 type Listener = (payload: unknown) => void;
@@ -35,6 +40,8 @@ interface RealtimeState {
   /** Last epoch the gateway announced (null until the first announcement). */
   epoch: string | null;
   lastFullResyncAt: number | null;
+  /** The socket was closed because the page went into the back/forward cache. */
+  pausedForBfcache: boolean;
 }
 
 /** `full`: after maintenance (reload everything); otherwise availability is enough. */
@@ -58,6 +65,7 @@ const state: RealtimeState = {
   needsFullResync: false,
   epoch: null,
   lastFullResyncAt: null,
+  pausedForBfcache: false,
 };
 
 const MAINTENANCE_POLL_MS = 4_000;
@@ -135,76 +143,134 @@ function joinRoom(socket: Socket, room: string): void {
   });
 }
 
+/** Closes the socket while the page sits in the back/forward cache, reopens it on restore. */
+function watchBfcache(socket: Socket): void {
+  window.addEventListener('pagehide', (e) => {
+    if (!e.persisted || state.socket !== socket || !socket.active) return;
+    state.pausedForBfcache = true;
+    // The `disconnect` handler marks the state for a resync.
+    socket.disconnect();
+  });
+  window.addEventListener('pageshow', (e) => {
+    if (!e.persisted || !state.pausedForBfcache || state.socket !== socket) return;
+    state.pausedForBfcache = false;
+    if (state.maintenance) resumeMaintenancePoll();
+    else socket.connect();
+  });
+}
+
+let connectFailures = 0;
+let connectRetryTimer: ReturnType<typeof setTimeout> | null = null;
+
 function connect(): Promise<Socket> {
   if (state.socket) return Promise.resolve(state.socket);
-  state.connecting ??= fetchToken().then(({ token, url }) => {
-    const socket = io(url ?? undefined, {
-      path: '/socket.io',
-      transports: ['websocket', 'polling'],
-      withCredentials: true,
-      // Fresh token on every (re)connect attempt.
-      auth: (cb) => {
-        fetchToken()
-          .then((t) => cb({ token: t.token }))
-          .catch(() => cb({ token }));
+  if (!state.connecting) {
+    const attempt = Promise.all([fetchToken(), import('socket.io-client')]).then(
+      ([{ token, url }, { io }]) => connectWith(io, token, url),
+    );
+    state.connecting = attempt;
+    // Token endpoint refused (rate limit, 503) or the client chunk failed to load: never keep the
+    // rejected promise – report "disconnected" (the shop shows its notice) and retry with backoff.
+    attempt.then(
+      () => {
+        connectFailures = 0;
       },
-      reconnectionDelay: 1_000,
-      reconnectionDelayMax: 10_000,
-      randomizationFactor: 0.5,
-    });
-    socket.on('connect', () => {
-      state.joined.clear();
-      for (const room of state.rooms.keys()) joinRoom(socket, room);
-      for (const l of state.statusListeners) l(true);
-      if (state.needsResync) {
-        const info: ResyncInfo = { full: state.needsFullResync };
-        state.needsResync = false;
-        state.needsFullResync = false;
-        if (info.full) state.lastFullResyncAt = Date.now();
-        for (const l of state.resyncListeners) l(info);
-      }
-    });
-    // The seat state behind the gateway was replaced (restore): drop everything we show, also when
-    // this tab never noticed the maintenance (sleeping device, long outage).
-    socket.on('realtime:epoch', (payload: unknown) => {
-      const seen = observeEpoch(state.epoch, (payload as { epoch?: unknown } | null)?.epoch);
-      if (!seen) return;
-      state.epoch = seen.known;
-      if (!seen.changed || !shouldRunFullResync(Date.now(), state.lastFullResyncAt)) return;
-      state.lastFullResyncAt = Date.now();
-      for (const l of state.resyncListeners) l({ full: true });
-    });
-    socket.on('disconnect', (reason) => {
-      state.needsResync = true;
-      state.joined.clear();
-      for (const l of state.joinedListeners) l();
-      for (const l of state.statusListeners) l(false);
-      // The server closed the socket (no automatic retry): reconnect unless it is maintenance.
-      if (reason === 'io server disconnect' && !state.maintenance) {
-        setTimeout(
-          () => {
-            if (!state.maintenance) socket.connect();
-          },
-          1_000 + spreadDelayMs(2_000),
-        );
-      }
-    });
-    socket.on('maintenance:start', enterMaintenance);
-    socket.on('connect_error', (err) => {
-      // A refused extra connection of the same session needs no resync (nothing was missed).
-      if (err.message !== 'too_many_connections') state.needsResync = true;
-      if (err.message === 'maintenance') enterMaintenance();
-      else for (const l of state.statusListeners) l(false);
-    });
-    for (const name of ['seats:delta', 'queue:update', 'session:message']) {
-      socket.on(name, (payload: unknown) => {
-        for (const l of state.listeners.get(name) ?? []) l(payload);
-      });
-    }
-    state.socket = socket;
-    return socket;
-  });
+      () => {
+        if (state.connecting === attempt) state.connecting = null;
+        // Whatever happens until the socket exists is missed: resync once it connects.
+        state.needsResync = true;
+        for (const l of state.statusListeners) l(false);
+        if (connectRetryTimer) return;
+        connectRetryTimer = setTimeout(() => {
+          connectRetryTimer = null;
+          const listening = [...state.listeners.values()].some((set) => set.size > 0);
+          if (hasConsumers() || listening) connect().catch(() => undefined);
+        }, retryDelayMs(connectFailures++));
+      },
+    );
+  }
   return state.connecting;
+}
+
+function connectWith(
+  io: typeof import('socket.io-client').io,
+  token: string,
+  url: string | null,
+): Socket {
+  // The token fetched above serves the first handshake; every later (re)connect attempt
+  // fetches a fresh one (it may have expired meanwhile).
+  let initialToken: string | null = token;
+  const socket = io(url ?? undefined, {
+    path: '/socket.io',
+    transports: ['websocket', 'polling'],
+    withCredentials: true,
+    auth: (cb) => {
+      if (initialToken) {
+        cb({ token: initialToken });
+        initialToken = null;
+        return;
+      }
+      fetchToken()
+        .then((t) => cb({ token: t.token }))
+        .catch(() => cb({ token }));
+    },
+    reconnectionDelay: 1_000,
+    reconnectionDelayMax: 10_000,
+    randomizationFactor: 0.5,
+  });
+  socket.on('connect', () => {
+    state.joined.clear();
+    for (const room of state.rooms.keys()) joinRoom(socket, room);
+    for (const l of state.statusListeners) l(true);
+    if (state.needsResync) {
+      const info: ResyncInfo = { full: state.needsFullResync };
+      state.needsResync = false;
+      state.needsFullResync = false;
+      if (info.full) state.lastFullResyncAt = Date.now();
+      for (const l of state.resyncListeners) l(info);
+    }
+  });
+  // The seat state behind the gateway was replaced (restore): drop everything we show, also when
+  // this tab never noticed the maintenance (sleeping device, long outage).
+  socket.on('realtime:epoch', (payload: unknown) => {
+    const seen = observeEpoch(state.epoch, (payload as { epoch?: unknown } | null)?.epoch);
+    if (!seen) return;
+    state.epoch = seen.known;
+    if (!seen.changed || !shouldRunFullResync(Date.now(), state.lastFullResyncAt)) return;
+    state.lastFullResyncAt = Date.now();
+    for (const l of state.resyncListeners) l({ full: true });
+  });
+  socket.on('disconnect', (reason) => {
+    state.needsResync = true;
+    state.joined.clear();
+    for (const l of state.joinedListeners) l();
+    // Closed on purpose for the back/forward cache: no "connection lost" notice.
+    if (!state.pausedForBfcache) for (const l of state.statusListeners) l(false);
+    // The server closed the socket (no automatic retry): reconnect unless it is maintenance.
+    if (reason === 'io server disconnect' && !state.maintenance) {
+      setTimeout(
+        () => {
+          if (!state.maintenance) socket.connect();
+        },
+        1_000 + spreadDelayMs(2_000),
+      );
+    }
+  });
+  socket.on('maintenance:start', enterMaintenance);
+  socket.on('connect_error', (err) => {
+    // A refused extra connection of the same session needs no resync (nothing was missed).
+    if (err.message !== 'too_many_connections') state.needsResync = true;
+    if (err.message === 'maintenance') enterMaintenance();
+    else for (const l of state.statusListeners) l(false);
+  });
+  for (const name of ['seats:delta', 'queue:update', 'session:message']) {
+    socket.on(name, (payload: unknown) => {
+      for (const l of state.listeners.get(name) ?? []) l(payload);
+    });
+  }
+  watchBfcache(socket);
+  state.socket = socket;
+  return socket;
 }
 
 /** Subscribes to `seats:<eventId>` or `queue:<eventId>`; returns an unsubscribe function. */
@@ -212,9 +278,12 @@ export function subscribeRoom(kind: 'seats' | 'queue', eventId: string): () => v
   const room = `${kind}:${eventId}`;
   state.rooms.set(room, (state.rooms.get(room) ?? 0) + 1);
   resumeMaintenancePoll();
-  void connect().then((socket) => {
-    if (socket.connected) joinRoom(socket, room);
-  });
+  connect()
+    .then((socket) => {
+      if (socket.connected) joinRoom(socket, room);
+    })
+    // Retried inside connect(); the room is joined on the eventual `connect`.
+    .catch(() => undefined);
   return () => {
     const count = (state.rooms.get(room) ?? 1) - 1;
     if (count > 0) {
@@ -244,7 +313,7 @@ export function onRealtime(
   const set = state.listeners.get(event) ?? new Set<Listener>();
   set.add(listener);
   state.listeners.set(event, set);
-  void connect();
+  connect().catch(() => undefined);
   return () => set.delete(listener);
 }
 

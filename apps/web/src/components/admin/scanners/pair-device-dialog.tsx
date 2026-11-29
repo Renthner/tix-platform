@@ -135,7 +135,7 @@ export function PairDeviceDialog({ events }: { events: ScannerEventOption[] }) {
           <DialogDescription>{t('description')}</DialogDescription>
         </DialogHeader>
         {error ? (
-          <Alert variant="destructive">
+          <Alert variant="destructive" role="alert">
             <AlertDescription>{error}</AlertDescription>
           </Alert>
         ) : null}
@@ -149,7 +149,7 @@ export function PairDeviceDialog({ events }: { events: ScannerEventOption[] }) {
                 onChange={(e) => setLabel(e.target.value)}
               />
             </Field>
-            <Field label={t('events')}>
+            <Field group label={t('events')}>
               {events.length === 0 ? (
                 <p className="text-sm text-muted-foreground">{t('noEvents')}</p>
               ) : (
@@ -170,7 +170,7 @@ export function PairDeviceDialog({ events }: { events: ScannerEventOption[] }) {
         ) : (
           <div className="space-y-4 text-center">
             {paired ? (
-              <Alert>
+              <Alert role="status">
                 <AlertDescription className="text-base font-medium">
                   {t('paired', { name: status?.deviceName ?? '' })}
                 </AlertDescription>

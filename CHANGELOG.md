@@ -8,6 +8,117 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html) with pre-r
 
 ## [Unreleased]
 
+## [1.0.0-alpha.49] - 2026-11-29
+
+### Added
+
+- **"Keep my seats"** button in the reservation warning: restarts the timer of the whole cart
+  like adding a seat (capped by the maximum cart lifetime, refused in its last 30 seconds, never
+  extends a waiting-room shopping window). Shop access of events without a waiting room is renewed
+  transparently.
+- Show-password toggle in shop and admin sign-in forms; visible pause button for the rotating
+  sponsors.
+- Automated accessibility end-to-end checks (`apps/e2e/a11y.spec.ts`, own Playwright project
+  `a11y` after `admin`): full axe scan (WCAG 2.0–2.2 A/AA + best practice) of the key shop pages
+  (start, seated and admission event, filled cart and checkout, order and ticket pages, sign-in,
+  registration, lookup, cookies, waiting-list confirmation, access-code form, 404) and a
+  representative set of admin pages in the light and dark theme; one `h1`, no skipped heading
+  levels, landmarks, title and `lang`; reflow at 320×256 CSS px; visible keyboard focus in
+  forced-colours mode; checkout terms error focus, Escape and focus return for menus and dialogs,
+  access-code error announcement and the seat editor's switchable single-key shortcuts.
+
+### Changed
+
+- Accessibility and forms of the purchase path: seat-rule violations stay visible as an alert with
+  a "Show seats" button, calm waiting-room announcements with focus on admission, visible focus
+  outline with a brand-aware colour and forced-colours support, one `h1` per page, translated
+  field errors validated on blur, `lang` on content that falls back to the default language,
+  focus handling after removing cart items, error toasts that stay until closed, IME-safe Enter
+  handling, autofill hints for checkout and profile addresses, country select in the profile.
+- Ticket transfer: pasting the e-mail address is allowed again; the confirmation field is checked
+  on blur and submit.
+- Shop performance: the seating plan re-renders only seats whose state changed (memoised seats,
+  cached seat names and titles), other buyers' seat changes are applied once per frame as a
+  non-urgent update and not at all while the tab is hidden, pan / zoom updates once per frame
+  without layout reads, one shared keyboard focus ring instead of two hidden circles per seat, and
+  the plan box uses layout / paint containment.
+- Smaller shop bundles: zod is no longer loaded on shop pages (every schema module sets the
+  jitless config itself), socket.io and the seat selection code load only on the event page when
+  needed, and the checkout / account texts ship only with the routes that use them (`common`
+  is sent once). Event page initial JavaScript about 303 → 233 KB gzip.
+- Faster plan start: the seat map is requested with ETag revalidation (`no-cache`), in parallel
+  with the admission check for events without any waiting room; the realtime connection reuses its
+  first token.
+- Shared (anonymous) start and event pages are sent `private, no-cache` instead of `no-store`, and
+  the live connection closes on `pagehide` and resyncs (plan, availability, cart) on `pageshow`:
+  the back button restores them from the back/forward cache.
+- Images: the first event cover on the start page loads eagerly with high priority, hidden sponsor
+  slides with low priority, the header logo reserves its width and fetches a fitting size, and
+  the event cover's `sizes` follow its height cap and the block width.
+- Admin forms: hints and errors are linked to their fields (`aria-describedby`), fields carry
+  `aria-invalid="false"` until an error shows, required fields show an asterisk, checkbox groups
+  are fieldsets with a legend, and set/reset/change-password fields have a show-password toggle.
+- Admin dialogs: confirmations cannot be closed while their action runs and open without the
+  previous error; fee, tax-rate, price-category, tariff and cancellation dialogs ask before an
+  outside click or Escape discards typed input. Dialog footers keep the button order on phones
+  (Cancel above the confirming action – all dialogs, shop included).
+- Admin lists: "More filters" and the dashboard / statistics filter panels close on Escape, an
+  outside click or tabbing away; filter results are announced to screen readers; main tables have
+  a name (caption) and become keyboard-scrollable when they overflow; chart data tables keep their
+  header visible while scrolling; the statistics info buttons use a proper popover.
+- Command palette: results are real links (open in a new tab with Ctrl/middle click), the number
+  of hits is announced, Enter ignores IME composition and Ctrl+K no longer opens it on top of
+  another dialog.
+- Seat plan editor: single-key shortcuts work only while the editor has the focus and can be
+  switched off (help panel); a "Move" panel (arrow buttons, large steps) and X/Y fields for
+  elements move the selection without dragging. The symbol picker uses toggle buttons.
+- Banking pages have their own page titles; the bank statement drop zone is a labelled native
+  file input (Space no longer scrolls the page); the order page's activity tabs are found by the
+  browser's find-in-page (where supported).
+- Printing: pages print in the light theme; the cash-up report and the shop order page print
+  without header, footer, navigation and buttons.
+- Layout: dynamic/small viewport units for dialogs and the seating plan on phones, info boxes
+  place their icon above the text in narrow blocks, long words and links in rich text wrap,
+  balanced headings; admin animations (progress bars, skeletons, chevrons, smooth scrolling to
+  errors) respect reduced motion.
+
+### Fixed
+
+- Adding a seat never shortens the cart timer any more, and seat locks always follow the cart
+  expiry (also across several tabs and events with different reservation times).
+- A payment grace period of 0 no longer marks the cart as being in checkout.
+- No more layout shift below the shop block while the waiting-room check and the seating plan
+  load (the placeholders reserve the plan's size).
+- The live connection retries when its token request or client code fails to load (instead of
+  staying offline without notice), and a seat page whose code cannot be loaded offers a reload.
+- Label in name (WCAG 2.5.3): the language switcher and the admin account menu button names now
+  start with their visible text ("EN", the initials), so speech input can address them.
+- Box office: the event picker is labelled ("Event") for screen readers.
+
+### Security
+
+- Content Security Policy violation reporting: `report-uri` plus, over https, the Reporting API
+  (`Reporting-Endpoints` + `report-to`) and `'report-sample'`; new endpoint `/api/csp-report`
+  (no auth, size- and rate-limited, minimised reports logged deduplicated and capped, nothing
+  stored).
+- `media-src` allows https like `img-src`; the custom start-page HTML accepts relative and https
+  media/image URLs only (`http://` is upgraded), so the editor and the CSP follow one rule.
+- Custom start-page CSS can no longer restyle or observe the rest of the shop: selectors are
+  scoped to the block when sanitising (also for already saved pages); selectors that could reach
+  outside it (`:has()`, `:root`/`html`/`body` inside a selector, combinators inside `:is()`/
+  `:not()`/…, sibling combinators after the block, escapes) and nested rules drop the rule;
+  comments are removed and a sheet with script-like CSS is dropped as a whole (the CSS is never
+  edited as text); own `@keyframes` and `@font-face` names are namespaced; `@import`,
+  `@property`, `@page`, `@counter-style` and similar at-rules are removed; the block is rendered
+  in a layout- and paint-contained, isolated frame (`position: fixed` and overflow stay inside).
+- Event-page info boxes are sanitised again when rendered with the rich-text allowlist (defence
+  in depth, like descriptions).
+- Sign-out (shop and admin) clears the browser's HTTP and back/forward cache for the site
+  (`Clear-Site-Data: "cache"`), so a shared box-office PC cannot page back into signed-in pages.
+- Every cookie the app sets is `Secure` when served over https - also when only the proxy's
+  `X-Forwarded-Proto` says so (from `TRUSTED_PROXIES`) and for the locale, setup-checklist,
+  content-language and order-filter cookies, which lacked the flag; plain http keeps working.
+
 ## [1.0.0-alpha.48] - 2026-11-27
 
 ### Update notes

@@ -1,6 +1,6 @@
 import AxeBuilder from '@axe-core/playwright';
 import { expect, test, type Page } from '@playwright/test';
-import { openEvent } from './helpers';
+import { clickableSeatIds, clickSeat, openEvent } from './helpers';
 
 // Accessible seat selection: keyboard-only use of the plan, the list alternative, axe with the
 // focus inside the chart. Runs in the anonymous `shop` project (English UI).
@@ -57,15 +57,28 @@ test.describe('accessible seat selection', () => {
     expect(first.label).toMatch(/(available|not available|selected)$/);
     expect(first.label).toMatch(/\d/); // price
 
-    // Visible focus ring (dark ring on the light sheet).
+    // Visible focus ring (dark ring on the light sheet): one shared overlay, centred on the seat.
     const ring = await page.evaluate(() => {
-      const el = document.activeElement?.querySelector('.tix-seat-focus-ring');
-      if (!el) return null;
+      const el = document.querySelector(
+        '[data-testid="seat-focus-indicator"] .tix-seat-focus-ring',
+      );
+      const seat = document.activeElement?.closest('[data-seat-nav]');
+      if (!el || !seat) return null;
       const cs = getComputedStyle(el);
-      return { display: cs.display, stroke: cs.stroke };
+      const a = el.getBoundingClientRect();
+      const b = seat.getBoundingClientRect();
+      return {
+        display: cs.display,
+        stroke: cs.stroke,
+        offset: Math.hypot(
+          a.x + a.width / 2 - (b.x + b.width / 2),
+          a.y + a.height / 2 - (b.y + b.height / 2),
+        ),
+      };
     });
     expect(ring?.display).not.toBe('none');
     expect(ring?.stroke).toBe('rgb(17, 24, 39)');
+    expect(ring?.offset).toBeLessThan(3);
 
     // Arrow keys move the focus (and the tab stop) to a neighbouring seat.
     await page.keyboard.press('ArrowRight');
@@ -240,5 +253,142 @@ test.describe('accessible seat selection', () => {
     await page.evaluate(() => document.querySelectorAll('details').forEach((d) => (d.open = true)));
     await page.locator(`[data-seat-list="${id}"]`).click();
     await expect(page.getByRole('listitem').filter({ hasText: SELECTION_ITEM })).toHaveCount(0);
+  });
+
+  test('seat rule: persistent alert names the seats, "Show seats" focuses them in the list view', async ({
+    page,
+  }) => {
+    await openEvent(page);
+    await page.getByTestId('seat-view-toggle').click();
+    await page.evaluate(() => document.querySelectorAll('details').forEach((d) => (d.open = true)));
+    // Last row of the last block (no other spec holds seats there): selecting its second seat
+    // leaves the first one alone at the row edge – the single-seat rule of the demo event.
+    const row = page.locator('[data-seat-list]').last().locator('xpath=..');
+    const second = row.locator('[data-seat-list]').nth(1);
+    const lonely = await row.locator('[data-seat-list]').first().getAttribute('data-seat-list');
+    await second.click();
+    await expect(page.getByRole('listitem').filter({ hasText: SELECTION_ITEM })).toHaveCount(1);
+    await page
+      .getByRole('button', { name: /Continue to cart/i })
+      .first()
+      .click();
+
+    // Persistent (not a toast) alert next to "Continue", naming the affected seats.
+    const alert = page.getByTestId('seat-rule-alert');
+    await expect(alert).toBeVisible();
+    await expect(alert).toHaveAttribute('role', 'alert');
+    await expect(alert).toContainText(/Affected: .*Seat \S+/);
+    await page.waitForTimeout(5_000);
+    await expect(alert).toBeVisible();
+    await expect(page).toHaveURL(/\/events\//);
+
+    // The seat is marked in the list (icon + accessible name), not by colour alone.
+    const marked = page.locator(`[data-seat-list="${lonely}"]`);
+    await expect(marked).toHaveAttribute('data-conflict', 'true');
+    await expect(marked).toHaveAttribute('aria-label', /breaks a seat rule/);
+
+    // "Show seats" moves the keyboard focus to the first affected seat.
+    await alert.getByTestId('seat-rule-show').click();
+    await expect(marked).toBeFocused();
+
+    // Changing the selection clears the alert and the marks.
+    await second.click();
+    await expect(page.getByTestId('seat-rule-alert')).toHaveCount(0);
+    await expect(marked).not.toHaveAttribute('data-conflict', 'true');
+  });
+
+  test('cart: removing an item keeps the focus in the cart and announces the new total', async ({
+    page,
+  }) => {
+    await openEvent(page);
+    const ids = await clickableSeatIds(page);
+    for (const i of [260, 262]) {
+      await clickSeat(page, ids[i]!);
+      await page.waitForTimeout(400);
+    }
+    await expect(page.getByRole('listitem').filter({ hasText: SELECTION_ITEM })).toHaveCount(2);
+    await page.goto('/cart');
+    const removes = page.locator('[data-cart-remove]');
+    await expect(removes).toHaveCount(2);
+    // Every item has its own tariff control name.
+    await expect(page.getByLabel(/^Tariff for .*Seat \S+/)).toHaveCount(2);
+
+    await removes.first().focus();
+    await page.keyboard.press('Enter');
+    await expect(removes).toHaveCount(1);
+    // Focus moved to the remaining item's remove button (not to <body>).
+    await expect(removes.first()).toBeFocused();
+    await expect(page.getByTestId('cart-announcement')).toContainText(/removed\. New total/);
+
+    await page.keyboard.press('Enter');
+    await expect(page.getByText('Your cart is empty.')).toBeVisible();
+    await expect(page.getByText('Your cart is empty.')).toBeFocused();
+    await expect(page.getByTestId('cart-announcement')).toContainText(/cart is now empty/);
+  });
+
+  test('reservation warning: "Keep my seats" restarts the timer of the whole cart', async ({
+    page,
+  }) => {
+    // The browser clock jumps ahead to the warning; the server keeps real time.
+    await page.clock.install();
+    await openEvent(page);
+    const ids = await clickableSeatIds(page);
+    await clickSeat(page, ids[255]!);
+    await expect(page.getByRole('listitem').filter({ hasText: SELECTION_ITEM })).toHaveCount(1);
+    const cartBefore = await (await page.request.get('/api/cart')).json();
+    expect(cartBefore.itemCount).toBe(1);
+    expect(cartBefore.graceActive).toBe(false);
+
+    await page.clock.fastForward('09:00');
+    const warning = page.getByTestId('reservation-warning');
+    await expect(warning).toBeVisible({ timeout: 15_000 });
+    // The live region (role=alert) was mounted before it was filled.
+    await expect(page.getByTestId('reservation-notices').getByRole('alert')).toContainText(
+      'Your reservation ends soon',
+    );
+    // Repeated next to "Continue to cart" with the same button.
+    await expect(page.getByTestId('reservation-inline').getByTestId('keep-seats')).toBeVisible();
+
+    const kept = page.waitForResponse(
+      (r) => new URL(r.url()).pathname === '/api/cart/keep' && r.request().method() === 'POST',
+    );
+    await warning.getByTestId('keep-seats').click();
+    const response = await kept;
+    expect(response.status()).toBe(200);
+    const body = await response.json();
+    expect(body.expiresAt).toBeGreaterThanOrEqual(cartBefore.expiresAt);
+    await expect(page.getByTestId('reservation-warning')).toHaveCount(0);
+    await expect(page.getByTestId('reservation-notices').getByRole('status')).toContainText(
+      /Your seats are reserved until/,
+    );
+    const cartAfter = await (await page.request.get('/api/cart')).json();
+    expect(cartAfter.expiresAt).toBe(body.expiresAt);
+    expect(cartAfter.itemCount).toBe(1);
+
+    // Expired pass on a queue-free event: keeping re-issues it transparently (new pass cookie).
+    const passCookie = /^tix_qp_/;
+    expect((await page.context().cookies()).some((c) => passCookie.test(c.name))).toBe(true);
+    await page.context().clearCookies({ name: passCookie });
+    const renewed = await page.request.post('/api/cart/keep', { data: {} });
+    expect(renewed.status()).toBe(200);
+    expect((await page.context().cookies()).some((c) => passCookie.test(c.name))).toBe(true);
+
+    // Cross-site requests are refused (CSRF origin check like the other cart routes).
+    const foreign = await page.request.post('/api/cart/keep', {
+      headers: { origin: 'https://evil.example', 'sec-fetch-site': 'cross-site' },
+      data: {},
+    });
+    expect(foreign.status()).toBe(403);
+
+    // In the checkout (grace extension armed) the button is gone and the server refuses.
+    await page.goto('/checkout');
+    await expect(page.locator('#co-first')).toBeVisible();
+    await expect
+      .poll(async () => (await (await page.request.get('/api/cart')).json()).graceActive)
+      .toBe(true);
+    const refused = await page.request.post('/api/cart/keep', { data: {} });
+    expect(refused.status()).toBe(409);
+    expect((await refused.json()).error.code).toBe('CART_IN_CHECKOUT');
+    await page.request.delete('/api/cart');
   });
 });

@@ -1,4 +1,3 @@
-import { z } from 'zod';
 import { SUPPORTED_LOCALES, normalizeLocale, type AppLocale } from './i18n';
 
 /**
@@ -10,11 +9,8 @@ export type Translations = Partial<Record<string, Record<string, string>>>;
 
 export const TRANSLATION_FIELD_MAX = 50_000;
 
-/** Stored shape: only supported locales, string values. Unknown locales are rejected. */
-export const translationsSchema = z.partialRecord(
-  z.enum(SUPPORTED_LOCALES),
-  z.record(z.string().min(1).max(64), z.string().max(TRANSLATION_FIELD_MAX)),
-);
+// The zod schema of stored translations (`translationsSchema`, `cleanTranslations`) lives in
+// `translations-schema.ts`: this module stays zod-free for the shop's client bundle.
 
 /**
  * Translatable fields per entity type. `rich` fields hold sanitised HTML (same sanitiser as the
@@ -79,6 +75,27 @@ export function localized<T extends object>(
   return fallback;
 }
 
+/**
+ * Language of the text `localized()` returns for the same arguments, when it differs from the
+ * requested `locale` (the translation is missing and the default-language base text is shown);
+ * otherwise undefined. Rendered as `lang` on the content (WCAG 3.1.2 Language of Parts), so a
+ * German-only description on the English page is read with German pronunciation.
+ */
+export function fallbackLang<T extends object>(
+  entity: (T & { translations?: Translations | null }) | null | undefined,
+  field: string,
+  locale: string | null | undefined,
+  defaultLocale: string,
+): string | undefined {
+  const lang = (tag: string) => tag.split('-')[0]!.toLowerCase();
+  if (!entity || !locale || lang(locale) === lang(defaultLocale)) return undefined;
+  for (const l of [locale, lang(locale)]) {
+    const value = entity.translations?.[l]?.[field];
+    if (typeof value === 'string' && !isBlankText(value)) return undefined;
+  }
+  return lang(defaultLocale);
+}
+
 /** Like `localized`, but keeps `null` when the base value is null and there is no translation. */
 export function localizedNullable<T extends { translations?: Translations | null }>(
   entity: T,
@@ -134,21 +151,6 @@ export function translationCompleteness(
     }
   }
   return { done, total };
-}
-
-/** Drops translations of unsupported locales / unknown fields (import, legacy data). */
-export function cleanTranslations(input: unknown, entity: TranslatableEntity): Translations {
-  const parsed = translationsSchema.safeParse(input);
-  if (!parsed.success) return {};
-  const allowed = new Set<string>(TRANSLATABLE_FIELDS[entity].map((x) => x.name));
-  const out: Translations = {};
-  for (const [locale, fields] of Object.entries(parsed.data)) {
-    const kept = Object.fromEntries(
-      Object.entries(fields ?? {}).filter(([k, v]) => allowed.has(k) && !isBlankText(v)),
-    );
-    if (Object.keys(kept).length) out[locale] = kept;
-  }
-  return out;
 }
 
 /** Copy of `entity` with the given text fields resolved for `locale` (null stays null without translation). */

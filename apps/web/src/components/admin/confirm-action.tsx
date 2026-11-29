@@ -41,19 +41,15 @@ export function ConfirmAction({
   acknowledge?: { name: string; label: ReactNode };
   children: ReactNode;
 }) {
-  const t = useTranslations('common.actions');
   const [open, setOpen] = useState(false);
-  const [acknowledged, setAcknowledged] = useState(false);
-  const [state, formAction] = useActionState(action, IDLE);
-  useEffect(() => {
-    if (state.status === 'success') setOpen(false);
-  }, [state]);
+  const [pending, setPending] = useState(false);
   return (
     <Dialog
       open={open}
       onOpenChange={(next) => {
+        // A running action keeps the dialog open: its result must stay visible.
+        if (!next && pending) return;
         setOpen(next);
-        if (!next) setAcknowledged(false);
       }}
     >
       <DialogTrigger asChild>
@@ -68,38 +64,93 @@ export function ConfirmAction({
           {children}
         </Button>
       </DialogTrigger>
-      <DialogContent>
+      <DialogContent
+        showCloseButton={!pending}
+        onEscapeKeyDown={(e) => {
+          if (pending) e.preventDefault();
+        }}
+        onInteractOutside={(e) => {
+          if (pending) e.preventDefault();
+        }}
+      >
         <DialogHeader>
           <DialogTitle>{title}</DialogTitle>
           {description ? <DialogDescription>{description}</DialogDescription> : null}
         </DialogHeader>
-        <ActionForm action={formAction} className="space-y-4">
-          <ActionFeedback state={state} />
-          {acknowledge ? (
-            <label className="flex items-start gap-2 text-sm">
-              <input
-                type="checkbox"
-                name={acknowledge.name}
-                className="mt-0.5 size-4"
-                checked={acknowledged}
-                onChange={(e) => setAcknowledged(e.target.checked)}
-              />
-              <span>{acknowledge.label}</span>
-            </label>
-          ) : null}
-          <DialogFooter>
-            <Button type="button" variant="outline" onClick={() => setOpen(false)}>
-              {t('cancel')}
-            </Button>
-            <SubmitButton
-              variant={variant}
-              {...(acknowledge && !acknowledged ? { disabled: true } : {})}
-            >
-              {confirmLabel}
-            </SubmitButton>
-          </DialogFooter>
-        </ActionForm>
+        {/* Mounted per opening (the dialog content unmounts on close): a reopened dialog never
+            shows the previous attempt's error. */}
+        <ConfirmActionForm
+          action={action}
+          variant={variant}
+          confirmLabel={confirmLabel}
+          acknowledge={acknowledge}
+          onPending={setPending}
+          onDone={() => {
+            setPending(false);
+            setOpen(false);
+          }}
+          onCancel={() => setOpen(false)}
+        />
       </DialogContent>
     </Dialog>
+  );
+}
+
+function ConfirmActionForm({
+  action,
+  variant,
+  confirmLabel,
+  acknowledge,
+  onPending,
+  onDone,
+  onCancel,
+}: {
+  action: (state: ActionState, formData: FormData) => Promise<ActionState>;
+  variant: ComponentProps<typeof Button>['variant'];
+  confirmLabel: ReactNode;
+  acknowledge?: { name: string; label: ReactNode };
+  onPending: (pending: boolean) => void;
+  onDone: () => void;
+  onCancel: () => void;
+}) {
+  const t = useTranslations('common.actions');
+  const [acknowledged, setAcknowledged] = useState(false);
+  const [state, formAction, pending] = useActionState(action, IDLE);
+  useEffect(() => {
+    onPending(pending);
+  }, [pending, onPending]);
+  useEffect(() => () => onPending(false), [onPending]);
+  useEffect(() => {
+    if (state.status === 'success') onDone();
+    // onDone is a fresh closure per render; only a new result matters.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [state]);
+  return (
+    <ActionForm action={formAction} className="space-y-4">
+      <ActionFeedback state={state} />
+      {acknowledge ? (
+        <label className="flex items-start gap-2 text-sm">
+          <input
+            type="checkbox"
+            name={acknowledge.name}
+            className="mt-0.5 size-4"
+            checked={acknowledged}
+            onChange={(e) => setAcknowledged(e.target.checked)}
+          />
+          <span>{acknowledge.label}</span>
+        </label>
+      ) : null}
+      <DialogFooter>
+        <Button type="button" variant="outline" onClick={onCancel} disabled={pending}>
+          {t('cancel')}
+        </Button>
+        <SubmitButton
+          variant={variant}
+          {...(acknowledge && !acknowledged ? { disabled: true } : {})}
+        >
+          {confirmLabel}
+        </SubmitButton>
+      </DialogFooter>
+    </ActionForm>
   );
 }

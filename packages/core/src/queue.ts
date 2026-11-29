@@ -1,5 +1,6 @@
 import { randomUUID } from 'node:crypto';
 import { accessCodeRedemptions, accessCodes } from '@tix/db';
+import { localized } from '@tix/shared';
 import { signToken, verifyToken } from '@tix/shared/server';
 import { and, eq, isNull, or, sql } from 'drizzle-orm';
 import { DomainError, type CoreContext } from './context';
@@ -12,6 +13,7 @@ import {
   type EventRow,
   type SaleState,
 } from './events';
+import { contentLocale } from './content-locale';
 import { getSetting } from './settings';
 
 /**
@@ -57,7 +59,17 @@ export interface PassClaims {
 }
 
 export type AccessDecision =
-  | { status: 'GRANTED'; passToken: string; passExpiresAt: number }
+  | {
+      status: 'GRANTED';
+      passToken: string;
+      passExpiresAt: number;
+      /**
+       * The pass expiry is a real shopping window: once it ends, re-entering may mean waiting in
+       * the queue again. False when the pass is simply renewed on the next request (queue off,
+       * code-only events, queue-bypassing codes, super-admins) – the UI shows no countdown then.
+       */
+      shoppingWindow: boolean;
+    }
   | {
       status: 'QUEUED';
       number: number;
@@ -100,6 +112,7 @@ async function issuePass(
   sessionId: string,
   config: EffectiveQueueConfig,
   jti: string,
+  shoppingWindow: boolean,
 ): Promise<Extract<AccessDecision, { status: 'GRANTED' }>> {
   const codeId = await ctx.redis.get(ctx.keys.queueAccessCode(event.id, sessionId));
   const claims: PassClaims = {
@@ -117,7 +130,29 @@ async function issuePass(
       ctx.sessionSecret,
     ),
     passExpiresAt: Date.now() + config.passTokenTtlSeconds * 1000,
+    shoppingWindow,
   };
+}
+
+/** Whether a pass of this session would be re-issued without queueing (see `shoppingWindow`). */
+function queueBypassed(config: EffectiveQueueConfig, code: CodeState): boolean {
+  return (
+    config.mode === 'OFF' ||
+    config.mode === 'VIP_CODE_ONLY' ||
+    (code.hasCode && code.bypass && (config.mode === 'HYBRID' || config.accessCodeBypassesQueue))
+  );
+}
+
+/** `shoppingWindow` of a session that already holds a valid pass. */
+export async function shoppingWindowApplies(
+  ctx: CoreContext,
+  event: EventRow,
+  sessionId: string,
+  actor?: ShopActorLike,
+): Promise<boolean> {
+  if (bypassesQueue(actor)) return false;
+  const config = await effectiveQueueConfig(ctx, event.id);
+  return !queueBypassed(config, await sessionCode(ctx, event.id, sessionId));
 }
 
 interface CodeState {
@@ -163,7 +198,7 @@ export async function enterShop(
     // Super-admin: signed pass whose id is never stored in Redis. `requireShopAccess` waives the
     // pass for this actor, so no queue slot / active-shopper entry is used and the pass is worthless
     // for anybody else (and once the admin switches to "test the waiting room" it simply never validates).
-    return issuePass(ctx, event, sessionId, config, randomUUID());
+    return issuePass(ctx, event, sessionId, config, randomUUID(), false);
   }
   const opensAt = saleOpensAt(event);
   const code = await sessionCode(ctx, event.id, sessionId);
@@ -191,10 +226,7 @@ export async function enterShop(
     return { status: 'CODE_REQUIRED', reason: 'VIP_ONLY' };
 
   const jti = randomUUID();
-  const bypass =
-    config.mode === 'OFF' ||
-    config.mode === 'VIP_CODE_ONLY' ||
-    (code.hasCode && code.bypass && (config.mode === 'HYBRID' || config.accessCodeBypassesQueue));
+  const bypass = queueBypassed(config, code);
 
   if (bypass) {
     // Counted against the server-wide cap, never refused by it (no globalCap here).
@@ -205,7 +237,7 @@ export async function enterShop(
       passTtlMs,
       bypassQueue: true,
     });
-    return issuePass(ctx, event, sessionId, config, jti);
+    return issuePass(ctx, event, sessionId, config, jti, false);
   }
 
   // Already admitted by the ticker → claim directly.
@@ -227,7 +259,7 @@ export async function enterShop(
       bypassQueue: false,
       globalCap: await globalShopperCap(ctx),
     });
-    if (entered) return issuePass(ctx, event, sessionId, config, jti);
+    if (entered) return issuePass(ctx, event, sessionId, config, jti, true);
   }
 
   if (config.maxQueueSize !== null && position.number === null) {
@@ -305,7 +337,7 @@ export async function claimPass(
       409,
     );
   }
-  return issuePass(ctx, event, sessionId, config, jti);
+  return issuePass(ctx, event, sessionId, config, jti, true);
 }
 
 /**
@@ -393,4 +425,38 @@ export async function requireShopAccess(
   if (bypassesQueue(actor)) return;
   if (await verifyPass(ctx, event.id, sessionId, passToken)) return;
   throw new DomainError('PASS_REQUIRED', 'Please enter the shop through the waiting room', 403);
+}
+
+/**
+ * Shop access for "keep my seats" (and similar requests that only touch what the cart already
+ * holds): like `requireShopAccess`, but a missing or expired pass is re-issued transparently when no
+ * shopping window applies to this session (queue OFF, VIP-only, queue-bypassing access code,
+ * super-admin) – such a pass would be granted again on the next visit without queueing anyway.
+ * Returns the new pass (the caller stores it as cookie) or null when the existing one is valid.
+ * Events with a real waiting room throw PASS_REQUIRED with the (localized) event title in `details.event`.
+ */
+export async function renewShopAccess(
+  ctx: CoreContext,
+  event: EventRow,
+  sessionId: string,
+  passToken: string | undefined,
+  actor?: ShopActorLike,
+  locale?: string | null,
+): Promise<Extract<AccessDecision, { status: 'GRANTED' }> | null> {
+  try {
+    await requireShopAccess(ctx, event, sessionId, passToken, actor);
+    return null;
+  } catch (err) {
+    if (!(err instanceof DomainError) || err.code !== 'PASS_REQUIRED') throw err;
+  }
+  const passRequired = async () => {
+    const { locale: loc, defaultLocale } = await contentLocale(ctx, locale);
+    return new DomainError('PASS_REQUIRED', 'Please enter the shop through the waiting room', 403, {
+      event: localized(event, 'title', loc, defaultLocale),
+    });
+  };
+  if (await shoppingWindowApplies(ctx, event, sessionId, actor)) throw await passRequired();
+  const decision = await enterShop(ctx, event, sessionId, actor);
+  if (decision.status !== 'GRANTED') throw await passRequired();
+  return decision;
 }

@@ -74,7 +74,8 @@ export function LocaleMenuItems({
       {routing.locales.map((l) => (
         <DropdownMenuRadioItem key={l} value={l} className="gap-2 text-sm">
           <Flag locale={l} />
-          {t(l)}
+          {/* Language names are endonyms ("Deutsch") – pronounced in their own language. */}
+          <span lang={l}>{t(l)}</span>
         </DropdownMenuRadioItem>
       ))}
     </DropdownMenuRadioGroup>
@@ -87,7 +88,8 @@ export function LocaleSwitcher({ className }: { className?: string }) {
   const locale = useLocale();
   const [pending, startTransition] = useTransition();
   return (
-    <DropdownMenu>
+    // Non-modal: the page keeps scrolling and the first outside click acts (menus are no dialogs).
+    <DropdownMenu modal={false}>
       <DropdownMenuTrigger asChild>
         <Button
           type="button"
@@ -95,7 +97,8 @@ export function LocaleSwitcher({ className }: { className?: string }) {
           size="sm"
           className={cn('h-8 shrink-0 gap-1.5 px-2 text-xs', className)}
           disabled={pending}
-          aria-label={`${t('label')}: ${t(locale as 'en' | 'de')}`}
+          // The visible code starts the name (WCAG 2.5.3 Label in Name: speech input).
+          aria-label={`${locale.toUpperCase()} – ${t('label')}: ${t(locale as 'en' | 'de')}`}
         >
           <Flag locale={locale} />
           <span aria-hidden>{locale.toUpperCase()}</span>

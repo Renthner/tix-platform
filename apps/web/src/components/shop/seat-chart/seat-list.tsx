@@ -1,6 +1,7 @@
 'use client';
 
 import { SEAT_FLAG, type PublicSeat, type PublicSeatMap } from '@tix/shared';
+import { TriangleAlert } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 import { useId, useMemo, useState } from 'react';
 import type { SeatAvailability, SeatStatus } from './seat-chart';
@@ -24,12 +25,15 @@ export function SeatList({
   onSectionClick,
   gaRemaining,
   standingEnabled,
+  highlighted,
 }: {
   map: PublicSeatMap;
   status: (seatId: string) => SeatStatus;
   /** Changes whenever a seat status changes (the list re-renders with it). */
   statusVersion: number;
   seatLabel: (seat: PublicSeat, availability: SeatAvailability) => string;
+  /** Seats that break a selection rule: marked with an icon (not by colour alone). */
+  highlighted?: ReadonlySet<string>;
   onToggle: (seat: PublicSeat) => void;
   onSectionClick: (sectionId: string) => void;
   gaRemaining: Record<string, number>;
@@ -104,7 +108,7 @@ export function SeatList({
             id={categoryId}
             value={category}
             onChange={(e) => setCategory(e.target.value)}
-            className="block h-9 rounded-md border border-input bg-background px-3 text-sm"
+            className="block h-9 rounded-md border border-input bg-background px-3 text-base md:text-sm"
           >
             <option value="">{tList('allCategories')}</option>
             {map.categories.map((c) => (
@@ -180,19 +184,26 @@ export function SeatList({
                       {t('row', { label: row.label })}
                     </span>
                   )}
-                  {row.seats.map(({ seat, selected }) => (
-                    <button
-                      key={seat.i}
-                      type="button"
-                      data-seat-list={seat.i}
-                      aria-pressed={selected}
-                      aria-label={seatLabel(seat, selected ? 'selected' : 'available')}
-                      onClick={() => onToggle(seat)}
-                      className="min-h-9 min-w-9 rounded-md border px-2 text-sm tabular-nums focus-visible:ring-2 focus-visible:ring-ring aria-pressed:bg-primary aria-pressed:text-primary-foreground"
-                    >
-                      {seat.l}
-                    </button>
-                  ))}
+                  {row.seats.map(({ seat, selected }) => {
+                    const conflict = highlighted?.has(seat.i) ?? false;
+                    return (
+                      <button
+                        key={seat.i}
+                        type="button"
+                        data-seat-list={seat.i}
+                        data-conflict={conflict || undefined}
+                        aria-pressed={selected}
+                        aria-label={seatLabel(seat, selected ? 'selected' : 'available')}
+                        onClick={() => onToggle(seat)}
+                        className="inline-flex min-h-9 min-w-9 items-center justify-center gap-1 rounded-md border px-2 text-sm tabular-nums focus-visible:ring-2 focus-visible:ring-ring aria-pressed:bg-primary aria-pressed:text-primary-foreground data-[conflict]:border-2 data-[conflict]:border-destructive"
+                      >
+                        {conflict && (
+                          <TriangleAlert className="size-3.5 text-destructive" aria-hidden />
+                        )}
+                        {seat.l}
+                      </button>
+                    );
+                  })}
                 </div>
               ))}
             </div>

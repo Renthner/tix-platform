@@ -11,6 +11,7 @@ import {
 const MANUAL = [40, 41];
 const REALTIME = [200, 201];
 const ORDER = [300, 301];
+const BFCACHE = [250];
 
 test('home lists the demo event', async ({ page }) => {
   await page.goto('/');
@@ -67,6 +68,33 @@ test('a held seat shows up as "in another cart" in a second browser within 10 s'
   }
 });
 
+test('back/forward cache: the live connection closes on pagehide and resyncs on pageshow', async ({
+  page,
+}) => {
+  await openEvent(page);
+  await waitRealtimeConnected(page);
+  const live = page.locator('[data-realtime]');
+  // Page put into the bfcache: the socket is closed (an open one keeps the page out of it).
+  await page.evaluate(() =>
+    window.dispatchEvent(new PageTransitionEvent('pagehide', { persisted: true })),
+  );
+  await expect(live).toHaveAttribute('data-realtime', 'connecting');
+  // An intentional close shows no "live updates interrupted" notice (it appears after 5 s).
+  await page.waitForTimeout(5_500);
+  await expect(page.getByText(/Live updates interrupted/)).toHaveCount(0);
+  // Restored: reconnect, rejoin the seat room and refetch the availability (missed deltas).
+  const resync = page.waitForRequest((r) => r.url().includes('/availability'));
+  await page.evaluate(() =>
+    window.dispatchEvent(new PageTransitionEvent('pageshow', { persisted: true })),
+  );
+  await expect(live).toHaveAttribute('data-realtime', 'connected', { timeout: 15_000 });
+  await resync;
+  // Manual seat clicks keep working after the restore.
+  const ids = await clickableSeatIds(page);
+  await clickSeat(page, ids[BFCACHE[0]!]!);
+  await expect(page.getByRole('listitem').filter({ hasText: /Row \S+ · Seat \S+/ })).toHaveCount(1);
+});
+
 async function selectSeats(page: Page, range: number[]) {
   await openEvent(page);
   const ids = await clickableSeatIds(page);
@@ -91,13 +119,11 @@ test('cart: reservation timer and tariff change; checkout by bank transfer creat
       .first(),
   ).toBeVisible();
 
-  // Switch the tariff of the first seat.
-  const tariff = page.locator('main [role=combobox]').first();
+  // Switch the tariff of the first seat (native select, named per item).
+  const tariff = page.getByLabel(/^Tariff for /).first();
   const before = (await page.locator('main').innerText()).match(/€\s?[\d.,]+|[\d.,]+\s?€/g);
-  await tariff.click();
-  const options = page.getByRole('option');
-  await expect(options.nth(1)).toBeVisible();
-  await options.nth(1).click();
+  expect(await tariff.locator('option').count()).toBeGreaterThan(1);
+  await tariff.selectOption({ index: 1 });
   await expect
     .poll(async () => (await page.locator('main').innerText()).match(/€\s?[\d.,]+|[\d.,]+\s?€/g))
     .not.toEqual(before);

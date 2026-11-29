@@ -5,9 +5,11 @@ import {
   AutoSubmitFallbackButton,
   AutoSubmitForm,
   AutoSubmitPending,
+  AutoSubmitStatus,
   FilterSearchInput,
 } from '@/components/admin/auto-submit-form';
 import { Link } from '@/i18n/navigation';
+import { DismissableDetails } from '@/components/admin/dismissable-details';
 
 export interface ActiveFilterChip {
   key: string;
@@ -37,6 +39,7 @@ export function ListToolbar({
   resetHref,
   chips,
   actions,
+  resultStatus,
   ...rest
 }: {
   action?: string;
@@ -53,6 +56,8 @@ export function ListToolbar({
   resetHref?: string | null;
   chips?: readonly ActiveFilterChip[];
   actions?: ReactNode;
+  /** Result summary ("12 orders"), announced to screen readers after a filter applied. */
+  resultStatus?: string;
   'data-testid'?: string;
 }) {
   const t = useTranslations('admin.list');
@@ -97,7 +102,7 @@ export function ListToolbar({
           )}
           {moreFilters && (
             // Only the panel content is remounted: the panel stays open while its filters apply.
-            <details className="group relative" data-testid="list-more-filters">
+            <DismissableDetails className="group relative" data-testid="list-more-filters">
               <summary className="inline-flex h-9 cursor-pointer list-none items-center gap-1.5 rounded-md border border-input bg-background px-3 text-sm shadow-xs select-none hover:bg-accent focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none [&::-webkit-details-marker]:hidden">
                 <SlidersHorizontal className="size-4" aria-hidden />
                 {t('moreFilters')}
@@ -107,7 +112,7 @@ export function ListToolbar({
                   </span>
                 )}
                 <ChevronDown
-                  className="size-3.5 opacity-70 transition-transform group-open:rotate-180"
+                  className="size-3.5 opacity-70 transition-transform group-open:rotate-180 motion-reduce:transition-none"
                   aria-hidden
                 />
               </summary>
@@ -117,7 +122,7 @@ export function ListToolbar({
               >
                 {moreFilters}
               </div>
-            </details>
+            </DismissableDetails>
           )}
           {Object.entries(hidden ?? {}).map(([name, value]) =>
             value === undefined || value === null || value === '' ? null : (
@@ -126,6 +131,7 @@ export function ListToolbar({
           )}
           <AutoSubmitFallbackButton>{t('apply')}</AutoSubmitFallbackButton>
           <AutoSubmitPending />
+          <AutoSubmitStatus message={resultStatus} />
           {resetHref && (
             <Link
               href={resetHref}

@@ -7,6 +7,7 @@ import { Alert, AlertDescription } from '@/components/ui/alert';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
+import { PasswordInput } from '@/components/ui/password-input';
 import { Link } from '@/i18n/navigation';
 import { SECURITY_IDLE, type SecurityState } from '@/lib/security-state';
 
@@ -16,7 +17,7 @@ export function ErrorAlert({ state }: { state: SecurityState }) {
   const t = useTranslations('adminSecurity.errors');
   if (state.status !== 'error') return null;
   return (
-    <Alert variant="destructive">
+    <Alert variant="destructive" role="alert">
       <AlertDescription>{t(state.code, { min: state.min ?? 0 })}</AlertDescription>
     </Alert>
   );
@@ -28,7 +29,7 @@ export function ForgotPasswordForm({ action }: { action: Action }) {
   if (state.status === 'success') {
     return (
       <div className="space-y-4">
-        <Alert>
+        <Alert role="status">
           <AlertDescription>{t('sent')}</AlertDescription>
         </Alert>
         <Link href="/admin/login" className="text-sm underline">
@@ -74,19 +75,21 @@ export function SetPasswordForm({
       <ErrorAlert state={state} />
       <div className="space-y-2">
         <Label htmlFor="password">{t('password')}</Label>
-        <Input
+        <PasswordInput
           id="password"
           name="password"
-          type="password"
           autoComplete="new-password"
+          aria-describedby="password-hint"
           minLength={minLength}
           required
         />
-        <p className="text-xs text-muted-foreground">{t('hint', { min: minLength })}</p>
+        <p id="password-hint" className="text-xs text-muted-foreground">
+          {t('hint', { min: minLength })}
+        </p>
       </div>
       <div className="space-y-2">
         <Label htmlFor="confirm">{t('confirm')}</Label>
-        <Input id="confirm" name="confirm" type="password" autoComplete="new-password" required />
+        <PasswordInput id="confirm" name="confirm" autoComplete="new-password" required />
       </div>
       <Button type="submit" className="w-full" disabled={pending}>
         {t(`${mode}Submit`)}

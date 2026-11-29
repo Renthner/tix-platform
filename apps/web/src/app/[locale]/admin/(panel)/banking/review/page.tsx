@@ -22,6 +22,12 @@ import {
 const PAGE_SIZE = 20;
 const UUID = /^[0-9a-f-]{36}$/i;
 
+/** Own page title (WCAG 2.4.2): "<page> · Banking" – static, no data before the auth check. */
+export async function generateMetadata() {
+  const t = await getTranslations('banking');
+  return { title: `${t('review.title')} · ${t('title')}` };
+}
+
 export default async function ReviewPage({
   params,
   searchParams,
@@ -86,6 +92,7 @@ export default async function ReviewPage({
       <StatusTabs label={t('review.reasonsLabel')} tabs={tabs} />
       {accounts.length > 1 || accountId ? (
         <ListToolbar
+          resultStatus={t('review.count', { count: result.total })}
           filters={
             <FilterSelect
               name="account"

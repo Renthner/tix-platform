@@ -1,5 +1,6 @@
 import { DEFAULT_LOCALE, SUPPORTED_LOCALES } from '@tix/shared';
 import { defineRouting } from 'next-intl/routing';
+import { LOCALE_COOKIE_NAME } from '../lib/secure-cookies';
 
 /**
  * Static routing config. The default locale here is only the build-time fallback: the live shop
@@ -9,5 +10,5 @@ export const routing = defineRouting({
   locales: SUPPORTED_LOCALES,
   defaultLocale: DEFAULT_LOCALE,
   localePrefix: 'as-needed',
-  localeCookie: { name: 'tix_locale', maxAge: 60 * 60 * 24 * 365 },
+  localeCookie: { name: LOCALE_COOKIE_NAME, maxAge: 60 * 60 * 24 * 365 },
 });

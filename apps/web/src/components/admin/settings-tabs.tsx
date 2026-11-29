@@ -254,7 +254,7 @@ export function SettingsTabs({
                   )}
                   <ChevronDown
                     className={cn(
-                      'size-3.5 shrink-0 transition-transform',
+                      'size-3.5 shrink-0 transition-transform motion-reduce:transition-none',
                       expanded && 'rotate-180',
                     )}
                     aria-hidden

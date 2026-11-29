@@ -185,7 +185,7 @@ export function OrdersTable({
           </AlertDescription>
         </Alert>
       )}
-      <Table>
+      <Table label={t('title')}>
         <TableHeader>
           <TableRow>
             <TableHead className="w-8">

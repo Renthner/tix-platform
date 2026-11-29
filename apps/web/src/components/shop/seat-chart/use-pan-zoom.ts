@@ -59,13 +59,16 @@ export function usePanZoom(
     target: null,
   });
 
-  // Pixel size of the SVG (for "how big is a seat on screen" decisions).
+  // Pixel size of the SVG (for "how big is a seat on screen" decisions). Kept in a ref too, so
+  // pointer moves never force a layout read (getBoundingClientRect) per event.
   const [size, setSize] = useState({ w: 0, h: 0 });
+  const sizeRef = useRef(size);
   useEffect(() => {
     const svg = svgRef.current;
     if (!svg) return;
     const measure = () => {
       const rect = svg.getBoundingClientRect();
+      sizeRef.current = { w: rect.width, h: rect.height };
       setSize((prev) =>
         prev.w === rect.width && prev.h === rect.height ? prev : { w: rect.width, h: rect.height },
       );
@@ -99,25 +102,49 @@ export function usePanZoom(
 
   /** Units per screen pixel (meet scaling uses the larger ratio). */
   const unitsPerPixel = useCallback(() => {
-    const svg = svgRef.current;
-    if (!svg) return 1;
-    const rect = svg.getBoundingClientRect();
+    const { w, h } = sizeRef.current;
     const v = viewRef.current;
-    return Math.max(v.w / Math.max(rect.width, 1), v.h / Math.max(rect.height, 1));
-  }, [svgRef]);
+    return Math.max(v.w / Math.max(w, 1), v.h / Math.max(h, 1));
+  }, []);
 
-  const zoomAt = useCallback(
-    (factor: number, anchor: { x: number; y: number } | null) => {
-      setView((v) => {
-        const w = Math.min(maxW, Math.max(minW, v.w / factor));
-        const real = v.w / w;
-        const h = v.h / real;
-        const ax = anchor?.x ?? v.x + v.w / 2;
-        const ay = anchor?.y ?? v.y + v.h / 2;
-        return { x: ax - (ax - v.x) / real, y: ay - (ay - v.y) / real, w, h };
-      });
+  const zoomStep = useCallback(
+    (v: ViewBox, factor: number, anchor: { x: number; y: number } | null): ViewBox => {
+      const w = Math.min(maxW, Math.max(minW, v.w / factor));
+      const real = v.w / w;
+      const h = v.h / real;
+      const ax = anchor?.x ?? v.x + v.w / 2;
+      const ay = anchor?.y ?? v.y + v.h / 2;
+      return { x: ax - (ax - v.x) / real, y: ay - (ay - v.y) / real, w, h };
     },
     [maxW, minW],
+  );
+
+  /** Button zoom: applied right away. */
+  const zoomAt = useCallback(
+    (factor: number, anchor: { x: number; y: number } | null) =>
+      setView((v) => zoomStep(v, factor, anchor)),
+    [zoomStep],
+  );
+
+  // Gesture steps (wheel, drag, pinch) are queued and applied once per animation frame: one
+  // render of the plan per frame however many input events arrive.
+  const queued = useRef<((v: ViewBox) => ViewBox)[]>([]);
+  const frame = useRef<number | null>(null);
+  const enqueue = useCallback((step: (v: ViewBox) => ViewBox) => {
+    queued.current.push(step);
+    if (frame.current !== null) return;
+    frame.current = requestAnimationFrame(() => {
+      frame.current = null;
+      const steps = queued.current;
+      queued.current = [];
+      setView((v) => steps.reduce((acc, step) => step(acc), v));
+    });
+  }, []);
+  useEffect(
+    () => () => {
+      if (frame.current !== null) cancelAnimationFrame(frame.current);
+    },
+    [],
   );
 
   // Native wheel listener: must be non-passive to prevent page scroll while zooming.
@@ -127,14 +154,13 @@ export function usePanZoom(
     const onWheel = (e: WheelEvent) => {
       e.preventDefault();
       const delta = e.deltaMode === 1 ? e.deltaY * 16 : e.deltaY;
-      zoomAt(
-        Math.exp(-delta * WHEEL_SENSITIVITY * (e.ctrlKey ? 2 : 1)),
-        toSvg(e.clientX, e.clientY),
-      );
+      const factor = Math.exp(-delta * WHEEL_SENSITIVITY * (e.ctrlKey ? 2 : 1));
+      const anchor = toSvg(e.clientX, e.clientY);
+      enqueue((v) => zoomStep(v, factor, anchor));
     };
     svg.addEventListener('wheel', onWheel, { passive: false });
     return () => svg.removeEventListener('wheel', onWheel);
-  }, [svgRef, toSvg, zoomAt]);
+  }, [enqueue, svgRef, toSvg, zoomStep]);
 
   const onPointerDown = useCallback((e: React.PointerEvent) => {
     pointers.current.set(e.pointerId, { x: e.clientX, y: e.clientY });
@@ -173,7 +199,10 @@ export function usePanZoom(
         ];
         const dist = Math.hypot(a.x - b.x, a.y - b.y);
         const before = gesture.current.pinchDist;
-        if (before && dist > 0) zoomAt(dist / before, toSvg((a.x + b.x) / 2, (a.y + b.y) / 2));
+        if (before && dist > 0) {
+          const anchor = toSvg((a.x + b.x) / 2, (a.y + b.y) / 2);
+          enqueue((v) => zoomStep(v, dist / before, anchor));
+        }
         gesture.current.pinchDist = dist;
         return;
       }
@@ -190,9 +219,9 @@ export function usePanZoom(
       const k = unitsPerPixel();
       const dx = (next.x - prev.x) * k;
       const dy = (next.y - prev.y) * k;
-      setView((v) => ({ ...v, x: v.x - dx, y: v.y - dy }));
+      enqueue((v) => ({ ...v, x: v.x - dx, y: v.y - dy }));
     },
-    [bounds.w, toSvg, unitsPerPixel, zoomAt],
+    [bounds.w, enqueue, toSvg, unitsPerPixel, zoomStep],
   );
 
   const onPointerUp = useCallback((e: React.PointerEvent) => {

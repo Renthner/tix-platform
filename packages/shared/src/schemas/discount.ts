@@ -1,3 +1,5 @@
+// Before any schema is built (the browser CSP forbids zod's eval probe).
+import '../zod-config';
 import { z } from 'zod';
 import { DISCOUNT_CODE_PATTERN, DISCOUNT_BULK_MAX, normalizeDiscountCode } from '../discount';
 import { DISCOUNT_CODE_TYPES } from '../enums';

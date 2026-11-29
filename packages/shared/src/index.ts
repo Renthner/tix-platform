@@ -1,4 +1,3 @@
-import './zod-config';
 export * from './enums';
 export * from './version';
 export * from './i18n';
@@ -36,6 +35,7 @@ export * from './shop-order';
 export * from './dashboard-preferences';
 export * from './refund-form';
 export * from './translations';
+export * from './translations-schema';
 export * from './seating/localize';
 export * from './scanner';
 export * from './start-page';

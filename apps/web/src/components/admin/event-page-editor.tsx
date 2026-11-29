@@ -181,7 +181,7 @@ export function EventPageEditor({
         }}
         onDrop={(e) => drop(e, { kind: 'row', index })}
         className={cn(
-          'flex items-center justify-center rounded-md text-xs transition-all',
+          'flex items-center justify-center rounded-md text-xs transition-all motion-reduce:transition-none',
           dragging ? 'h-7' : 'h-2',
           active && 'h-10 border-2 border-dashed border-primary bg-primary/5 text-primary',
         )}

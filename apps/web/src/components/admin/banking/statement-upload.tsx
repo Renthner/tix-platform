@@ -85,7 +85,7 @@ export function StatementUpload({
     }
   };
 
-  const onDrop = (e: DragEvent<HTMLDivElement>) => {
+  const onDrop = (e: DragEvent<HTMLLabelElement>) => {
     e.preventDefault();
     setDragging(false);
     void upload(e.dataTransfer.files);
@@ -107,13 +107,10 @@ export function StatementUpload({
           ))}
         </NativeSelect>
       </div>
-      <div
-        role="button"
-        tabIndex={0}
-        onClick={() => input.current?.click()}
-        onKeyDown={(e) => {
-          if (e.key === 'Enter' || e.key === ' ') input.current?.click();
-        }}
+      {/* A native file input (visually hidden, keyboard focusable) labelled by the drop zone:
+          clicking the zone or pressing Space/Enter on the input opens the file picker. */}
+      <label
+        htmlFor="statement-files"
         onDragOver={(e) => {
           e.preventDefault();
           setDragging(true);
@@ -122,27 +119,28 @@ export function StatementUpload({
         onDrop={onDrop}
         aria-busy={busy}
         className={cn(
-          'flex cursor-pointer flex-col items-center justify-center gap-2 rounded-lg border-2 border-dashed p-8 text-center text-sm transition-colors',
+          'flex cursor-pointer flex-col items-center justify-center gap-2 rounded-lg border-2 border-dashed p-8 text-center text-sm transition-colors has-focus-visible:outline-2 has-focus-visible:outline-offset-2 has-focus-visible:outline-focus has-focus-visible:outline-solid',
           dragging ? 'border-primary bg-primary/5' : 'border-muted-foreground/30 hover:bg-muted/40',
           busy && 'pointer-events-none opacity-60',
         )}
       >
-        <Upload className="size-6 text-muted-foreground" />
+        <Upload className="size-6 text-muted-foreground" aria-hidden />
         <span>{busy ? t('uploading') : dragging ? t('dropActive') : t('drop')}</span>
         <span className="text-xs text-muted-foreground">
           camt.053 · camt.052 · camt.054 · MT940 · MT942 · CSV · ZIP
         </span>
         <input
           ref={input}
+          id="statement-files"
           type="file"
           multiple
-          hidden
+          className="sr-only"
           accept=".xml,.sta,.txt,.mt940,.940,.mt942,.942,.csv,.zip"
           onChange={(e) => e.target.files && void upload(e.target.files)}
         />
-      </div>
+      </label>
       {error ? (
-        <Alert variant="destructive">
+        <Alert variant="destructive" role="alert">
           <AlertDescription>{t('failed', { message: error })}</AlertDescription>
         </Alert>
       ) : null}

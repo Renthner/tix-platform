@@ -28,7 +28,7 @@ export function DisplayMenu({ showTheme, className }: { showTheme: boolean; clas
   const showLocale = routing.locales.length > 1;
   if (!showLocale && !showTheme) return null;
   return (
-    <DropdownMenu>
+    <DropdownMenu modal={false}>
       <DropdownMenuTrigger asChild>
         <Button
           type="button"

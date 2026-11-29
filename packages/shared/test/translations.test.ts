@@ -3,6 +3,7 @@ import {
   PUBLIC_MAP_FORMAT,
   applyTranslations,
   cleanTranslations,
+  fallbackLang,
   isBlankText,
   localizeTicketLayout,
   type TicketLayout,
@@ -243,5 +244,26 @@ describe('localizeTicketLayout()', () => {
     ]);
     const de = localizeTicketLayout(layout, 'de', 'de');
     expect(de.elements[0]).toMatchObject({ text: 'Eintritt' });
+  });
+});
+
+describe('fallbackLang()', () => {
+  const entity = { title: 'Konzert', translations: { en: { title: 'Concert' } } };
+  it('is undefined when the text is in the requested language', () => {
+    expect(fallbackLang(entity, 'title', 'en', 'de')).toBeUndefined();
+    expect(fallbackLang(entity, 'title', 'de', 'de')).toBeUndefined();
+    expect(fallbackLang(entity, 'title', 'de-AT', 'de')).toBeUndefined();
+  });
+  it('names the default language when the base text is shown instead', () => {
+    expect(fallbackLang(entity, 'description', 'en', 'de')).toBe('de');
+    expect(
+      fallbackLang(
+        { title: 'x', translations: { en: { title: '<p></p>' } } },
+        'title',
+        'en',
+        'de-DE',
+      ),
+    ).toBe('de');
+    expect(fallbackLang(null, 'title', 'en', 'de')).toBeUndefined();
   });
 });

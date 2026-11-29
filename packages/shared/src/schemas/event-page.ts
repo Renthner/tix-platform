@@ -1,6 +1,8 @@
+// Before any schema is built (the browser CSP forbids zod's eval probe).
+import '../zod-config';
 import { z } from 'zod';
 import { INFO_BOX_SIZES, type InfoBoxSize } from '../enums';
-import { translationsSchema } from '../translations';
+import { translationsSchema } from '../translations-schema';
 
 /** Info box on the event page, e.g. "Accepted proofs of reduction" or accessibility notes. */
 export const eventInfoBoxSchema = z

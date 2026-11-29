@@ -24,7 +24,7 @@ export async function POST(request: Request) {
     if (!session) return apiError('FORBIDDEN', 'Not allowed', 403);
     const jar = await cookies();
     if (enabled) {
-      const { maxAge: _maxAge, ...options } = cookieDefaults(0);
+      const { maxAge: _maxAge, ...options } = await cookieDefaults(0);
       jar.set(QUEUE_TEST_COOKIE, '1', options);
     } else {
       jar.delete(QUEUE_TEST_COOKIE);

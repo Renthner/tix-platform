@@ -7,6 +7,12 @@ import { requireAdmin } from '@/server/auth';
 import { saveBankAccountAction } from '@/server/admin/banking-actions';
 import { listBankAccounts } from '@/server/admin/banking-queries';
 
+/** Own page title (WCAG 2.4.2): "<page> · Banking" – static, no data before the auth check. */
+export async function generateMetadata() {
+  const t = await getTranslations('banking');
+  return { title: `${t('accounts.newTitle')} · ${t('title')}` };
+}
+
 export default async function NewBankAccountPage({
   params,
 }: {

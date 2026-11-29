@@ -129,7 +129,10 @@ export async function createAdminSession(
     ipAddress,
     userAgent,
   });
-  (await cookies()).set(ADMIN_COOKIE, token, { ...cookieDefaults(ttlSeconds), sameSite: 'strict' });
+  (await cookies()).set(ADMIN_COOKIE, token, {
+    ...(await cookieDefaults(ttlSeconds)),
+    sameSite: 'strict',
+  });
   return expiresAt;
 }
 
@@ -176,7 +179,7 @@ export async function setPendingAdminLogin(
     getEnv().SESSION_SECRET,
   );
   (await cookies()).set(ADMIN_PENDING_COOKIE, token, {
-    ...cookieDefaults(PENDING_TTL_SECONDS),
+    ...(await cookieDefaults(PENDING_TTL_SECONDS)),
     sameSite: 'strict',
   });
 }

@@ -17,7 +17,6 @@ import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import {
   Dialog,
-  DialogContent,
   DialogFooter,
   DialogHeader,
   DialogTitle,
@@ -51,6 +50,7 @@ import {
   SubmitButton,
   errorOf,
 } from './form-controls';
+import { GuardedDialogContent } from '@/components/admin/guarded-dialog-content';
 
 type Action = (state: ActionState, fd: FormData) => Promise<ActionState>;
 
@@ -377,7 +377,7 @@ function CategoryDialog({
           {trigger}
         </Button>
       </DialogTrigger>
-      <DialogContent>
+      <GuardedDialogContent>
         <DialogHeader>
           <DialogTitle>{initial ? t('categories.edit') : t('categories.new')}</DialogTitle>
         </DialogHeader>
@@ -474,7 +474,7 @@ function CategoryDialog({
             <SubmitButton>{tc('save')}</SubmitButton>
           </DialogFooter>
         </ActionForm>
-      </DialogContent>
+      </GuardedDialogContent>
     </Dialog>
   );
 }
@@ -519,7 +519,7 @@ function TicketTypeDialog({
           {trigger}
         </Button>
       </DialogTrigger>
-      <DialogContent className="max-h-[90dvh] overflow-y-auto">
+      <GuardedDialogContent className="max-h-[90dvh] overflow-y-auto">
         <DialogHeader>
           <DialogTitle>{initial ? t('edit') : t('new')}</DialogTitle>
         </DialogHeader>
@@ -666,7 +666,7 @@ function TicketTypeDialog({
             <SubmitButton>{tc('save')}</SubmitButton>
           </DialogFooter>
         </ActionForm>
-      </DialogContent>
+      </GuardedDialogContent>
     </Dialog>
   );
 }

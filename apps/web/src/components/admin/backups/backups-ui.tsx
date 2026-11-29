@@ -191,7 +191,7 @@ export function BackupStatusPanel({ foreignKeysAllowed }: { foreignKeysAllowed: 
       {status && <p>{stepLabel(status.step)}</p>}
       {running && (
         <div className="h-1.5 overflow-hidden rounded bg-muted">
-          <div className="h-full w-1/3 animate-pulse rounded bg-primary" />
+          <div className="h-full w-1/3 rounded bg-primary motion-safe:animate-pulse" />
         </div>
       )}
       {status?.state === 'FAILED' && status.detail && status.operation !== 'REENCRYPT' && (

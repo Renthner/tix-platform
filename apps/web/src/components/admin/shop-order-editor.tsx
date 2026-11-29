@@ -109,7 +109,7 @@ export function ShopOrderEditor({ initial }: { initial: ShopOrderItem[] }) {
         <ActionForm
           action={() => {
             reset();
-            setItems((list) => [...list].sort((a, b) => a.startsAtMs - b.startsAtMs));
+            setItems((list) => list.toSorted((a, b) => a.startsAtMs - b.startsAtMs));
           }}
         >
           <SubmitButton variant="outline" pendingLabel={t('saving')}>

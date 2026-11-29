@@ -37,7 +37,7 @@ area. The `.env` file only holds the few technical settings.
 ### 1. Download the two files
 
 ```bash
-export TIX_VERSION=1.0.0-alpha.48
+export TIX_VERSION=1.0.0-alpha.49
 mkdir tix && cd tix
 curl -fLO https://github.com/Renthner/tix-platform/releases/download/v$TIX_VERSION/docker-compose.yml
 curl -fLO https://github.com/Renthner/tix-platform/releases/download/v$TIX_VERSION/env.example
@@ -160,7 +160,7 @@ explanations is in [First configuration in the admin](#first-configuration-in-th
 
 ```bash
 cd tix
-export TIX_VERSION=1.0.0-alpha.48
+export TIX_VERSION=1.0.0-alpha.49
 curl -fLO https://github.com/Renthner/tix-platform/releases/download/v$TIX_VERSION/tix-update.sh
 chmod +x tix-update.sh        # once; the script is part of every release
 unset TIX_VERSION
@@ -775,7 +775,7 @@ More details: [SCANNER.md](SCANNER.md) and [apps/android/README.md](../apps/andr
 ```bash
 cd tix
 ./tix-update.sh                 # newest release of the channel in .env (TIX_VERSION)
-./tix-update.sh 1.0.0-alpha.48  # or one exact version
+./tix-update.sh 1.0.0-alpha.49  # or one exact version
 ./tix-update.sh stable          # or a channel: stable, next, alpha, beta, rc, 1, 1.0
 ./tix-update.sh --dry-run       # download and verify only, change nothing
 ```
@@ -838,7 +838,7 @@ installation. Switch it off under Settings → General → Updates.
 | `next`           | the newest release of any kind, including pre-releases | tests and demos; today the only choice because no stable release exists yet |
 | `stable`         | the newest stable release                              | production (from 1.0.0 on)                                                  |
 | `1` or `1.0`     | the newest stable release of that line                 | production without surprises                                                |
-| `1.0.0-alpha.48` | exactly this version                                   | pinning, rolling back                                                       |
+| `1.0.0-alpha.49` | exactly this version                                   | pinning, rolling back                                                       |
 
 Pinning an earlier version works only while the database schema is unchanged. Once a newer release
 migrated the database, going back is **not supported** (see "Going back" above): the pre-update
@@ -934,6 +934,15 @@ Useful alerts: `tix_queue_jobs{state="failed"} > 0`, `tix_workers == 0`,
 `tix_collect_error > 0`. The realtime gateway reports itself to Redis every 10 seconds
 (`tix_realtime_instances`); images from before this version do not and show as "not reporting".
 
+**Content Security Policy reports.** Browsers report blocked scripts, styles or media of the shop
+and admin pages to `/api/csp-report`; the application writes them to its log as
+`[csp] violation report` (level `warn`), deduplicated and capped per minute. Only the directive,
+the blocked origin, the page path without query string (ids masked) and the first 40 characters of
+a blocked inline script are kept - no IP address, no user agent, nothing is stored. Find them with
+`docker compose logs tix | grep '\[csp\]'`. A sudden burst after an update or a change of the
+custom start page usually means a broken feature; single reports from browser extensions are
+noise. Over plain http (no TLS) browsers use the older `report-uri` path only.
+
 ## All variables
 
 Only the first block is required. Everything else has a default; the rows marked "optional" are
@@ -993,7 +1002,7 @@ Service names: `tix`, `postgres`, `redis` (plus `caddy` / `minio` if you added t
 | Log: "another session holds a lock on a table the migration needs"                                   | A long-running transaction blocks the schema change; the migration retries and finally gives up without changing anything                                                                                                                                                                                     | Run the update again (`docker compose up -d`) when the shop is quiet                                                                                                                                                                                                                                                                                                                                                                                   |
 | The container restarts by itself, `docker inspect` shows `OOMKilled`                                 | The host ran out of memory                                                                                                                                                                                                                                                                                    | Free memory or add RAM; the application needs about 2 GB.                                                                                                                                                                                                                                                                                                                                                                                              |
 | Error mentioning `configs.content`, "unknown key" or "additional property"                           | Docker Compose is older than 2.23.1                                                                                                                                                                                                                                                                           | Install Docker from the official repository ([Installing Docker](#installing-docker)). `docker compose version` must show 2.23.1 or newer.                                                                                                                                                                                                                                                                                                             |
-| `manifest unknown` / `not found` when pulling `...:stable`                                           | No stable release exists yet, so the image tag `stable` does not exist                                                                                                                                                                                                                                        | Set `TIX_VERSION=next` (or an exact version such as `1.0.0-alpha.48`) in `.env`, then `docker compose pull && docker compose up -d`.                                                                                                                                                                                                                                                                                                                   |
+| `manifest unknown` / `not found` when pulling `...:stable`                                           | No stable release exists yet, so the image tag `stable` does not exist                                                                                                                                                                                                                                        | Set `TIX_VERSION=next` (or an exact version such as `1.0.0-alpha.49`) in `.env`, then `docker compose pull && docker compose up -d`.                                                                                                                                                                                                                                                                                                                   |
 | Errors such as `password authentication failed`                                                      | The password contains special characters (`@ : / # ? %`), quotes, or was changed after first start                                                                                                                                                                                                            | Use letters and digits only, no quotes. The database password is fixed when the data volume is created: changing `POSTGRES_PASSWORD` later needs `docker compose down -v` on a fresh install (deletes data) or a manual password change in PostgreSQL.                                                                                                                                                                                                 |
 | Browser shows a certificate warning or no HTTPS (Caddy as in the quick start)                        | Caddy could not get a certificate: DNS wrong, ports 80/443 blocked, or Let's Encrypt limit                                                                                                                                                                                                                    | `docker compose logs caddy`. Check that the domain points to this server, ports 80 and 443 are open (provider firewall too) and the Caddyfile holds only the domain (no `https://`). Wait one hour if the log mentions a rate limit.                                                                                                                                                                                                                   |
 | `port is already allocated` / `address already in use` on port 80 or 443                             | Another web server (apache2, nginx) uses the port                                                                                                                                                                                                                                                             | Stop it (`sudo systemctl disable --now apache2`) or use variant B/C/D. `sudo ss -ltnp \| grep -E ':80 \|:443 '` shows who uses the port.                                                                                                                                                                                                                                                                                                               |

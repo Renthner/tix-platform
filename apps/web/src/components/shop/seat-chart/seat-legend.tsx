@@ -66,7 +66,7 @@ export function SeatSwatch({
             : 0,
     m: null,
   };
-  const status = (): SeatStatus =>
+  const status: SeatStatus =
     kind === 'inOtherCart'
       ? 'locked'
       : kind === 'sold'
@@ -99,7 +99,7 @@ export function SeatSwatch({
       height={size}
       viewBox={`${-extent} ${-extent} ${extent * 2} ${extent * 2}`}
       aria-hidden
-      className="shrink-0"
+      className="tix-swatch shrink-0"
     >
       <SeatMark
         seat={seat}
@@ -121,7 +121,7 @@ export function SeatSwatch({
 /** Swatch of a standing area – drawn like the chart's section fill (category colour, 35 %). */
 export function StandingSwatch({ color, size = 20 }: { color: string; size?: number }) {
   return (
-    <svg width={size} height={size} viewBox="0 0 20 20" aria-hidden className="shrink-0">
+    <svg width={size} height={size} viewBox="0 0 20 20" aria-hidden className="tix-swatch shrink-0">
       <rect
         x="1.5"
         y="3.5"

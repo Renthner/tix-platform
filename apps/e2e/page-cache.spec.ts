@@ -110,7 +110,8 @@ test.describe('anonymous visitors', () => {
       // Same headers as a normal render (apart from the per-request ones).
       const h = hit.headers;
       expect(h['content-type']).toMatch(/^text\/html/);
-      expect(h['cache-control']).toContain('no-store');
+      // Shared pages hold nothing personal: `no-cache` (not `no-store`) keeps them bfcache-eligible.
+      expect(h['cache-control']).toBe('private, no-cache');
       expect(h['x-frame-options']).toBe('DENY');
       expect(h['x-content-type-options']).toBe('nosniff');
       expect(h['strict-transport-security']).toBeTruthy();
@@ -121,6 +122,8 @@ test.describe('anonymous visitors', () => {
       // this response's nonce.
       const normal = await visit(playwright, path, { cookie: 'tix_customer=not-a-session' });
       expect(normal.headers['x-tix-page-cache']).toBe('bypass');
+      // A personal render keeps the Next.js `no-store`.
+      expect(normal.headers['cache-control']).toContain('no-store');
       const alternates = (r: Fetched) =>
         (r.headers['link'] ?? '')
           .split(/,\s*(?=<)/)

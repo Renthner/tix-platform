@@ -4,6 +4,8 @@ import { ApiError } from './api';
 export interface ValidationIssue {
   path: string;
   message: string;
+  /** Stable issue code (`FieldIssueCode`); older responses may lack it. */
+  code?: string;
 }
 
 /**
@@ -37,6 +39,19 @@ export function fieldForPath(path: string, fields: FieldMap): string | null {
     }
   }
   return best;
+}
+
+/** Zod issues → `{ controlId: first issue code }` for the paths the form knows. */
+export function mapIssueCodesToFields(
+  issues: readonly ValidationIssue[],
+  fields: FieldMap,
+): Record<string, string> {
+  const out: Record<string, string> = {};
+  for (const issue of issues) {
+    const id = fieldForPath(issue.path, fields);
+    if (id && !(id in out)) out[id] = issue.code ?? 'invalid';
+  }
+  return out;
 }
 
 /** Zod issues → `{ controlId: first message }` for the paths the form knows. */

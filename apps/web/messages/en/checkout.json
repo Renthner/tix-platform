@@ -131,7 +131,8 @@
       "cancelText": "Your reserved seats are released immediately and can be bought by others.",
       "keep": "Keep order",
       "cancelConfirm": "Cancel order",
-      "cancelled": "Your order has been cancelled."
+      "cancelled": "Your order has been cancelled.",
+      "cancelling": "Cancelling the order…"
     },
     "items": {
       "title": "Tickets",
@@ -245,7 +246,8 @@
       "passOnUntil": "You can pass this ticket on to someone else until {date}.",
       "transferred": "This ticket was passed on to someone else and is no longer valid.",
       "void": "This ticket is no longer valid."
-    }
+    },
+    "copied": "Copied"
   },
   "account": {
     "title": "Order faster with a customer account",
@@ -254,5 +256,7 @@
     "register": "Create account",
     "signedInAs": "Signed in as {name} ({email})",
     "myAccount": "My account"
-  }
+  },
+  "termsField": "Terms and privacy policy",
+  "fixFields": "Please check the marked fields."
 }

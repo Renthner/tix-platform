@@ -171,7 +171,7 @@ export default async function HomePage({ params }: { params: Promise<{ locale: s
           perRow >= 5 && 'xl:gap-3',
         )}
       >
-        {rows.map(({ event, venue, cover, fromPrice: price }) => {
+        {rows.map(({ event, venue, cover, fromPrice: price }, index) => {
           const state = computeSaleState(event);
           const when = (dateStyle: 'full' | 'medium') =>
             format.dateTime(event.startsAt, {
@@ -215,6 +215,11 @@ export default async function HomePage({ params }: { params: Promise<{ locale: s
                       width={cover.width}
                       height={cover.height}
                       sizes={cardImageSizes}
+                      // The first cover is the LCP image (on phones one card per row): fetched
+                      // right away with high priority. The others stay lazy – on phones they are
+                      // below the fold, on desktop lazy images in view still load after layout.
+                      loading={index === 0 ? 'eager' : 'lazy'}
+                      fetchPriority={index === 0 ? 'high' : undefined}
                       className="size-full object-cover"
                     />
                   </Link>
@@ -222,7 +227,10 @@ export default async function HomePage({ params }: { params: Promise<{ locale: s
                 <div className="flex min-w-0 flex-1 flex-col gap-3 py-4 @xs/event:gap-5 @xs/event:py-6 @3xl/event:justify-center @3xl/event:py-8">
                   <CardHeader className="gap-1.5 px-4 @xs/event:gap-2 @xs/event:px-6 @3xl/event:px-8">
                     <div className="flex flex-col-reverse items-start gap-1.5 @xs/event:flex-row @xs/event:justify-between @xs/event:gap-2">
-                      <CardTitle className="text-base leading-snug break-words hyphens-auto @xs/event:text-lg @3xl/event:text-2xl">
+                      <CardTitle
+                        as="h2"
+                        className="text-base leading-snug break-words hyphens-auto @xs/event:text-lg @3xl/event:text-2xl"
+                      >
                         {L(event, 'title', event.title)}
                       </CardTitle>
                       <Badge

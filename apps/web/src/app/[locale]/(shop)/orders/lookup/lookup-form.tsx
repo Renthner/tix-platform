@@ -38,7 +38,9 @@ export function OrderLookupForm() {
           maxLength={64}
           autoComplete="off"
           autoCapitalize="characters"
+          autoCorrect="off"
           spellCheck={false}
+          enterKeyHint="next"
         />
       </div>
       <div className="space-y-1.5">
@@ -50,6 +52,7 @@ export function OrderLookupForm() {
           required
           maxLength={254}
           autoComplete="email"
+          enterKeyHint="done"
         />
       </div>
       <Button type="submit" className="w-full" disabled={pending}>

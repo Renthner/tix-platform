@@ -111,7 +111,7 @@ export function MediaLibraryDialog({
           <p className="text-sm text-muted-foreground">{t('empty')}</p>
         )}
         {data && data.items.length > 0 && (
-          <ul className="grid max-h-[55vh] grid-cols-2 gap-3 overflow-y-auto sm:grid-cols-3 md:grid-cols-4">
+          <ul className="grid max-h-[55vh] supports-[height:1dvh]:max-h-[55dvh] grid-cols-2 gap-3 overflow-y-auto sm:grid-cols-3 md:grid-cols-4">
             {data.items.map((item) => (
               <li key={item.id}>
                 <button

@@ -177,7 +177,7 @@ export function PasskeyPanel({
   if (codes) {
     return (
       <div className="max-w-md space-y-4">
-        <Alert>
+        <Alert role="status">
           <AlertDescription>{t('addedNow')}</AlertDescription>
         </Alert>
         <RecoveryCodes codes={codes} />

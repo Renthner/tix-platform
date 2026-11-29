@@ -48,7 +48,7 @@ export function MetricsTokenCard({ enabled: initialEnabled }: { enabled: boolean
         <span className="text-muted-foreground">{t('intro')}</span>
       </div>
       {error && (
-        <Alert variant="destructive">
+        <Alert variant="destructive" role="alert">
           <AlertDescription>{t('failed')}</AlertDescription>
         </Alert>
       )}

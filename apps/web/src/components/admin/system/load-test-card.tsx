@@ -148,7 +148,7 @@ export function LoadTestCard({
         </div>
         <p className="text-sm text-muted-foreground">{t('intro')}</p>
         {error && (
-          <Alert variant="destructive">
+          <Alert variant="destructive" role="alert">
             <AlertDescription>{t(error)}</AlertDescription>
           </Alert>
         )}

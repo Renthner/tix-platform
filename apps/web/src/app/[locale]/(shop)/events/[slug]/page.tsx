@@ -15,6 +15,7 @@ import {
 } from '@tix/core';
 import {
   INFO_BOX_ICON_PX,
+  fallbackLang,
   localized,
   normalizePageLayout,
   protectEmailsInHtml,
@@ -35,12 +36,13 @@ import { EventShop } from '@/components/shop/event-shop';
 import { WaitlistBlock } from '@/components/shop/waitlist-block';
 import { Badge } from '@/components/ui/badge';
 import { resolveLocale } from '@/i18n/locale';
+import { coverSizes } from '@/lib/cover-sizes';
 import { cn } from '@/lib/utils';
 import { getCore } from '@/server/core';
 import { reportPageCacheBoundary } from '@/server/page-cache';
 import { getShopActor } from '@/server/shop-actor';
 import { buildEventJsonLd, jsonLdString } from '@/server/event-jsonld';
-import { descriptionToHtml } from '@/server/rich-text';
+import { descriptionToHtml, sanitizeRichText } from '@/server/rich-text';
 import {
   loadContentLocale,
   loadSeoContext,
@@ -151,6 +153,13 @@ export default async function EventPage({ params }: Params) {
           )
           .catch(() => null);
   const cover = found.cover;
+  // No waiting room (neither for the event nor the server-wide shopper cap) and the sale is open:
+  // the browser loads the plan together with /enter. With any waiting room the plan request
+  // stays back, so queued visitors never add plan downloads under load.
+  const directEntry =
+    queue.mode === 'OFF' &&
+    (await getSetting(core, 'queueCapacity')).maxActiveShoppers === null &&
+    computeSaleState(found.event) === 'ON_SALE';
   const base = publicBaseUrl();
   const isDraft = found.event.status === 'DRAFT';
   // No structured data for drafts, events excluded from search engines or while indexing is off,
@@ -193,6 +202,11 @@ export default async function EventPage({ params }: Params) {
   const boxSymbols = new Map(Object.entries(found.symbols));
   const descriptionHtml = descriptionToHtml(event.description);
   const boxById = new Map(infoBoxes.map((b) => [b.id, b]));
+  // Content shown in the default language because a translation is missing gets its own `lang`.
+  const rawEvent = found.event;
+  const rawBoxes = new Map(rawEvent.infoBoxes.map((b) => [b.id, b]));
+  const langOf = (entity: Parameters<typeof fallbackLang>[0], field: string) =>
+    fallbackLang(entity, field, content.locale, content.defaultLocale);
   const layoutRows = normalizePageLayout(
     event.pageLayout,
     infoBoxes.map((b) => b.id),
@@ -210,10 +224,19 @@ export default async function EventPage({ params }: Params) {
       {isDraft && <DraftBanner />}
       <div className="space-y-2">
         <div className="flex flex-wrap items-center gap-2">
-          <h1 className="text-2xl font-semibold tracking-tight">{event.title}</h1>
+          <h1
+            className="text-2xl font-semibold tracking-tight break-words hyphens-auto"
+            lang={langOf(rawEvent, 'title')}
+          >
+            {event.title}
+          </h1>
           {event.status === 'POSTPONED' && <Badge variant="destructive">{t('postponed')}</Badge>}
         </div>
-        {event.subtitle && <p className="text-muted-foreground">{event.subtitle}</p>}
+        {event.subtitle && (
+          <p className="text-muted-foreground" lang={langOf(rawEvent, 'subtitle')}>
+            {event.subtitle}
+          </p>
+        )}
         <div className="flex flex-wrap gap-x-6 gap-y-1 text-sm text-muted-foreground">
           <span className="flex items-center gap-2">
             <CalendarDays className="size-4" />
@@ -261,7 +284,15 @@ export default async function EventPage({ params }: Params) {
 
       {layoutRows.map((row) => {
         const cells = row
-          .map((item) => ({ item, node: renderBlock(item.ref, row.length > 1) }))
+          .map((item) => ({
+            item,
+            node: renderBlock(
+              item.ref,
+              row.length > 1,
+              // The waiting-list block mostly renders nothing (then hidden): not counted.
+              item.span / row.reduce((sum, i) => sum + (i.ref === 'WAITLIST' ? 0 : i.span), 0),
+            ),
+          }))
           .filter((cell) => cell.node);
         if (cells.length === 0) return null;
         return (
@@ -277,7 +308,7 @@ export default async function EventPage({ params }: Params) {
               <div
                 key={item.ref}
                 data-block={item.ref}
-                className="min-w-0 empty:hidden md:[flex:var(--span)_1_0%]"
+                className="@container/block min-w-0 empty:hidden md:[flex:var(--span)_1_0%]"
                 style={{ '--span': item.span } as CSSProperties}
               >
                 {node}
@@ -290,7 +321,8 @@ export default async function EventPage({ params }: Params) {
   );
 
   /** Content of one block (layout set by the admin; empty blocks render nothing). */
-  function renderBlock(ref: PageBlockRef, shared: boolean): ReactNode {
+  /** `fraction`: share of the row width the block gets from `md` on. */
+  function renderBlock(ref: PageBlockRef, shared: boolean, fraction: number): ReactNode {
     if (ref === 'COVER') {
       if (!cover) return null;
       // Any format: natural aspect ratio (no layout shift), shown in full, height capped;
@@ -302,7 +334,9 @@ export default async function EventPage({ params }: Params) {
           alt={cover.altText ?? ''}
           width={cover.width}
           height={cover.height}
-          sizes="(min-width: 1280px) 1280px, 100vw"
+          // Rendered width: page width, block share in a shared row, and capped by the height
+          // limit (a portrait poster is much narrower than the page).
+          sizes={coverSizes(cover.width, cover.height, { fraction: shared ? fraction : 1 })}
           loading="eager"
           fetchPriority="high"
           className="mx-auto h-auto max-h-[32rem] w-full rounded-xl border bg-muted/30 object-contain"
@@ -325,6 +359,7 @@ export default async function EventPage({ params }: Params) {
       return (
         <div
           className={cn('rich-text text-sm', !shared && 'max-w-3xl')}
+          lang={langOf(rawEvent, 'description')}
           dangerouslySetInnerHTML={{ __html: protectEmailsInHtml(descriptionHtml) }}
         />
       );
@@ -336,7 +371,8 @@ export default async function EventPage({ params }: Params) {
       const size = box.textSize ?? 'M';
       const iconPx = INFO_BOX_ICON_PX[box.iconSize ?? 'M'];
       return (
-        <section className="flex h-full gap-4 rounded-lg border bg-card p-5">
+        // Icon above the text in narrow blocks (side by side in a 3-column row), beside it otherwise.
+        <section className="flex h-full flex-col gap-4 rounded-lg border bg-card p-5 @xs/block:flex-row">
           {symbol && (
             <svg
               viewBox={symbol.viewBox}
@@ -351,15 +387,22 @@ export default async function EventPage({ params }: Params) {
           )}
           <div className="min-w-0 space-y-2">
             {box.title && (
-              <h2 className={cn('font-semibold leading-tight', BOX_TITLE_SIZE[size])}>
+              <h2
+                className={cn('font-semibold leading-tight', BOX_TITLE_SIZE[size])}
+                lang={langOf(rawBoxes.get(box.id), 'title')}
+              >
                 {box.title}
               </h2>
             )}
             {box.content && (
-              // Sanitised with the rich-text allowlist when saved.
+              // Sanitised with the rich-text allowlist on save AND here on render (defence in
+              // depth: legacy rows, restored backups, imported events, translations).
               <div
                 className={cn('rich-text', BOX_TEXT_SIZE[size])}
-                dangerouslySetInnerHTML={{ __html: protectEmailsInHtml(box.content) }}
+                lang={langOf(rawBoxes.get(box.id), 'content')}
+                dangerouslySetInnerHTML={{
+                  __html: protectEmailsInHtml(sanitizeRichText(box.content)),
+                }}
               />
             )}
           </div>
@@ -382,10 +425,13 @@ export default async function EventPage({ params }: Params) {
           title: localized(queue, 'title', locale, content.defaultLocale, queue.title) || null,
           message:
             localized(queue, 'message', locale, content.defaultLocale, queue.message) || null,
+          titleLang: fallbackLang(queue, 'title', locale, content.defaultLocale),
+          messageLang: fallbackLang(queue, 'message', locale, content.defaultLocale),
           admissionBatchSize: queue.admissionBatchSize,
           admissionIntervalSeconds: queue.admissionIntervalSeconds,
         }}
         defaultLocale={content.defaultLocale}
+        directEntry={directEntry}
         announcements={announcements.map((a) => ({
           id: a.id,
           message: a.message,

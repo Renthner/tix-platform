@@ -102,6 +102,7 @@ export default async function CustomersPage({
       <AdminPageHeader title={t('title')} description={t('description')} />
       <div className="space-y-4 p-6">
         <ListToolbar
+          resultStatus={t('total', { count: result.total })}
           data-testid="customers-toolbar"
           search={{ value: q, placeholder: t('searchPlaceholder') }}
           hidden={{ sort, dir, pageSize: keptPageSize }}
@@ -124,7 +125,7 @@ export default async function CustomersPage({
                 }
               />
             ) : (
-              <Table>
+              <Table label={t('title')}>
                 <TableHeader>
                   <TableRow>
                     {sortHead('name')}

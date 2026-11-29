@@ -7,6 +7,7 @@
  * Keep this list in sync when a new cookie is introduced.
  */
 
+import { CLEAR_SITE_DATA_COOKIE } from './clear-site-data';
 import { SETTINGS_GROUPS_COOKIE } from './settings-tabs';
 import { THEME_COOKIE } from './theme';
 
@@ -27,7 +28,8 @@ export type CookieKey =
   | 'editLocale'
   | 'setupCollapsed'
   | 'settingsGroups'
-  | 'queueTest';
+  | 'queueTest'
+  | 'signedOut';
 
 export interface CookieInfo {
   /** Message key below `shop.cookies.items`. */
@@ -45,6 +47,7 @@ export const COOKIE_INVENTORY: readonly CookieInfo[] = [
   { key: 'locale', name: 'tix_locale', scope: 'shop' },
   { key: 'theme', name: THEME_COOKIE, scope: 'shop' },
   { key: 'notice', name: COOKIE_NOTICE_COOKIE, scope: 'shop' },
+  { key: 'signedOut', name: CLEAR_SITE_DATA_COOKIE, scope: 'shop' },
   { key: 'admin', name: 'tix_admin', scope: 'staff' },
   { key: 'adminTwoFactor', name: 'tix_admin_2fa', scope: 'staff' },
   { key: 'editLocale', name: 'tix_edit_locale', scope: 'staff' },

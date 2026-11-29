@@ -1,4 +1,4 @@
-import { enterShop, verifyPass } from '@tix/core';
+import { enterShop, shoppingWindowApplies, verifyPass } from '@tix/core';
 import { NextResponse } from 'next/server';
 import { enforceIpThroughputLimit, handle } from '@/server/http';
 import { ensureSessionId, readPassToken } from '@/server/session';
@@ -14,7 +14,14 @@ export async function POST(_req: Request, { params }: { params: Promise<{ eventI
     await enforceIpThroughputLimit('enter-ip', 120, 60_000);
     if (await verifyPass(core, event.id, sid, await readPassToken(event.id))) {
       const ttl = await core.redis.pttl(core.keys.queuePass(event.id, sid));
-      return NextResponse.json({ status: 'GRANTED', passExpiresAt: Date.now() + Math.max(0, ttl) });
+      return NextResponse.json(
+        {
+          status: 'GRANTED',
+          passExpiresAt: Date.now() + Math.max(0, ttl),
+          shoppingWindow: await shoppingWindowApplies(core, event, sid, actor),
+        },
+        { headers: { 'cache-control': 'no-store' } },
+      );
     }
     const decision = await enterShop(core, event, sid, actor);
     return NextResponse.json(await respondWithDecision(event.id, decision), {

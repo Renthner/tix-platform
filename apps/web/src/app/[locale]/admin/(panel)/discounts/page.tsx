@@ -132,6 +132,7 @@ export default async function DiscountsPage({
       <div className="space-y-6 p-6">
         <div className="space-y-4">
           <ListToolbar
+            resultStatus={t('listTitle', { count: list.total })}
             data-testid="discounts-toolbar"
             search={{ value: q, placeholder: t('search') }}
             hidden={{ batch, pageSize: keptPageSize }}
@@ -155,7 +156,7 @@ export default async function DiscountsPage({
                   }
                 />
               ) : (
-                <Table>
+                <Table label={t('title')}>
                   <TableHeader>
                     <TableRow>
                       <TableHead>{t('columns.code')}</TableHead>

@@ -21,6 +21,12 @@ import { resolveLocale } from '@/i18n/locale';
 import { requireAdmin } from '@/server/auth';
 import { listBankAccounts } from '@/server/admin/banking-queries';
 
+/** Own page title (WCAG 2.4.2): "<page> · Banking" – static, no data before the auth check. */
+export async function generateMetadata() {
+  const t = await getTranslations('banking');
+  return { title: `${t('accounts.title')} · ${t('title')}` };
+}
+
 export default async function BankAccountsPage({
   params,
 }: {
@@ -49,7 +55,7 @@ export default async function BankAccountsPage({
           {accounts.length === 0 ? (
             <EmptyState icon={Landmark} title={t('empty')} action={newButton} />
           ) : (
-            <Table>
+            <Table label={t('title')}>
               <TableHeader>
                 <TableRow>
                   <TableHead>{t('columns.name')}</TableHead>

@@ -82,7 +82,7 @@ export function BankingFeedback({ state }: { state: BankingActionState }) {
   }, [state, t, values]);
   if (state.status !== 'error' || !state.formError) return null;
   return (
-    <Alert variant="destructive">
+    <Alert variant="destructive" role="alert">
       <AlertDescription>
         {t(`errors.form.${state.formError}`)}
         {state.detail ? <span className="mt-1 block font-mono text-xs">{state.detail}</span> : null}

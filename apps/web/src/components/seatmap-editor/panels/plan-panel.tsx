@@ -10,6 +10,7 @@ import { useTranslations } from 'next-intl';
 import { PlanCategoriesSection } from '../plan-categories';
 import { NumberField, PanelSection, SelectField, SwitchField, TextField } from '../fields';
 import { COLORS, type Doc } from '../model';
+import { setSingleKeyShortcutsEnabled, useSingleKeyShortcuts } from '../single-key-shortcuts';
 import { SymbolPicker } from '../symbol-picker';
 import { type PanelProps } from './types';
 
@@ -62,6 +63,7 @@ function SpecialSeatLabelField({
 export function PlanPanel({ doc, apply, symbols, planCategories }: PanelProps) {
   const t = useTranslations('editor');
   const s = doc.settings;
+  const singleKeys = useSingleKeyShortcuts();
   const setSettings = (patch: Partial<Doc['settings']>, key: string) =>
     apply((d) => ({ ...d, settings: { ...d.settings, ...patch } }), `plan:${key}`);
   return (
@@ -145,6 +147,12 @@ export function PlanPanel({ doc, apply, symbols, planCategories }: PanelProps) {
         <p className="text-[11px] text-muted-foreground">{t('hints.specialSeatLabels')}</p>
       </PanelSection>
       <PanelSection title={t('panel.help')}>
+        <SwitchField
+          label={t('fields.singleKeyShortcuts')}
+          hint={t('hints.singleKeyShortcuts')}
+          checked={singleKeys}
+          onChange={setSingleKeyShortcutsEnabled}
+        />
         <ul className="space-y-1 text-xs text-muted-foreground">
           {(
             ['select', 'pan', 'zoom', 'multi', 'row', 'delete', 'undo', 'nudge', 'save'] as const

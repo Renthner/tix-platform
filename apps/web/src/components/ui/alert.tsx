@@ -18,19 +18,17 @@ const alertVariants = cva(
   },
 );
 
+/**
+ * Static notice box – no live region by default. Pass `role="alert"` for errors that appear in
+ * response to a user action (assertive) and `role="status"` for success / async info (polite);
+ * static page content keeps no role.
+ */
 function Alert({
   className,
   variant,
   ...props
 }: React.ComponentProps<'div'> & VariantProps<typeof alertVariants>) {
-  return (
-    <div
-      data-slot="alert"
-      role="alert"
-      className={cn(alertVariants({ variant }), className)}
-      {...props}
-    />
-  );
+  return <div data-slot="alert" className={cn(alertVariants({ variant }), className)} {...props} />;
 }
 
 function AlertTitle({ className, ...props }: React.ComponentProps<'div'>) {

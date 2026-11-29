@@ -48,7 +48,7 @@ export function FeeExample({
   const [count, setCount] = useState(2);
   const price = parseFeeAmountToCents(priceInput);
   const tickets = Math.min(Math.max(Number.isInteger(count) ? count : 1, 1), 50);
-  const fees = [...[...eventFees].sort((a, b) => a.sortOrder - b.sortOrder), ...orderFees].filter(
+  const fees = [...eventFees.toSorted((a, b) => a.sortOrder - b.sortOrder), ...orderFees].filter(
     (f) => (f.channels?.length ? f.channels : ['ONLINE']).includes('ONLINE'),
   );
   const amountFor = (fee: FeeView, method: PaymentMethod) =>

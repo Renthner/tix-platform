@@ -1404,7 +1404,7 @@
       },
       "html": "HTML code",
       "htmlInsertImage": "Insert image",
-      "htmlHint": "Fill the page with your own HTML and CSS (style elements and style attributes are allowed; scope your CSS with the class .tix-start-custom). The page is always shown on a light background (it is not adapted to the dark theme), so design it for light colours. Scripts, embedded frames, forms and event handlers (onclick etc.) are removed when saving and when the page is shown. Upload images under Media and reference them as /api/media/ID, or use \"Insert image\" below to add an img tag at the cursor. Maximum {max} KB per language; an empty language falls back to the shop default language, and without any HTML the builder content is shown. The builder content is kept while you switch."
+      "htmlHint": "Fill the page with your own HTML and CSS (style elements and style attributes are allowed). Your CSS only applies inside this page: every selector is limited to the block automatically (html, body and :root mean the block itself), your own @keyframes and @font-face names are renamed, and nested rules, :has() selectors, comments and rules such as @import, @property and @page are removed (a style element that contains script-like CSS is dropped entirely). The page is always shown on a light background (it is not adapted to the dark theme), so design it for light colours. Scripts, embedded frames, forms and event handlers (onclick etc.) are removed when saving and when the page is shown. Upload images under Media and reference them as /api/media/ID (images, videos and audio from other servers need https), or use \"Insert image\" below to add an img tag at the cursor. Maximum {max} KB per language; an empty language falls back to the shop default language, and without any HTML the builder content is shown. The builder content is kept while you switch."
     },
     "secret": {
       "stored": "stored",
@@ -2079,7 +2079,8 @@
       "none": "Nothing found.",
       "minChars": "Type at least 2 characters to search orders, customers and events.",
       "failed": "Search is not available right now.",
-      "footer": "↑ ↓ to move, Enter to open, Esc to close"
+      "footer": "↑ ↓ to move, Enter to open, Esc to close",
+      "count": "{count, plural, one {# result} other {# results}}"
     },
     "bell": {
       "label": "To-dos",

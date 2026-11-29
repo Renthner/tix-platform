@@ -48,7 +48,7 @@ export function FeeFeedback({ state }: { state: FeeActionState }) {
   }, [state, t, ta]);
   if (state.status !== 'error' || (!state.feeError && !state.formError)) return null;
   return (
-    <Alert variant="destructive">
+    <Alert variant="destructive" role="alert">
       <AlertDescription>
         {state.feeError ? t(`errors.${state.feeError}`) : ta(`errors.form.${state.formError!}`)}
       </AlertDescription>

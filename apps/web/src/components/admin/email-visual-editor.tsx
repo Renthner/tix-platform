@@ -35,6 +35,7 @@ import {
   emailEditorExtensions,
   signature,
 } from './email-editor-schema';
+import { onEnterKey } from '@/lib/keyboard';
 
 /**
  * Visual editor for the content region of an e-mail template (TipTap). E-mail HTML is table
@@ -323,12 +324,7 @@ function LinkDialog({
             placeholder="https:// · {{orderUrl}}"
             aria-invalid={error}
             onChange={(e) => setHref(e.target.value)}
-            onKeyDown={(e) => {
-              if (e.key === 'Enter') {
-                e.preventDefault();
-                submit();
-              }
-            }}
+            onKeyDown={onEnterKey(submit)}
           />
           <p className={cn('text-xs', error ? 'text-destructive' : 'text-muted-foreground')}>
             {t('linkHint', { example: '{{orderUrl}}' })}

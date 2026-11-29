@@ -126,7 +126,7 @@ export function buildLines(
 }
 
 export function sortSeatsForList(seats: PublicSeat[]): PublicSeat[] {
-  return [...seats].sort((a, b) =>
+  return seats.toSorted((a, b) =>
     `${a.s}|${a.r}|${String(a.p ?? 0).padStart(6, '0')}`.localeCompare(
       `${b.s}|${b.r}|${String(b.p ?? 0).padStart(6, '0')}`,
     ),

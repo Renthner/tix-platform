@@ -7,6 +7,7 @@ import { ActionForm } from '@/components/admin/form-controls';
 import { Alert, AlertDescription } from '@/components/ui/alert';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
+import { PasswordInput } from '@/components/ui/password-input';
 import { Label } from '@/components/ui/label';
 import { Link } from '@/i18n/navigation';
 import { cancelTwoFactorAction, loginAction, twoFactorAction, type LoginState } from './actions';
@@ -44,21 +45,29 @@ export function LoginForm({
       <ActionForm action={submit} className="space-y-4">
         <p className="text-sm text-muted-foreground">{ts('codeIntro')}</p>
         {state.error && (
-          <Alert variant="destructive">
+          <Alert variant="destructive" role="alert">
             <AlertDescription>{ts(`errors.${state.error}`)}</AlertDescription>
           </Alert>
         )}
         <div className="space-y-2">
           <Label htmlFor="code">{ts('code')}</Label>
+          {/* Hint above the field: keyboards and the code autofill bar never cover it. */}
+          <p id="code-hint" className="text-xs text-muted-foreground">
+            {ts('codeHint')}
+          </p>
           <Input
             id="code"
             name="code"
             autoComplete="one-time-code"
             inputMode="text"
+            autoCapitalize="none"
+            autoCorrect="off"
+            spellCheck={false}
+            enterKeyHint="done"
+            aria-describedby="code-hint"
             autoFocus
             required
           />
-          <p className="text-xs text-muted-foreground">{ts('codeHint')}</p>
         </div>
         <Button type="submit" className="w-full" disabled={pending}>
           {pending ? t('submitting') : ts('verify')}
@@ -90,7 +99,7 @@ export function LoginForm({
         </Alert>
       )}
       {state.error && (
-        <Alert variant="destructive">
+        <Alert variant="destructive" role="alert">
           <AlertDescription>
             {state.error === 'INVALID_CODE' ? t('errors.INVALID') : ts(`errors.${state.error}`)}
           </AlertDescription>
@@ -102,13 +111,7 @@ export function LoginForm({
       </div>
       <div className="space-y-2">
         <Label htmlFor="password">{t('password')}</Label>
-        <Input
-          id="password"
-          name="password"
-          type="password"
-          autoComplete="current-password"
-          required
-        />
+        <PasswordInput id="password" name="password" autoComplete="current-password" required />
       </div>
       <Button type="submit" className="w-full" disabled={pending}>
         {pending ? t('submitting') : t('submit')}

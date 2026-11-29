@@ -2,10 +2,12 @@
 
 import { CircleAlert, CircleCheck } from 'lucide-react';
 import { useTranslations } from 'next-intl';
-import type { ComponentProps, ReactNode } from 'react';
+import { useEffect, useRef, type ComponentProps, type ReactNode } from 'react';
+import { useActionFormRound } from '@/components/admin/form-controls';
 import { Alert, AlertDescription } from '@/components/ui/alert';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
+import { PasswordInput } from '@/components/ui/password-input';
 import { fieldErrorOf, type AccountFormState } from '@/lib/account-form';
 import { cn } from '@/lib/utils';
 
@@ -22,7 +24,7 @@ export function FormStatus({
     // Field-level problems are shown next to the fields.
     if (state.error === 'VALIDATION_FAILED' && state.fieldErrors) return null;
     return (
-      <Alert variant="destructive">
+      <Alert variant="destructive" role="alert">
         <CircleAlert />
         <AlertDescription>{t(`errors.${state.error}`, state.values ?? {})}</AlertDescription>
       </Alert>
@@ -30,7 +32,7 @@ export function FormStatus({
   }
   if (state.status === 'success' && !hideSuccess) {
     return (
-      <Alert>
+      <Alert role="status">
         <CircleCheck />
         <AlertDescription>{t(`messages.${state.message}`, state.values ?? {})}</AlertDescription>
       </Alert>
@@ -39,7 +41,11 @@ export function FormStatus({
   return null;
 }
 
-/** Labelled input with translated field error (`account.fieldErrors.<code>`). */
+/**
+ * Labelled input with translated field error (`account.fieldErrors.<code>`). After a failed submit
+ * the first invalid field of the form takes the focus (its linked error is read then – no separate
+ * live region per field); password fields get a "show password" toggle.
+ */
 export function TextField({
   name,
   label,
@@ -47,6 +53,7 @@ export function TextField({
   hint,
   className,
   inputClassName,
+  type,
   ...inputProps
 }: Omit<ComponentProps<typeof Input>, 'name' | 'id'> & {
   name: string;
@@ -60,19 +67,31 @@ export function TextField({
   const error = fieldErrorOf(state, name);
   const values = state.status === 'error' ? (state.values ?? {}) : {};
   const id = `account-${name}`;
+  const round = useActionFormRound();
+  const inputRef = useRef<HTMLInputElement>(null);
+  useEffect(() => {
+    if (error && inputRef.current) round?.claimFocus(inputRef.current);
+    // A new round with the same error focuses again.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [error, round?.round]);
+  const control = {
+    ref: inputRef,
+    id,
+    name,
+    'aria-invalid': Boolean(error),
+    'aria-describedby': error || hint ? `${id}-note` : undefined,
+    className: inputClassName,
+  };
   return (
     <div className={cn('space-y-1.5', className)}>
       <Label htmlFor={id}>{label}</Label>
-      <Input
-        id={id}
-        name={name}
-        aria-invalid={error ? true : undefined}
-        aria-describedby={error || hint ? `${id}-note` : undefined}
-        className={inputClassName}
-        {...inputProps}
-      />
+      {type === 'password' ? (
+        <PasswordInput {...control} {...inputProps} />
+      ) : (
+        <Input {...control} type={type} {...inputProps} />
+      )}
       {error ? (
-        <p id={`${id}-note`} className="text-xs text-destructive" role="alert">
+        <p id={`${id}-note`} className="text-xs text-destructive">
           {t(error, values)}
         </p>
       ) : hint ? (

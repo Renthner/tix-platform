@@ -6,6 +6,7 @@ import {
   useContext,
   useCallback,
   useEffect,
+  useId,
   useMemo,
   useRef,
   useState,
@@ -13,6 +14,7 @@ import {
   type ComponentProps,
   type FormEvent,
   type ReactNode,
+  type RefObject,
 } from 'react';
 import { useFormStatus } from 'react-dom';
 import { toast } from 'sonner';
@@ -37,6 +39,14 @@ const ActionFormRound = createContext<{
   claimFocus: (element: HTMLElement) => void;
 } | null>(null);
 
+/**
+ * Submission round of the surrounding <ActionForm> (null outside of one): fields call
+ * `claimFocus(control)` when they show an error, so the first invalid field of a round gets focus.
+ */
+export function useActionFormRound() {
+  return useContext(ActionFormRound);
+}
+
 /** The form control a <Field> wraps (by `htmlFor`, else the first control inside). */
 function controlOf(wrapper: HTMLElement | null, id: string | undefined): HTMLElement | null {
   if (id) {
@@ -46,11 +56,31 @@ function controlOf(wrapper: HTMLElement | null, id: string | undefined): HTMLEle
   return wrapper?.querySelector<HTMLElement>('input, select, textarea, [role="combobox"]') ?? null;
 }
 
+/** Adds (or removes) one id to a control's `aria-describedby` without touching the others. */
+function setDescribedBy(element: HTMLElement, id: string, on: boolean) {
+  const ids = (element.getAttribute('aria-describedby') ?? '').split(/\s+/).filter(Boolean);
+  const next = on ? (ids.includes(id) ? ids : [...ids, id]) : ids.filter((i) => i !== id);
+  if (next.length) element.setAttribute('aria-describedby', next.join(' '));
+  else element.removeAttribute('aria-describedby');
+}
+
+/**
+ * Label + control + hint/error of an admin form. The hint or error paragraph is linked to the
+ * control (`aria-describedby`), the control carries `aria-invalid` ("false" until an error shows –
+ * Firefox/Safari would otherwise announce untouched required fields as invalid), and required
+ * controls get a visual asterisk next to the label (the `required` attribute itself is what
+ * screen readers announce). Inside an <ActionForm> the first invalid field takes the focus, which
+ * announces its error; in plain forms the error is a live region instead.
+ *
+ * `group`: the field wraps a set of controls (checkbox list, picker) – rendered as a
+ * `<fieldset>` with the label as `<legend>`, the hint/error describing the group.
+ */
 export function Field({
   label,
   htmlFor,
   error,
   hint,
+  group = false,
   className,
   children,
 }: {
@@ -58,33 +88,59 @@ export function Field({
   htmlFor?: string;
   error?: FieldErrorCode;
   hint?: ReactNode;
+  group?: boolean;
   className?: string;
   children: ReactNode;
 }) {
   const t = useTranslations('admin.errors');
   const form = useContext(ActionFormRound);
-  const wrapper = useRef<HTMLDivElement>(null);
+  const wrapper = useRef<HTMLElement>(null);
+  const baseId = useId();
+  const messageId = `${htmlFor ?? baseId}-message`;
   // The error stays (red border + message) until the user edits the field.
   const [dismissed, setDismissed] = useState(false);
   const round = form?.round ?? 0;
   const claimFocus = form?.claimFocus;
   useEffect(() => setDismissed(false), [error, round]);
   const shown = error && !dismissed ? error : undefined;
+  const described = !!shown || !!hint;
+  // Links the hint/error paragraph and keeps aria-invalid explicit ("false" while valid).
   useEffect(() => {
-    if (!shown) return;
+    if (group) {
+      const fieldset = wrapper.current;
+      if (!fieldset || !described) return;
+      setDescribedBy(fieldset, messageId, true);
+      return () => setDescribedBy(fieldset, messageId, false);
+    }
     const control = controlOf(wrapper.current, htmlFor);
     if (!control) return;
-    control.setAttribute('aria-invalid', 'true');
+    if (described) setDescribedBy(control, messageId, true);
+    const ownInvalid = control.getAttribute('aria-invalid');
+    const managed = ownInvalid === null || control.dataset.fieldInvalid === '';
+    if (managed) {
+      control.setAttribute('aria-invalid', shown ? 'true' : 'false');
+      control.dataset.fieldInvalid = '';
+    }
+    return () => {
+      if (described) setDescribedBy(control, messageId, false);
+      if (managed) control.setAttribute('aria-invalid', 'false');
+    };
+  }, [group, htmlFor, messageId, described, shown]);
+  useEffect(() => {
+    if (!shown) return;
+    const control = controlOf(wrapper.current, group ? undefined : htmlFor);
+    if (!control) return;
     claimFocus?.(control);
     const clear = () => setDismissed(true);
-    control.addEventListener('input', clear);
-    control.addEventListener('change', clear);
+    // Groups: any edit inside the group clears the error.
+    const target: HTMLElement = group && wrapper.current ? wrapper.current : control;
+    target.addEventListener('input', clear);
+    target.addEventListener('change', clear);
     return () => {
-      control.removeAttribute('aria-invalid');
-      control.removeEventListener('input', clear);
-      control.removeEventListener('change', clear);
+      target.removeEventListener('input', clear);
+      target.removeEventListener('change', clear);
     };
-  }, [shown, round, htmlFor, claimFocus]);
+  }, [shown, round, htmlFor, group, claimFocus]);
   // A new submit shows the (same) error again – also in plain forms outside <ActionForm>.
   useEffect(() => {
     const formElement = wrapper.current?.closest('form');
@@ -93,17 +149,52 @@ export function Field({
     formElement.addEventListener('submit', show);
     return () => formElement.removeEventListener('submit', show);
   }, []);
+  const message = shown ? (
+    // Inside an <ActionForm> the focus moves to the field, which announces the linked error; a
+    // live region on top would be announced twice (or compete with the toast).
+    <p id={messageId} className="text-xs text-destructive" role={form ? undefined : 'alert'}>
+      {t(shown)}
+    </p>
+  ) : hint ? (
+    <p id={messageId} className="text-xs text-muted-foreground">
+      {hint}
+    </p>
+  ) : null;
+  // Asterisk only while the wrapped control is `required` (CSS :has – no JS, no flash).
+  const requiredMark = (
+    <span
+      aria-hidden="true"
+      className="-ms-1 hidden text-destructive group-has-required/field:inline"
+    >
+      *
+    </span>
+  );
+  if (group) {
+    return (
+      <fieldset
+        ref={wrapper as RefObject<HTMLFieldSetElement>}
+        className={cn('group/field m-0 min-w-0 space-y-1.5 border-0 p-0', className)}
+      >
+        <legend className="mb-1.5 flex items-center gap-2 p-0 text-sm leading-none font-medium">
+          {label}
+          {requiredMark}
+        </legend>
+        {children}
+        {message}
+      </fieldset>
+    );
+  }
   return (
-    <div ref={wrapper} className={cn('space-y-1.5', className)}>
-      <Label htmlFor={htmlFor}>{label}</Label>
+    <div
+      ref={wrapper as RefObject<HTMLDivElement>}
+      className={cn('group/field space-y-1.5', className)}
+    >
+      <Label htmlFor={htmlFor}>
+        {label}
+        {requiredMark}
+      </Label>
       {children}
-      {shown ? (
-        <p className="text-xs text-destructive" role="alert">
-          {t(shown)}
-        </p>
-      ) : hint ? (
-        <p className="text-xs text-muted-foreground">{hint}</p>
-      ) : null}
+      {message}
     </div>
   );
 }
@@ -161,7 +252,8 @@ export function ActionForm({
       // Fields claim in document order: the first invalid field of a round gets the focus.
       if (focusedRound.current === round) return;
       focusedRound.current = round;
-      element.scrollIntoView({ block: 'center', behavior: 'smooth' });
+      const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+      element.scrollIntoView({ block: 'center', behavior: reduceMotion ? 'auto' : 'smooth' });
       element.focus({ preventScroll: true });
     },
     [round],
@@ -231,7 +323,7 @@ export function ActionFeedback({ state }: { state: ActionState }) {
   }, [state, tMessages, tForm]);
   if (state.status !== 'error' || !state.formError) return null;
   return (
-    <Alert variant="destructive">
+    <Alert variant="destructive" role="alert">
       <AlertDescription>{tForm(state.formError)}</AlertDescription>
     </Alert>
   );

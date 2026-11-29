@@ -12,10 +12,19 @@ import {
   type PublicSeatMap,
   type SeatDeltaMessage,
 } from '@tix/shared';
-import { List, Loader2, Map as MapIcon, Minus, Plus, Sparkles, X } from 'lucide-react';
+import {
+  List,
+  Loader2,
+  Map as MapIcon,
+  Minus,
+  Plus,
+  Sparkles,
+  TriangleAlert,
+  X,
+} from 'lucide-react';
 import { useLocale, useTranslations } from 'next-intl';
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { toast } from 'sonner';
+import { startTransition, useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { toast } from '@/lib/toast';
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
@@ -36,6 +45,7 @@ import { publishWaitlistStates, useWaitlistWatched } from '@/lib/waitlist-live';
 import { startSocketPresence } from '@/lib/presence';
 import { MaintenanceNotice } from '@/components/shop/maintenance-notice';
 import { retryDelayMs } from '@/lib/retry';
+import { fetchSeatMap, takePrefetchedSeatMap } from '@/lib/seatmap-prefetch';
 import {
   emitRealtime,
   isRealtimeMaintenance,
@@ -47,7 +57,10 @@ import {
   subscribeRoom,
 } from '@/lib/realtime';
 import { AdmissionTicketList } from './admission-ticket-list';
+import { SEAT_PLAN_PLACEHOLDER_CLASS } from './seat-plan-placeholder';
+import { applySeatDeltas, type BufferedDelta } from './seat-deltas';
 import { useCart } from './cart-context';
+import { ReservationInlineNotice } from './reservation-notices';
 import {
   SeatChart,
   type SeatAvailability,
@@ -100,11 +113,26 @@ const emptyInventory = (): Inventory => ({
 
 const PING_INTERVAL_MS = 30_000;
 
+/** Shared empty highlight set (a fresh `new Set()` would re-render every seat of the plan). */
+const NO_HIGHLIGHT: ReadonlySet<string> = new Set();
+/**
+ * Remote seat deltas buffered while the tab is hidden: past this many, the buffer is dropped and
+ * the availability is refetched once the tab is visible again.
+ */
+const MAX_BUFFERED_DELTAS = 2_000;
+
+/** Seats that break a selection rule after "Continue to cart" (server check). */
+interface RuleViolation {
+  orphan: string[];
+  companion: string[];
+}
+
 export function SeatSelection({
   eventId,
   config,
   colors,
   onPassLost,
+  focusHeading = false,
 }: {
   eventId: string;
   config: ShopConfig;
@@ -112,6 +140,8 @@ export function SeatSelection({
   colors: SeatColors;
   /** Called when the shop pass expired → the parent re-runs the waiting-room gate. */
   onPassLost: () => void;
+  /** Move focus to the section heading once loaded (admission from the waiting room). */
+  focusHeading?: boolean;
 }) {
   const locale = useLocale();
   const t = useTranslations('shop.selection');
@@ -126,7 +156,17 @@ export function SeatSelection({
   const [map, setMap] = useState<PublicSeatMap | null>(null);
   const [inv, setInv] = useState<Inventory>(emptyInventory);
   const [statusVersion, setStatusVersion] = useState(0);
-  const [highlighted, setHighlighted] = useState<ReadonlySet<string>>(new Set());
+  // Seat rule violations stay visible (inline alert, marked seats) until the selection changes.
+  const [violation, setViolation] = useState<RuleViolation | null>(null);
+  const highlighted = useMemo<ReadonlySet<string>>(
+    () => (violation ? new Set([...violation.orphan, ...violation.companion]) : NO_HIGHLIGHT),
+    [violation],
+  );
+  const [focusRequest, setFocusRequest] = useState<{ seatId: string; n: number } | null>(null);
+  const headingRef = useRef<HTMLHeadingElement | null>(null);
+  const selectionHeadingRef = useRef<HTMLDivElement | null>(null);
+  /** Remove button to focus after a selection item was removed (key) or the heading. */
+  const focusAfterRemove = useRef<string | null>(null);
   const [activeSection, setActiveSection] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const [view, setView] = useState<'plan' | 'list'>('plan');
@@ -145,7 +185,10 @@ export function SeatSelection({
   const showError = useCallback(
     (err: unknown) => {
       const code = errorCode(err);
-      toast.error(errorMessage(tErr, err));
+      // A seat taken meanwhile is also visible on the plan and announced: a short toast suffices
+      // (several clicks in a busy sale must not stack persistent toasts). Other errors persist.
+      const transient = code === 'SEAT_LOCKED' || code === 'SEAT_UNAVAILABLE';
+      toast.error(errorMessage(tErr, err), transient ? { duration: 6_000 } : undefined);
     },
     [tErr],
   );
@@ -182,18 +225,39 @@ export function SeatSelection({
     setStatusVersion((v) => v + 1);
   }, []);
 
+  const mapRef = useRef<PublicSeatMap | null>(null);
   const loadAll = useCallback(async () => {
-    const [nextMap, availability] = await Promise.all([
-      apiFetch<PublicSeatMap>(`/api/events/${eventId}/seatmap?locale=${locale}`),
+    // Started by the event shop already when the visitor is let in directly (no waiting room).
+    const prefetched = takePrefetchedSeatMap(eventId, locale);
+    let [nextMap, availability] = await Promise.all([
+      prefetched ?? fetchSeatMap(eventId, locale),
       apiFetch<EventAvailability>(`/api/events/${eventId}/availability`),
     ]);
+    // The prefetched plan predates a plan change: load the current one.
+    if (prefetched && nextMap.version !== availability.version) {
+      nextMap = await fetchSeatMap(eventId, locale);
+    }
+    mapRef.current = nextMap;
     setMap(nextMap);
     applyAvailability(availability);
   }, [applyAvailability, eventId, locale]);
 
   const loadAvailability = useCallback(async () => {
-    applyAvailability(await apiFetch<EventAvailability>(`/api/events/${eventId}/availability`));
-  }, [applyAvailability, eventId]);
+    const availability = await apiFetch<EventAvailability>(`/api/events/${eventId}/availability`);
+    // The plan changed meanwhile (long disconnect, back/forward cache): reload plan + state.
+    if (mapRef.current && availability.version !== mapRef.current.version) {
+      await loadAll();
+      return;
+    }
+    applyAvailability(availability);
+  }, [applyAvailability, eventId, loadAll]);
+
+  /** Visitor's own seat actions: buffered deltas that arrived before them are outdated. */
+  const deltaSeq = useRef(0);
+  const ownActionSeq = useRef(new Map<string, number>());
+  const markOwnAction = useCallback((ids: readonly string[]) => {
+    for (const id of ids) ownActionSeq.current.set(id, deltaSeq.current);
+  }, []);
 
   // Initial load: on failure show an inline error and retry with backoff (or on button click).
   const [loadFailed, setLoadFailed] = useState(false);
@@ -246,36 +310,74 @@ export function SeatSelection({
 
   useEffect(() => {
     const unsubscribe = subscribeRoom('seats', eventId);
+    // Other buyers' changes arrive up to ten times a second in a rush. They are buffered and
+    // applied once per animation frame as a non-urgent update, so the visitor's own taps (urgent
+    // updates) are never queued behind them; while the tab is hidden nothing renders at all.
+    let buffer: BufferedDelta[] = [];
+    let frame: number | null = null;
+    let stale = false;
+    let cancelled = false;
+    let retryTimer: ReturnType<typeof setTimeout> | undefined;
+    /** Refetches the state (plan too when `full`); retried with backoff until it succeeds. */
+    const refetch = (full: boolean, attempt = 0) => {
+      clearTimeout(retryTimer);
+      void (full ? loadAll() : loadAvailability()).catch(() => {
+        if (cancelled) return;
+        retryTimer = setTimeout(() => refetch(full, attempt + 1), retryDelayMs(attempt));
+      });
+    };
+    const flush = () => {
+      frame = null;
+      if (stale) {
+        stale = false;
+        buffer = [];
+        refetch(false);
+        return;
+      }
+      const deltas = buffer;
+      buffer = [];
+      if (deltas.length === 0) return;
+      const own = ownActionSeq.current;
+      startTransition(() => {
+        update((draft) => applySeatDeltas(draft, deltas, own));
+      });
+    };
+    const schedule = () => {
+      if (frame === null && document.visibilityState === 'visible') {
+        frame = requestAnimationFrame(flush);
+      }
+    };
+    const onVisibility = () => {
+      if (buffer.length > 0 || stale) schedule();
+    };
+    document.addEventListener('visibilitychange', onVisibility);
     const off = onRealtime('seats:delta', (payload) => {
       const delta = payload as SeatDeltaMessage;
       if (delta.eventId !== eventId) return;
+      const seq = ++deltaSeq.current;
       if (delta.version !== undefined && delta.version !== invRef.current.version) {
-        void loadAll();
+        // New plan: the full reload replaces whatever is buffered.
+        buffer = [];
+        stale = false;
+        refetch(true);
         return;
       }
-      update((draft) => {
-        for (const [id, s] of delta.seats) {
-          if (s === 'F') {
-            draft.taken.delete(id);
-            draft.locked.delete(id);
-            if (!draft.pending.has(id)) draft.mine.delete(id);
-          } else if (s === 'L') {
-            if (!draft.mine.has(id) && !draft.pending.has(id)) draft.locked.add(id);
-          } else {
-            draft.taken.add(id);
-            draft.locked.delete(id);
-            draft.mine.delete(id);
-          }
-        }
-        if (delta.ga) Object.assign(draft.ga, delta.ga);
-        if (delta.gaOpen) Object.assign(draft.gaOpen, delta.gaOpen);
-      });
+      if (stale) return;
+      buffer.push({ seq, seats: delta.seats, ga: delta.ga, gaOpen: delta.gaOpen });
+      if (buffer.length > MAX_BUFFERED_DELTAS) {
+        buffer = [];
+        stale = true;
+      }
+      schedule();
     });
     // After a reconnect (network drop, maintenance) deltas were missed: refetch everything.
     // Carts and seat locks are gone after a restore: the cart is refetched as well. The seat map is
     // only reloaded after maintenance (it can have changed); a plain reconnect needs availability only.
     const offResync = onResync(({ full }) => {
-      void (full ? loadAll() : loadAvailability()).catch(() => undefined);
+      // Buffered deltas predate the refetched state.
+      buffer = [];
+      stale = false;
+      refetch(full);
       void refreshCart();
     });
     const ping = setInterval(() => emitRealtime('shop:ping', eventId), PING_INTERVAL_MS);
@@ -287,6 +389,10 @@ export function SeatSelection({
       unsubscribe();
       clearInterval(ping);
       stopPresence();
+      document.removeEventListener('visibilitychange', onVisibility);
+      if (frame !== null) cancelAnimationFrame(frame);
+      cancelled = true;
+      clearTimeout(retryTimer);
     };
   }, [eventId, loadAll, loadAvailability, refreshCart, update]);
 
@@ -359,9 +465,14 @@ export function SeatSelection({
     [config.companionRequiresWheelchair, t],
   );
 
-  const seatTitle = useCallback(
-    (seat: PublicSeat) => {
+  // Seat texts are the same for every state: built once per seat (per plan and language) and
+  // cached, so a seat state change formats no messages or prices for the thousands of others.
+  const seatTitle = useMemo(() => {
+    const cache = new Map<string, string>();
+    return (seat: PublicSeat) => {
       if (!lookups || !map) return '';
+      const cached = cache.get(seat.i);
+      if (cached !== undefined) return cached;
       const section = lookups.sections.get(seat.s);
       const row = seat.r ? lookups.rows.get(seat.r) : undefined;
       const category = seat.c ? lookups.categories.get(seat.c) : undefined;
@@ -374,10 +485,11 @@ export function SeatSelection({
           : null,
         seatTypeLabel(seat),
       ];
-      return parts.filter(Boolean).join(' · ');
-    },
-    [lookups, map, money, seatTypeLabel, t],
-  );
+      const title = parts.filter(Boolean).join(' · ');
+      cache.set(seat.i, title);
+      return title;
+    };
+  }, [lookups, map, money, seatTypeLabel, t]);
 
   /** "Block, row A, seat 5" – used in announcements and accessible names. */
   const seatName = useCallback(
@@ -395,20 +507,47 @@ export function SeatSelection({
     [lookups, t],
   );
 
-  /** Accessible name of a seat on the plan / in the list: place, type, category + price, state. */
-  const seatLabel = useCallback(
-    (seat: PublicSeat, availability: SeatAvailability) => {
+  /**
+   * Accessible name of a seat on the plan / in the list: place, type, category + price, state – and
+   * a rule conflict (orphan / companion seat) after "Continue to cart" found one.
+   */
+  /** State-independent part of a seat's accessible name (place, type, category + price), cached. */
+  const seatBaseLabel = useMemo(() => {
+    const cache = new Map<string, string>();
+    return (seat: PublicSeat) => {
+      const cached = cache.get(seat.i);
+      if (cached !== undefined) return cached;
       const category = seat.c ? lookups?.categories.get(seat.c) : undefined;
-      return [
+      const base = [
         seatName(seat),
         seatTypeLabel(seat),
         category ? `${category.name}, ${priceRangeLabel(category.id)}` : null,
-        t(`state.${availability}`),
       ]
         .filter(Boolean)
         .join(', ');
-    },
-    [lookups, priceRangeLabel, seatName, seatTypeLabel, t],
+      cache.set(seat.i, base);
+      return base;
+    };
+  }, [lookups, priceRangeLabel, seatName, seatTypeLabel]);
+  const stateWords = useMemo(
+    () => ({
+      available: t('state.available'),
+      selected: t('state.selected'),
+      unavailable: t('state.unavailable'),
+      conflict: t('rule.conflict'),
+    }),
+    [t],
+  );
+  const seatLabel = useCallback(
+    (seat: PublicSeat, availability: SeatAvailability) =>
+      [
+        seatBaseLabel(seat),
+        stateWords[availability],
+        highlighted.has(seat.i) ? stateWords.conflict : null,
+      ]
+        .filter(Boolean)
+        .join(', '),
+    [highlighted, seatBaseLabel, stateWords],
   );
 
   /** Accessible name of a standing section on the plan (keyboard control, opens its quantity panel). */
@@ -523,10 +662,11 @@ export function SeatSelection({
   const toggleSeat = useCallback(
     async (seat: PublicSeat) => {
       if (!config.manualSeatSelectionEnabled) return;
-      setHighlighted(new Set());
+      setViolation(null);
       const current = invRef.current;
       if (current.pending.has(seat.i)) return;
       if (current.mine.has(seat.i)) {
+        markOwnAction([seat.i]);
         update((d) => d.mine.delete(seat.i));
         try {
           await apiFetch(`/api/events/${eventId}/seats`, {
@@ -545,12 +685,16 @@ export function SeatSelection({
         announce(t('announce.unavailable', { seat: seatName(seat) }));
         return;
       }
+      markOwnAction([seat.i]);
       update((d) => d.pending.add(seat.i));
       try {
         await apiFetch(`/api/events/${eventId}/seats`, {
           method: 'POST',
           json: { seatIds: [seat.i] },
         });
+        // Deltas received while the request ran (e.g. the release broadcast of an earlier
+        // deselect of this seat) are older than this result.
+        markOwnAction([seat.i]);
         update((d) => {
           d.pending.delete(seat.i);
           d.mine.add(seat.i);
@@ -580,6 +724,7 @@ export function SeatSelection({
       config.manualSeatSelectionEnabled,
       eventId,
       isSeatUnavailable,
+      markOwnAction,
       onPassLost,
       refreshCart,
       seatName,
@@ -593,6 +738,7 @@ export function SeatSelection({
   const setGa = useCallback(
     async (sectionId: string, quantity: number) => {
       setBusy(true);
+      setViolation(null);
       try {
         const result = await apiFetch<{ held: number; remaining: number }>(
           `/api/events/${eventId}/general-admission`,
@@ -628,6 +774,7 @@ export function SeatSelection({
           json: { categoryId: bestCategory, quantity: bestQuantity },
         },
       );
+      markOwnAction(result.seatIds);
       update((d) => {
         for (const id of result.seatIds) {
           d.mine.add(id);
@@ -636,7 +783,7 @@ export function SeatSelection({
       });
       // Found seats are shown in the normal "your selection" style – the red highlight is
       // reserved for rule violations (orphan / companion seat).
-      setHighlighted(new Set());
+      setViolation(null);
       if (result.arrangement === 'ROW') {
         toast.success(t('bestAvailable.found', { count: result.seatIds.length }));
       } else {
@@ -655,7 +802,17 @@ export function SeatSelection({
     } finally {
       setBusy(false);
     }
-  }, [bestCategory, bestQuantity, eventId, onPassLost, refreshCart, showError, t, update]);
+  }, [
+    bestCategory,
+    bestQuantity,
+    eventId,
+    markOwnAction,
+    onPassLost,
+    refreshCart,
+    showError,
+    t,
+    update,
+  ]);
 
   const continueToCart = useCallback(async () => {
     setBusy(true);
@@ -669,9 +826,9 @@ export function SeatSelection({
         method: 'POST',
       });
       if (!check.ok) {
-        setHighlighted(new Set([...check.orphanSeatIds, ...check.companionSeatIds]));
-        if (check.companionSeatIds.length > 0) toast.warning(t('companionRule'));
-        if (check.orphanSeatIds.length > 0) toast.warning(t('orphanRule'));
+        // Persistent inline alert next to "Continue" (not a toast): names the seats and offers to
+        // move focus to them.
+        setViolation({ orphan: check.orphanSeatIds, companion: check.companionSeatIds });
         return;
       }
       if (check.companionOwnerCheckSeatIds.length > 0) {
@@ -686,11 +843,117 @@ export function SeatSelection({
     }
   }, [eventId, router, showError, t]);
 
+  /** Seats of the current rule violation in plan order, named ("Stalls, row C, seat 5"). */
+  const violationSeats = useCallback(
+    (ids: string[]) =>
+      ids
+        .map((id) => lookups?.seats.get(id))
+        .filter((s): s is PublicSeat => !!s)
+        .sort((a, b) =>
+          `${a.s}|${a.r}|${(a.p ?? 0).toString().padStart(6, '0')}`.localeCompare(
+            `${b.s}|${b.r}|${(b.p ?? 0).toString().padStart(6, '0')}`,
+          ),
+        ),
+    [lookups],
+  );
+
+  /** "Show seats": focus the first seat that breaks the rule (plan or list view). */
+  const showRuleSeats = useCallback(() => {
+    if (!violation) return;
+    const first = violationSeats([...violation.orphan, ...violation.companion])[0];
+    if (!first) return;
+    if (view === 'list') {
+      const el = document.querySelector<HTMLElement>(`[data-seat-list="${first.i}"]`);
+      const group = el?.closest('details');
+      if (group && !group.open) group.open = true;
+      el?.focus();
+      el?.scrollIntoView({ block: 'nearest' });
+    } else {
+      setFocusRequest((prev) => ({ seatId: first.i, n: (prev?.n ?? 0) + 1 }));
+    }
+  }, [view, violation, violationSeats]);
+
+  // Admission from the waiting room: focus the seat selection heading once it is rendered.
+  const headingFocused = useRef(false);
+  useEffect(() => {
+    // Only the heading of the loaded view: the loading placeholder's heading is replaced (focus
+    // would drop to <body>).
+    if (!focusHeading || headingFocused.current || !map || !headingRef.current) return;
+    headingFocused.current = true;
+    headingRef.current.focus();
+  }, [focusHeading, map]);
+
+  // After removing a selection item keep keyboard focus in the list (next / previous remove
+  // button, or the selection heading once it is empty).
+  useEffect(() => {
+    const key = focusAfterRemove.current;
+    if (!key) return;
+    focusAfterRemove.current = null;
+    const target =
+      key === 'heading'
+        ? selectionHeadingRef.current
+        : document.querySelector<HTMLElement>(`[data-remove-key="${key}"]`);
+    (target ?? selectionHeadingRef.current)?.focus();
+  }, [selectedSeats, inv.gaMine]);
+
+  /** Remembers where focus goes after the item `key` is removed from the selection list. */
+  const rememberFocusAfterRemove = (key: string) => {
+    const keys = [
+      ...selectedSeats.map((s) => s.i),
+      ...Object.entries(inv.gaMine)
+        .filter(([, n]) => n > 0)
+        .map(([id]) => `ga:${id}`),
+    ];
+    const index = keys.indexOf(key);
+    focusAfterRemove.current = keys[index + 1] ?? keys[index - 1] ?? 'heading';
+  };
+
+  const heading = (
+    <h2 ref={headingRef} tabIndex={-1} className="sr-only" id={`seat-selection-heading-${eventId}`}>
+      {config.admission ? t('heading.admission') : t('heading.seats')}
+    </h2>
+  );
+
+  const ruleAlert = violation && (
+    <Alert variant="destructive" role="alert" data-testid="seat-rule-alert">
+      <TriangleAlert className="size-4" aria-hidden />
+      <AlertTitle className="line-clamp-none">{t('rule.title')}</AlertTitle>
+      <AlertDescription className="space-y-2">
+        {violation.orphan.length > 0 && (
+          <p>
+            {t('orphanRule')}{' '}
+            {t('rule.orphanSeats', {
+              seats: violationSeats(violation.orphan).map(seatName).join('; '),
+            })}
+          </p>
+        )}
+        {violation.companion.length > 0 && (
+          <p>
+            {t('companionRule')}{' '}
+            {t('rule.companionSeats', {
+              seats: violationSeats(violation.companion).map(seatName).join('; '),
+            })}
+          </p>
+        )}
+        <Button
+          type="button"
+          size="sm"
+          variant="outline"
+          data-testid="seat-rule-show"
+          onClick={showRuleSeats}
+        >
+          {t('rule.show')}
+        </Button>
+      </AlertDescription>
+    </Alert>
+  );
+
   // ── Render ───────────────────────────────────────────────────────────────
   if (!map || !lookups) {
     if (loadFailed) {
       return (
         <div className="mx-auto max-w-xl space-y-3 py-8">
+          {heading}
           <Alert variant="destructive" role="alert">
             <AlertTitle>{tLoad('failed')}</AlertTitle>
             <AlertDescription>{tLoad('retrying')}</AlertDescription>
@@ -702,9 +965,18 @@ export function SeatSelection({
       );
     }
     return (
-      <div role="status" className="flex h-64 items-center justify-center text-muted-foreground">
-        <Loader2 className="mr-2 size-4 animate-spin" /> {t('loading')}
-      </div>
+      <>
+        {heading}
+        <div
+          role="status"
+          className={cn(
+            'flex items-center justify-center text-muted-foreground',
+            config.admission ? 'h-48' : SEAT_PLAN_PLACEHOLDER_CLASS,
+          )}
+        >
+          <Loader2 className="mr-2 size-4 animate-spin" /> {t('loading')}
+        </div>
+      </>
     );
   }
 
@@ -724,6 +996,7 @@ export function SeatSelection({
       )}
     >
       <div className="space-y-3" data-realtime={realtimeJoined ? 'connected' : 'connecting'}>
+        {heading}
         <MaintenanceNotice />
         {connectionLost && !isRealtimeMaintenance() && (
           <Alert role="status">
@@ -773,6 +1046,7 @@ export function SeatSelection({
                 status={status}
                 statusVersion={statusVersion}
                 seatLabel={seatLabel}
+                highlighted={highlighted}
                 onToggle={(seat) => void toggleSeat(seat)}
                 onSectionClick={setActiveSection}
                 gaRemaining={inv.ga}
@@ -789,6 +1063,7 @@ export function SeatSelection({
                 gaRemaining={inv.ga}
                 gaMine={inv.gaMine}
                 highlighted={highlighted}
+                focusRequest={focusRequest}
                 interactive={config.manualSeatSelectionEnabled || standingSections.length > 0}
                 onSeatClick={toggleSeat}
                 onSectionClick={setActiveSection}
@@ -850,8 +1125,8 @@ export function SeatSelection({
         {!admission && config.bestAvailableEnabled && bestCategories.length > 0 && (
           <Card>
             <CardHeader className="pb-3">
-              <CardTitle className="flex items-center gap-2 text-base">
-                <Sparkles className="size-4" /> {t('bestAvailable.title')}
+              <CardTitle as="h3" className="flex items-center gap-2 text-base">
+                <Sparkles className="size-4" aria-hidden /> {t('bestAvailable.title')}
               </CardTitle>
             </CardHeader>
             <CardContent className="space-y-3">
@@ -904,7 +1179,7 @@ export function SeatSelection({
         {!admission && activeGa && activeGa.priceCategoryId && (
           <Card>
             <CardHeader className="pb-3">
-              <CardTitle className="flex items-center justify-between text-base">
+              <CardTitle as="h3" className="flex items-center justify-between text-base">
                 {activeGa.name}
                 <Button
                   size="icon"
@@ -944,7 +1219,12 @@ export function SeatSelection({
 
         <Card>
           <CardHeader className="pb-3">
-            <CardTitle className="flex items-center justify-between text-base">
+            <CardTitle
+              as="h3"
+              ref={selectionHeadingRef}
+              tabIndex={-1}
+              className="flex items-center justify-between text-base outline-hidden"
+            >
               {t('yourSelection')}
               <Badge variant="secondary">
                 {config.maxTicketsPerOrder === null
@@ -981,6 +1261,7 @@ export function SeatSelection({
                 ]
                   .filter(Boolean)
                   .join(' · ');
+                const conflict = highlighted.has(seat.i);
                 return (
                   <li key={seat.i} className="flex items-center justify-between gap-2">
                     <span className="flex min-w-0 items-center gap-2">
@@ -989,6 +1270,12 @@ export function SeatSelection({
                         style={{ background: category?.color }}
                       />
                       {seatLabel}
+                      {conflict && (
+                        <span className="flex items-center gap-1 text-xs font-medium text-destructive">
+                          <TriangleAlert className="size-3.5" aria-hidden />
+                          {t('rule.conflict')}
+                        </span>
+                      )}
                     </span>
                     <span className="flex shrink-0 items-center gap-1">
                       {price !== null && (
@@ -999,8 +1286,12 @@ export function SeatSelection({
                       <Button
                         size="icon"
                         variant="ghost"
+                        data-remove-key={seat.i}
                         aria-label={t('removeItem', { item: seatLabel })}
-                        onClick={() => void toggleSeat(seat)}
+                        onClick={() => {
+                          rememberFocusAfterRemove(seat.i);
+                          void toggleSeat(seat);
+                        }}
                       >
                         <X className="size-4" aria-hidden />
                       </Button>
@@ -1030,10 +1321,14 @@ export function SeatSelection({
                       <Button
                         size="icon"
                         variant="ghost"
+                        data-remove-key={`ga:${sectionId}`}
                         aria-label={t('removeItem', {
                           item: `${lookups.sections.get(sectionId)?.name ?? ''} × ${n}`,
                         })}
-                        onClick={() => void setGa(sectionId, 0)}
+                        onClick={() => {
+                          rememberFocusAfterRemove(`ga:${sectionId}`);
+                          void setGa(sectionId, 0);
+                        }}
                       >
                         <X className="size-4" aria-hidden />
                       </Button>
@@ -1052,6 +1347,7 @@ export function SeatSelection({
                 </span>
               </div>
             )}
+            {ruleAlert}
             <Button
               className="w-full"
               disabled={selectionCount === 0 || busy}
@@ -1059,6 +1355,7 @@ export function SeatSelection({
             >
               {t('continue')}
             </Button>
+            <ReservationInlineNotice />
             <p className="text-xs text-muted-foreground">{t('tariffHint')}</p>
           </CardContent>
         </Card>
@@ -1069,13 +1366,27 @@ export function SeatSelection({
           data-testid="selection-bar"
           className="fixed inset-x-0 bottom-0 z-20 flex items-center justify-between gap-3 border-t bg-background/95 px-4 pt-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] shadow-[0_-2px_8px_rgba(0,0,0,0.08)] backdrop-blur lg:hidden"
         >
-          <p className="min-w-0 text-sm font-medium">
-            {tPrice('bar', { count: selectionCount })} ·{' '}
-            <span className="tabular-nums">{money(selectionTotal, map.currency)}</span>
-          </p>
-          <Button disabled={busy} onClick={continueToCart}>
-            {t('continue')}
-          </Button>
+          {violation ? (
+            // The aside above carries the (single) live alert; the bar only repeats it briefly.
+            <p className="flex min-w-0 items-center gap-1.5 text-sm font-medium text-destructive">
+              <TriangleAlert className="size-4 shrink-0" aria-hidden />
+              {t('rule.short')}
+            </p>
+          ) : (
+            <p className="min-w-0 text-sm font-medium">
+              {tPrice('bar', { count: selectionCount })} ·{' '}
+              <span className="tabular-nums">{money(selectionTotal, map.currency)}</span>
+            </p>
+          )}
+          {violation ? (
+            <Button variant="outline" onClick={showRuleSeats}>
+              {t('rule.show')}
+            </Button>
+          ) : (
+            <Button disabled={busy} onClick={continueToCart}>
+              {t('continue')}
+            </Button>
+          )}
         </div>
       )}
     </div>

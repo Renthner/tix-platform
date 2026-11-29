@@ -10,6 +10,12 @@ import { resolveLocale } from '@/i18n/locale';
 import { requireAdmin } from '@/server/auth';
 import { getTransactionDetail, toReviewCaseView } from '@/server/admin/banking-queries';
 
+/** Own page title (WCAG 2.4.2): "<page> · Banking" – static, no data before the auth check. */
+export async function generateMetadata() {
+  const t = await getTranslations('banking');
+  return { title: `${t('transactions.detailTitle')} · ${t('title')}` };
+}
+
 export default async function TransactionDetailPage({
   params,
 }: {

@@ -3,11 +3,13 @@
 import type { CartDiscountPreview } from '@tix/core';
 import { Tag, X } from 'lucide-react';
 import { useLocale, useTranslations } from 'next-intl';
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useId, useState } from 'react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
+import { Label } from '@/components/ui/label';
 import { apiFetch, errorCode } from '@/lib/api';
 import { useMoney } from '@/lib/format';
+import { onEnterKey } from '@/lib/keyboard';
 
 const REASONS = [
   'INVALID',
@@ -50,6 +52,9 @@ export function DiscountCodeBox({
   const [code, setCode] = useState('');
   const [error, setError] = useState<Reason | null>(null);
   const [busy, setBusy] = useState(false);
+  const id = useId();
+  const inputId = `${id}-code`;
+  const errorId = `${id}-error`;
 
   const load = useCallback(async () => {
     try {
@@ -96,26 +101,29 @@ export function DiscountCodeBox({
   const currency = preview?.currency ?? 'EUR';
   return (
     <div className="space-y-2 text-sm" data-testid="discount-box">
-      <div className="flex items-center gap-1.5 font-medium">
-        <Tag className="size-4" /> {t('title')}
-      </div>
+      <Label htmlFor={inputId} className="flex items-center gap-1.5 font-medium">
+        <Tag className="size-4" aria-hidden /> {t('title')}
+      </Label>
       {/* Not a <form>: the box also sits inside the checkout form. */}
       <div className="flex gap-2">
         <Input
+          id={inputId}
           value={code}
-          onChange={(e) => setCode(e.target.value)}
-          onKeyDown={(e) => {
-            if (e.key === 'Enter') {
-              e.preventDefault();
-              void apply();
-            }
+          onChange={(e) => {
+            setCode(e.target.value);
+            if (error) setError(null);
           }}
+          onKeyDown={onEnterKey(() => void apply())}
           placeholder={t('placeholder')}
-          aria-label={t('title')}
           autoCapitalize="characters"
+          autoCorrect="off"
+          spellCheck={false}
           autoComplete="off"
+          enterKeyHint="go"
           maxLength={64}
           className="uppercase"
+          aria-invalid={error !== null}
+          aria-describedby={error ? errorId : undefined}
           data-testid="discount-input"
         />
         <Button
@@ -129,7 +137,12 @@ export function DiscountCodeBox({
         </Button>
       </div>
       {error && (
-        <p className="text-xs text-destructive" role="alert" data-testid="discount-error">
+        <p
+          id={errorId}
+          className="text-xs text-destructive"
+          role="alert"
+          data-testid="discount-error"
+        >
           {t(`errors.${error}` as 'errors.INVALID')}
         </p>
       )}

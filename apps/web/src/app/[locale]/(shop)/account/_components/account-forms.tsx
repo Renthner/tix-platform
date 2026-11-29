@@ -2,13 +2,15 @@
 
 import type { PostalAddress } from '@tix/shared';
 import { LogOut } from 'lucide-react';
-import { useTranslations } from 'next-intl';
+import { useLocale, useTranslations } from 'next-intl';
 import { useActionState, useEffect, useRef } from 'react';
 import { useFormStatus } from 'react-dom';
 import { ActionForm } from '@/components/admin/form-controls';
+import { CountrySelect } from '@/components/shop/country-select';
 import { Button } from '@/components/ui/button';
+import { Label } from '@/components/ui/label';
 import { useRouter } from '@/i18n/navigation';
-import { ACCOUNT_IDLE, type AccountFormState } from '@/lib/account-form';
+import { ACCOUNT_IDLE, fieldErrorOf, type AccountFormState } from '@/lib/account-form';
 import {
   changePasswordAction,
   resendVerificationAction,
@@ -44,11 +46,14 @@ export function ProfileForm({
   defaultCountry: string;
 }) {
   const t = useTranslations('account');
+  const tField = useTranslations('account.fieldErrors');
+  const locale = useLocale();
   const [state, action, pending] = useActionState<AccountFormState, FormData>(
     updateProfileAction,
     ACCOUNT_IDLE,
   );
   useRefreshOnSuccess(state);
+  const countryError = fieldErrorOf(state, 'country');
   return (
     <ActionForm action={action} className="space-y-4" noValidate>
       <FormStatus state={state} />
@@ -94,7 +99,7 @@ export function ProfileForm({
         <TextField
           name="street"
           label={t('profile.street')}
-          autoComplete="address-line1"
+          autoComplete="billing address-line1"
           defaultValue={address?.street ?? ''}
           maxLength={200}
           state={state}
@@ -102,7 +107,7 @@ export function ProfileForm({
         <TextField
           name="addressLine2"
           label={t('profile.addressLine2')}
-          autoComplete="address-line2"
+          autoComplete="billing address-line2"
           defaultValue={address?.addressLine2 ?? ''}
           maxLength={200}
           state={state}
@@ -111,7 +116,7 @@ export function ProfileForm({
           <TextField
             name="postalCode"
             label={t('profile.postalCode')}
-            autoComplete="postal-code"
+            autoComplete="billing postal-code"
             defaultValue={address?.postalCode ?? ''}
             maxLength={20}
             state={state}
@@ -119,24 +124,37 @@ export function ProfileForm({
           <TextField
             name="city"
             label={t('profile.city')}
-            autoComplete="address-level2"
+            autoComplete="billing address-level2"
             defaultValue={address?.city ?? ''}
             maxLength={120}
             state={state}
           />
-          <TextField
-            name="country"
-            label={t('profile.country')}
-            autoComplete="country"
-            defaultValue={address?.country ?? defaultCountry}
-            maxLength={2}
-            inputClassName="uppercase"
-            hint={t('profile.countryHint')}
-            state={state}
-          />
+          {/* Same country list as the checkout (autofill may insert a country name, which a
+              two-letter text field would cut off). */}
+          <div className="space-y-1.5">
+            <Label htmlFor="account-country">{t('profile.country')}</Label>
+            <CountrySelect
+              id="account-country"
+              name="country"
+              autoComplete="billing country"
+              locale={locale}
+              defaultValue={address?.country ?? defaultCountry}
+              invalid={Boolean(countryError)}
+              aria-describedby={countryError ? 'account-country-note' : undefined}
+            />
+            {countryError && (
+              <p id="account-country-note" className="text-xs text-destructive">
+                {tField(countryError, state.status === 'error' ? (state.values ?? {}) : {})}
+              </p>
+            )}
+          </div>
         </div>
       </fieldset>
-      <Button type="submit" disabled={pending}>
+      <Button
+        type="submit"
+        className="aria-disabled:opacity-60"
+        aria-disabled={pending || undefined}
+      >
         {pending ? t('fields.submitting') : t('profile.submit')}
       </Button>
     </ActionForm>
@@ -191,7 +209,11 @@ export function PasswordForm({
         autoComplete="new-password"
         state={state}
       />
-      <Button type="submit" disabled={pending}>
+      <Button
+        type="submit"
+        className="aria-disabled:opacity-60"
+        aria-disabled={pending || undefined}
+      >
         {pending
           ? t('fields.submitting')
           : hasPassword

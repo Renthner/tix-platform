@@ -15,6 +15,7 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { isApplicableDateValue } from '@/lib/filter-query';
 import { cn } from '@/lib/utils';
+import { DismissableDetails } from '@/components/admin/dismissable-details';
 
 export interface StatisticsFilterEvent {
   id: string;
@@ -38,12 +39,12 @@ function CheckGroup({
   hint?: string;
 }) {
   return (
-    <details className="group relative">
+    <DismissableDetails className="group relative">
       <summary className="flex h-9 cursor-pointer list-none items-center justify-between gap-2 rounded-md border border-input bg-transparent px-3 text-sm shadow-xs marker:hidden [&::-webkit-details-marker]:hidden">
         <span className="truncate">{summary}</span>
         <span
           aria-hidden
-          className="text-muted-foreground transition-transform group-open:rotate-180"
+          className="text-muted-foreground transition-transform group-open:rotate-180 motion-reduce:transition-none"
         >
           ▾
         </span>
@@ -72,7 +73,7 @@ function CheckGroup({
         ))}
         {hint && <p className="px-2 pt-1 text-xs text-muted-foreground">{hint}</p>}
       </div>
-    </details>
+    </DismissableDetails>
   );
 }
 

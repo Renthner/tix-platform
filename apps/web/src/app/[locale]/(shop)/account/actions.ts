@@ -31,6 +31,7 @@ import type {
   AccountFormValues,
 } from '@/lib/account-form';
 import { continueAdminLogin, emailSubject, signOutShop } from '@/server/admin-login';
+import { flagClearSiteData } from '@/server/session';
 import { assertNotInMaintenance } from '@/server/maintenance-assert';
 import { getCore } from '@/server/core';
 import {
@@ -245,6 +246,7 @@ export async function loginLinkAction(
 
 export async function signOutAction(): Promise<void> {
   await signOutShop();
+  await flagClearSiteData();
   redirect({ href: '/', locale: await currentLocale() });
 }
 

@@ -246,6 +246,7 @@ export default async function OrdersPage({
         />
         <StatusTabs label={t('chips.label')} tabs={tabs} />
         <ListToolbar
+          resultStatus={t('total', { count: result.total })}
           data-testid="orders-toolbar"
           search={{ value: filters.q, placeholder: t('searchPlaceholder') }}
           filters={

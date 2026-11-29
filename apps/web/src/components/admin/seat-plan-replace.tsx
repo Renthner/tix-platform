@@ -210,7 +210,7 @@ export function SeatPlanReplace({
         </p>
       )}
       {result && (
-        <Alert>
+        <Alert role="status">
           <AlertDescription>
             <p className="font-medium">{t('done')}</p>
             <p>

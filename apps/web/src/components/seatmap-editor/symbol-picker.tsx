@@ -96,7 +96,7 @@ export function SymbolPicker({
           </div>
           <div
             className="grid max-h-80 grid-cols-4 gap-2 overflow-y-auto sm:grid-cols-6"
-            role="listbox"
+            role="group"
             aria-label={label}
           >
             <SymbolTile selected={value === null} label={noneLabel} onClick={() => choose(null)}>
@@ -148,8 +148,7 @@ function SymbolTile({
   return (
     <button
       type="button"
-      role="option"
-      aria-selected={selected}
+      aria-pressed={selected}
       title={label}
       onClick={onClick}
       className={cn(

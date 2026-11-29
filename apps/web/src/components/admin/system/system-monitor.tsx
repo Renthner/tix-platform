@@ -218,13 +218,13 @@ export function SystemMonitor({
       </div>
 
       {failed && (
-        <Alert variant="destructive">
+        <Alert variant="destructive" role="alert">
           <AlertTriangle className="size-4" />
           <AlertDescription>{t('loadFailed')}</AlertDescription>
         </Alert>
       )}
       {stats.errors.length > 0 && (
-        <Alert variant="destructive">
+        <Alert variant="destructive" role="alert">
           <AlertTriangle className="size-4" />
           <AlertDescription>
             {t('collectErrors', {

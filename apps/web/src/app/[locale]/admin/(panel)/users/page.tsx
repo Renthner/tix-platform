@@ -87,7 +87,7 @@ export default async function UsersPage({
               />
             ) : (
               <div className="overflow-x-auto">
-                <table className="w-full text-sm">
+                <table className="w-full text-sm" aria-label={t('title')}>
                   <thead className="bg-muted/40 text-left text-xs text-muted-foreground">
                     <tr>
                       <th className="px-3 py-2">{t('columns.name')}</th>

@@ -16,6 +16,7 @@ import { cookies } from 'next/headers';
 import type { ActionState } from '@/lib/action-state';
 import { requireAdmin } from '@/server/auth';
 import { getCore } from '@/server/core';
+import { requestUsesHttps } from '@/server/session';
 import { sanitizeRichText } from '@/server/rich-text';
 import { audit } from './audit';
 import { EDIT_LOCALE_COOKIE } from './edit-locale';
@@ -43,6 +44,7 @@ export async function setEditLocaleAction(locale: string): Promise<void> {
   if ((SUPPORTED_LOCALES as readonly string[]).includes(locale)) {
     store.set(EDIT_LOCALE_COOKIE, locale, {
       path: '/',
+      secure: await requestUsesHttps(),
       sameSite: 'lax',
       maxAge: 60 * 60 * 24 * 90,
     });

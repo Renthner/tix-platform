@@ -5,6 +5,7 @@ import { revalidatePath } from 'next/cache';
 import { cookies } from 'next/headers';
 import { requireAdmin } from '@/server/auth';
 import { getCore } from '@/server/core';
+import { requestUsesHttps } from '@/server/session';
 import { audit } from './audit';
 import { SETUP_COLLAPSED_COOKIE } from './setup-checklist-cookie';
 
@@ -19,6 +20,7 @@ export async function setSetupChecklistCollapsedAction(collapsed: boolean): Prom
   if (collapsed) {
     store.set(SETUP_COLLAPSED_COOKIE, '1', {
       path: '/',
+      secure: await requestUsesHttps(),
       sameSite: 'lax',
       maxAge: 60 * 60 * 24 * 365,
     });

@@ -1,7 +1,11 @@
 import path from 'node:path';
 import { defineConfig, devices } from '@playwright/test';
 
-const AUTH_FILE = path.resolve(__dirname, '.auth/admin.json');
+// Same file as helpers.ts: one per stack (port), so parallel runs keep their own admin session.
+const AUTH_FILE = path.resolve(
+  __dirname,
+  `.auth/admin-${new URL(process.env.E2E_BASE_URL ?? 'http://localhost:18090').port || 'default'}.json`,
+);
 const ci = !!process.env.CI;
 
 /**
@@ -46,6 +50,18 @@ export default defineConfig({
       dependencies: ['shop'],
     },
     {
+      // Accessibility sweep: uses what the shop / admin specs created (admission event, passed-on
+      // ticket, orders). Shop pages run in anonymous contexts, admin pages signed in.
+      name: 'a11y',
+      testMatch: /a11y\.spec\.ts/,
+      use: {
+        ...devices['Desktop Chrome'],
+        viewport: { width: 1440, height: 900 },
+        storageState: AUTH_FILE,
+      },
+      dependencies: ['admin'],
+    },
+    {
       // Changes the global default language: must run after everything else.
       name: 'default-locale',
       testMatch: /default-locale\.spec\.ts/,
@@ -54,7 +70,7 @@ export default defineConfig({
         viewport: { width: 1440, height: 900 },
         storageState: AUTH_FILE,
       },
-      dependencies: ['admin'],
+      dependencies: ['a11y'],
     },
   ],
 });

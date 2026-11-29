@@ -295,7 +295,7 @@ export function BrandingSettingsForm({
           </div>
           <p className="text-xs text-muted-foreground">{t('brandColorHint')}</p>
           {validBrand && !tokens.lightTextOk && (
-            <Alert variant="destructive" data-testid="brand-contrast-warning">
+            <Alert variant="destructive" role="status" data-testid="brand-contrast-warning">
               <AlertDescription>
                 {t('brandContrastWarning', { ratio: tokens.light.textContrast.toFixed(1) })}
               </AlertDescription>

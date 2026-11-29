@@ -58,7 +58,7 @@ export default async function TicketTemplatesPage({
             {templates.length === 0 ? (
               <EmptyState size="sm" icon={Ticket} title={t('page.none')} />
             ) : (
-              <Table>
+              <Table label={t('page.library')}>
                 <TableHeader>
                   <TableRow>
                     <TableHead>{t('page.columns.name')}</TableHead>

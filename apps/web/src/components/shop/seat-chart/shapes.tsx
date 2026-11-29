@@ -209,8 +209,8 @@ export const ElementLayer = memo(function ElementLayer({
 }) {
   return (
     <g className="pointer-events-none select-none">
-      {[...elements]
-        .sort((a, b) => a.zIndex - b.zIndex)
+      {elements
+        .toSorted((a, b) => a.zIndex - b.zIndex)
         .map((element) => {
           const shape = shapeProps(element.geometry);
           const layout = elementLayout(element);

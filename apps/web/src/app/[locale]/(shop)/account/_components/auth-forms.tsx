@@ -60,7 +60,7 @@ export function LoginForm({
   return (
     <ActionForm action={action} className="space-y-4" noValidate>
       {expired && state.status !== 'error' && (
-        <Alert variant="destructive">
+        <Alert variant="destructive" role="alert">
           <AlertDescription>{t('login.twoFactor.errors.EXPIRED')}</AlertDescription>
         </Alert>
       )}
@@ -70,7 +70,8 @@ export function LoginForm({
         name="email"
         type="email"
         label={t('fields.email')}
-        autoComplete="email"
+        autoComplete="username"
+        enterKeyHint="next"
         required
         state={state}
       />
@@ -79,9 +80,17 @@ export function LoginForm({
         type="password"
         label={t('fields.password')}
         autoComplete="current-password"
+        enterKeyHint="done"
+        required
         state={state}
       />
-      <Button type="submit" name="intent" value="password" className="w-full" disabled={pending}>
+      <Button
+        type="submit"
+        name="intent"
+        value="password"
+        className="w-full aria-disabled:opacity-60"
+        aria-disabled={pending || undefined}
+      >
         {pending ? t('fields.submitting') : t('login.submit')}
       </Button>
       {loginLinkEnabled && (
@@ -96,10 +105,10 @@ export function LoginForm({
             name="intent"
             value="link"
             variant="outline"
-            className="w-full"
-            disabled={pending}
+            className="w-full aria-disabled:opacity-60"
+            aria-disabled={pending || undefined}
           >
-            <Mail />
+            <Mail aria-hidden />
             {t('login.linkSubmit')}
           </Button>
           <p className="text-center text-xs text-muted-foreground">{t('login.linkHint')}</p>
@@ -151,7 +160,7 @@ export function RegisterForm({ next, minLength }: { next: string | null; minLeng
         name="email"
         type="email"
         label={t('fields.email')}
-        autoComplete="email"
+        autoComplete="username"
         maxLength={254}
         required
         state={state}
@@ -173,7 +182,11 @@ export function RegisterForm({ next, minLength }: { next: string | null; minLeng
         required
         state={state}
       />
-      <Button type="submit" className="w-full" disabled={pending}>
+      <Button
+        type="submit"
+        className="w-full aria-disabled:opacity-60"
+        aria-disabled={pending || undefined}
+      >
         {pending ? t('fields.submitting') : t('register.submit')}
       </Button>
     </ActionForm>
@@ -191,11 +204,16 @@ export function ForgotPasswordForm({ next }: { next: string | null }) {
         name="email"
         type="email"
         label={t('fields.email')}
-        autoComplete="email"
+        autoComplete="username"
+        enterKeyHint="send"
         required
         state={state}
       />
-      <Button type="submit" className="w-full" disabled={pending}>
+      <Button
+        type="submit"
+        className="w-full aria-disabled:opacity-60"
+        aria-disabled={pending || undefined}
+      >
         {pending ? t('fields.submitting') : t('forgot.submit')}
       </Button>
     </ActionForm>
@@ -235,7 +253,11 @@ export function ResetPasswordForm({
         required
         state={state}
       />
-      <Button type="submit" className="w-full" disabled={pending}>
+      <Button
+        type="submit"
+        className="w-full aria-disabled:opacity-60"
+        aria-disabled={pending || undefined}
+      >
         {pending ? t('fields.submitting') : t('reset.submit')}
       </Button>
     </ActionForm>
@@ -251,7 +273,11 @@ export function LoginLinkForm({ token, next }: { token: string; next: string | n
       <FormStatus state={state} />
       <input type="hidden" name="token" value={token} />
       <NextField next={next} />
-      <Button type="submit" className="w-full" disabled={pending}>
+      <Button
+        type="submit"
+        className="w-full aria-disabled:opacity-60"
+        aria-disabled={pending || undefined}
+      >
         {pending ? t('fields.submitting') : t('loginLink.submit')}
       </Button>
     </ActionForm>

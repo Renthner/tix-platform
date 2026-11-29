@@ -45,6 +45,8 @@
   --border: oklch(0.922 0 0);
   --input: oklch(0.922 0 0);
   --ring: oklch(0.708 0 0);
+  /* Keyboard focus outline: solid, >= 3:1 against the page (WCAG 2.4.7 / 1.4.11). */
+  --focus: oklch(0.4 0 0);
   /* Categorical chart palette (admin statistics); colour-blind friendly, readable on card. */
   --chart-1: #2563eb;
   --chart-2: #ea580c;
@@ -141,6 +143,7 @@
   --border: oklch(1 0 0 / 10%);
   --input: oklch(1 0 0 / 15%);
   --ring: oklch(0.556 0 0);
+  --focus: oklch(0.82 0 0);
   --chart-1: #60a5fa;
   --chart-2: #fb923c;
   --chart-3: #4ade80;
@@ -189,10 +192,13 @@
   --color-border: var(--border);
   --color-input: var(--input);
   --color-ring: var(--ring);
+  --color-focus: var(--focus);
 }
 
 html {
   color-scheme: light dark;
+  /* Native checkboxes, radios and ranges follow the (brand) primary colour. */
+  accent-color: var(--primary);
 }
 html.dark {
   color-scheme: dark;
@@ -211,11 +217,28 @@ html[data-area='shop'] {
   --primary: var(--brand-light);
   --primary-foreground: var(--brand-fg-light);
   --ring: var(--brand-light);
+  /* Brand colour as focus outline only when it reaches 3:1 (brandTokens falls back otherwise). */
+  --focus: var(--brand-focus-light, oklch(0.4 0 0));
 }
 html.dark[data-area='shop'] {
   --primary: var(--brand-dark);
   --primary-foreground: var(--brand-fg-dark);
   --ring: var(--brand-dark);
+  --focus: var(--brand-focus-dark, oklch(0.82 0 0));
+}
+
+/*
+ * Focused elements must not disappear behind the sticky shop header or the fixed selection bar on
+ * phones (WCAG 2.4.11): scrolling into view keeps this much room. The header height is measured at
+ * runtime (--tix-header-h, see StickyHeaderOffset).
+ */
+html[data-area='shop'] {
+  scroll-padding-top: calc(var(--tix-header-h, 4.5rem) + 0.5rem);
+}
+@media (max-width: 1023px) {
+  html[data-area='shop']:has([data-testid='selection-bar']) {
+    scroll-padding-bottom: calc(5rem + env(safe-area-inset-bottom, 0px));
+  }
 }
 
 /* Brand-coloured text (shop name in the header). */
@@ -238,10 +261,25 @@ html.dark[data-area='shop'] {
 
 @layer base {
   * {
-    @apply border-border outline-ring/50;
+    @apply border-border outline-focus;
+  }
+  /* Links and disclosure summaries keep a clearly visible solid focus outline. */
+  :is(a, summary):focus-visible {
+    outline: 2px solid var(--focus);
+    outline-offset: 2px;
   }
   body {
     @apply bg-background text-foreground antialiased;
+  }
+  /* Even line lengths for short headings, no single-word last lines in body copy (ignored where
+     unsupported). In the base layer, so utilities such as `truncate` still win. */
+  h1,
+  h2,
+  h3 {
+    text-wrap: balance;
+  }
+  :is(.rich-text, .tix-rt) :is(p, li) {
+    text-wrap: pretty;
   }
 }
 
@@ -273,10 +311,15 @@ html.dark[data-area='shop'] {
   padding-left: 0.9em;
   color: var(--muted-foreground);
 }
+/* Long German compounds and URLs wrap instead of overflowing narrow blocks. */
+.rich-text {
+  overflow-wrap: break-word;
+}
 .rich-text a {
   text-decoration: underline;
   text-underline-offset: 3px;
   color: var(--primary);
+  overflow-wrap: anywhere;
 }
 .rich-text hr {
   border-color: var(--border);
@@ -318,7 +361,9 @@ html.dark[data-area='shop'] {
   vector-effect: non-scaling-stroke;
 }
 [data-seat-nav]:focus-visible > .tix-seat-focus-halo,
-[data-seat-nav]:focus-visible > .tix-seat-focus-ring {
+[data-seat-nav]:focus-visible > .tix-seat-focus-ring,
+.tix-seat-focus-indicator > .tix-seat-focus-halo,
+.tix-seat-focus-indicator > .tix-seat-focus-ring {
   display: inline;
 }
 .tix-seat-focus-halo {
@@ -330,10 +375,44 @@ html.dark[data-area='shop'] {
   stroke-width: 2.5px;
 }
 
-/* Report pages (cash-up): print only the report, not the admin chrome. */
+/*
+ * Forced colours (Windows contrast themes): box-shadow focus rings vanish there, so every focused
+ * control gets a system-coloured outline. The seating plan keeps its own colours – they carry the
+ * seat state and category (essential information) – on a fixed white sheet with black text.
+ */
+@media (forced-colors: active) {
+  :focus-visible:not([data-seat-nav]) {
+    outline: 2px solid Highlight;
+    outline-offset: 2px;
+  }
+  .tix-plan-sheet,
+  .tix-swatch {
+    forced-color-adjust: none;
+  }
+  .tix-plan-sheet {
+    background: #ffffff;
+    color: #000000;
+  }
+  .tix-plan-sheet .tix-plan-controls {
+    forced-color-adjust: auto;
+  }
+}
+
+/*
+ * Printing. Pages marked `data-print-view` (cash-up report, shop order page with the bank-transfer
+ * details) print only their content: no admin top bar / sidebar, no shop header, footer or cookie
+ * notice, no buttons. The theme provider switches a dark theme to light for printing.
+ */
 @media print {
+  html {
+    color-scheme: light;
+  }
   body:has([data-print-view]) aside,
-  body:has([data-print-view]) [data-print-hide] {
+  body:has([data-print-view]) [data-print-hide],
+  body:has([data-print-view]) [data-testid='admin-topbar'],
+  body:has([data-print-view]) [data-shop-header],
+  body:has([data-print-view]) footer,
+  body:has([data-print-view]) [data-print-view] button {
     display: none !important;
   }
 }

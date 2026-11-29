@@ -30,7 +30,7 @@ export default async function AdminLoginPage({
     <main className="flex min-h-dvh items-center justify-center bg-muted/40 p-4">
       <Card className="w-full max-w-sm">
         <CardHeader>
-          <CardTitle>{t('title')}</CardTitle>
+          <CardTitle as="h1">{t('title')}</CardTitle>
         </CardHeader>
         <CardContent>
           <NextIntlClientProvider

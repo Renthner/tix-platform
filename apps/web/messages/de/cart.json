@@ -9,7 +9,21 @@
     "warningTitle": "Deine Reservierung läuft bald ab",
     "warningText": "Deine Plätze werden in etwa 2 Minuten freigegeben. Gehe zur Kasse, um sie zu behalten.",
     "toCart": "Zum Warenkorb",
-    "dismiss": "Schließen"
+    "dismiss": "Schließen",
+    "keep": "Plätze weiter reservieren",
+    "keepLimitReached": "Die maximale Reservierungszeit ist erreicht – schließe deine Bestellung jetzt ab.",
+    "keepPassEnded": "Dein Einkaufszeitfenster ist abgelaufen, deshalb kann die Reservierung nicht verlängert werden. Schließe deine Bestellung ab, bevor die Zeit abläuft.",
+    "keepPassEndedEvent": "Dein Einkaufszeitfenster für {event} ist abgelaufen, deshalb kann die Reservierung nicht verlängert werden. Schließe deine Bestellung ab, bevor die Zeit abläuft.",
+    "keepInCheckout": "Deine Reservierung wurde für die Kasse bereits verlängert.",
+    "keptMax": "Deine Plätze sind bereits für die maximale Zeit reserviert.",
+    "kept": "Deine Plätze sind bis {time} Uhr reserviert.",
+    "warningUntil": "Deine Plätze sind bis {time} Uhr reserviert.",
+    "warningKeep": "Du brauchst mehr Zeit? Reserviere deine Plätze weiter.",
+    "warningInCheckout": "Die Reservierung kann nicht weiter verlängert werden – schließe deine Bestellung jetzt ab.",
+    "windowTitle": "Dein Einkaufszeitfenster endet bald",
+    "windowText": "Du kannst bis {time} Uhr Plätze für diese Veranstaltung auswählen. Plätze in deinem Warenkorb bleiben reserviert; danach musst du für Änderungen eventuell wieder in der Warteschlange warten.",
+    "reservedUntil": "Reserviert bis {time} Uhr",
+    "windowEnds": "Dein Einkaufszeitfenster endet um {time} Uhr."
   },
   "empty": "Dein Warenkorb ist leer.",
   "browseEvents": "Veranstaltungen ansehen",
@@ -32,5 +46,9 @@
   "tariff": "Tarif",
   "proofBadge": "Nachweis beim Einlass",
   "remove": "Entfernen",
-  "removeItem": "{item} entfernen"
+  "removeItem": "{item} entfernen",
+  "headerLabel": "Warenkorb, {count, plural, one {# Ticket} other {# Tickets}}, reserviert bis {until} Uhr",
+  "tariffFor": "Tarif für {item}",
+  "removed": "{item} entfernt. Neue Summe: {total}.",
+  "removedEmpty": "{item} entfernt. Dein Warenkorb ist jetzt leer."
 }

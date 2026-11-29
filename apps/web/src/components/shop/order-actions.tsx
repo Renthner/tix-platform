@@ -2,8 +2,8 @@
 
 import { Check, Copy, Loader2, Wallet } from 'lucide-react';
 import { useTranslations } from 'next-intl';
-import { useState } from 'react';
-import { toast } from 'sonner';
+import { useRef, useState } from 'react';
+import { toast } from '@/lib/toast';
 import { Button } from '@/components/ui/button';
 import {
   Dialog,
@@ -61,21 +61,37 @@ export function CopyValue({
         onClick={copy}
         aria-label={t('copy')}
       >
-        {copied ? <Check className="size-3.5" /> : <Copy className="size-3.5" />}
+        {copied ? (
+          <Check className="size-3.5" aria-hidden />
+        ) : (
+          <Copy className="size-3.5" aria-hidden />
+        )}
       </Button>
+      <span role="status" className="sr-only">
+        {copied ? t('copied') : ''}
+      </span>
     </span>
   );
 }
 
-/** Pay a pending PayPal order (redirect to PayPal) or abandon it. */
+/**
+ * Pay a pending PayPal order (redirect to PayPal) or abandon it. Results are shown inline next to
+ * the buttons (the error stays until the next attempt); after the cancel dialog closes, focus goes
+ * to that status line instead of falling back to the page start.
+ */
 export function OrderPaymentActions({ orderId, token }: { orderId: string; token: string | null }) {
   const t = useTranslations('checkout.order.paypal');
   const tErr = useTranslations('common.errors');
   const router = useRouter();
   const [pending, setPending] = useState<'pay' | 'cancel' | null>(null);
+  const [result, setResult] = useState<{ kind: 'error' | 'done'; text: string } | null>(null);
+  const statusRef = useRef<HTMLParagraphElement>(null);
+  const errorRef = useRef<HTMLParagraphElement>(null);
 
   const pay = async () => {
+    if (pending) return;
     setPending('pay');
+    setResult(null);
     try {
       const { redirect } = await apiFetch<{ redirect: string }>(`/api/orders/${orderId}/paypal`, {
         method: 'POST',
@@ -83,22 +99,27 @@ export function OrderPaymentActions({ orderId, token }: { orderId: string; token
       });
       window.location.assign(redirect);
     } catch (err) {
-      toast.error(errorMessage(tErr, err));
+      setResult({ kind: 'error', text: errorMessage(tErr, err) });
       setPending(null);
     }
   };
 
   const cancel = async () => {
+    if (pending) return;
     setPending('cancel');
+    setResult(null);
     try {
       await apiFetch(`/api/orders/${orderId}/cancel`, {
         method: 'POST',
         json: { t: token ?? undefined },
       });
-      toast.success(t('cancelled'));
+      setResult({ kind: 'done', text: t('cancelled') });
       router.refresh();
     } catch (err) {
-      toast.error(errorMessage(tErr, err));
+      setResult({ kind: 'error', text: errorMessage(tErr, err) });
+      // Focus sat on the status line (dialog closed): move it to the error.
+      if (document.activeElement === statusRef.current)
+        setTimeout(() => errorRef.current?.focus(), 0);
     } finally {
       setPending(null);
     }
@@ -106,21 +127,39 @@ export function OrderPaymentActions({ orderId, token }: { orderId: string; token
 
   return (
     <div className="flex flex-wrap items-center gap-3">
-      <Button size="lg" onClick={pay} disabled={pending !== null}>
+      <Button
+        size="lg"
+        onClick={pay}
+        aria-disabled={pending !== null || undefined}
+        className="aria-disabled:opacity-60"
+        aria-describedby={result?.kind === 'error' ? `pay-status-${orderId}` : undefined}
+      >
         {pending === 'pay' ? (
-          <Loader2 className="size-4 animate-spin" />
+          <Loader2 className="size-4 animate-spin" aria-hidden />
         ) : (
-          <Wallet className="size-4" />
+          <Wallet className="size-4" aria-hidden />
         )}
         {t('pay')}
       </Button>
       <Dialog>
         <DialogTrigger asChild>
-          <Button variant="ghost" disabled={pending !== null}>
+          <Button
+            variant="ghost"
+            aria-disabled={pending !== null || undefined}
+            className="aria-disabled:opacity-60"
+          >
             {t('cancel')}
           </Button>
         </DialogTrigger>
-        <DialogContent>
+        <DialogContent
+          onCloseAutoFocus={(e) => {
+            // Confirming starts the request: focus its status line (the trigger is busy).
+            if (pending === 'cancel' && statusRef.current) {
+              e.preventDefault();
+              statusRef.current.focus();
+            }
+          }}
+        >
           <DialogHeader>
             <DialogTitle>{t('cancelTitle')}</DialogTitle>
             <DialogDescription>{t('cancelText')}</DialogDescription>
@@ -130,13 +169,35 @@ export function OrderPaymentActions({ orderId, token }: { orderId: string; token
               <Button variant="outline">{t('keep')}</Button>
             </DialogClose>
             <DialogClose asChild>
-              <Button variant="destructive" onClick={cancel}>
+              <Button variant="destructive" onClick={() => void cancel()}>
                 {t('cancelConfirm')}
               </Button>
             </DialogClose>
           </DialogFooter>
         </DialogContent>
       </Dialog>
+      {/* Both regions stay mounted (only their text changes) so screen readers announce them. */}
+      <div className="w-full text-sm">
+        <p
+          ref={statusRef}
+          tabIndex={-1}
+          role="status"
+          className="text-muted-foreground outline-hidden"
+          data-slot="order-payment-status"
+        >
+          {pending === 'cancel' ? t('cancelling') : result?.kind === 'done' ? result.text : ''}
+        </p>
+        <p
+          ref={errorRef}
+          id={`pay-status-${orderId}`}
+          tabIndex={-1}
+          role="alert"
+          className="text-destructive outline-hidden"
+          data-slot="order-payment-error"
+        >
+          {result?.kind === 'error' ? result.text : ''}
+        </p>
+      </div>
     </div>
   );
 }

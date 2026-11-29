@@ -20,6 +20,12 @@ import { listImports, uploadTargets } from '@/server/admin/banking-queries';
 
 const PAGE_SIZE = 50;
 
+/** Own page title (WCAG 2.4.2): "<page> · Banking" – static, no data before the auth check. */
+export async function generateMetadata() {
+  const t = await getTranslations('banking');
+  return { title: `${t('imports.title')} · ${t('title')}` };
+}
+
 export default async function ImportsPage({
   params,
   searchParams,
@@ -52,7 +58,7 @@ export default async function ImportsPage({
         {result.rows.length === 0 ? (
           <EmptyState size="sm" icon={FileUp} title={t('imports.empty')} />
         ) : (
-          <Table>
+          <Table label={t('imports.history')}>
             <TableHeader>
               <TableRow>
                 <TableHead>{t('imports.columns.date')}</TableHead>

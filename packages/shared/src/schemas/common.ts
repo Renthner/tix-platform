@@ -1,3 +1,5 @@
+// Before any schema is built (the browser CSP forbids zod's eval probe).
+import '../zod-config';
 import { z } from 'zod';
 
 /** Monetary amounts are always integer minor units (cents). Never floats. */

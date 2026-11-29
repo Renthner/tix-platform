@@ -42,6 +42,7 @@ import { PlanTranslationPanel } from './plan-translations';
 import { PropertiesPanel } from './properties-panel';
 import { useEditorState } from './state';
 import { useSymbolImagesVersion } from './symbols';
+import { singleKeyShortcutsEnabled } from './single-key-shortcuts';
 import { StatusBar, TOOL_SHORTCUTS, ToolPalette, TopBar } from './toolbar';
 import type { SeatMapEditorProps } from './types';
 
@@ -258,6 +259,7 @@ export function SeatMapEditor(props: SeatMapEditorProps) {
   );
 
   // ── Keyboard shortcuts ────────────────────────────────────────────────────
+  const editorRoot = useRef<HTMLDivElement>(null);
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       if (modalOpen || isTypingTarget(e.target) || inDialog(e.target)) return;
@@ -298,6 +300,14 @@ export function SeatMapEditor(props: SeatMapEditorProps) {
         const dy = e.key === 'ArrowUp' ? -step : e.key === 'ArrowDown' ? step : 0;
         apply((d) => nudge(d, selection, dx, dy), 'nudge');
       } else if (!mod && !e.altKey) {
+        // Single-character shortcuts (WCAG 2.1.4): only while the focus is in the editor (or
+        // nowhere) and not switched off in the help panel.
+        if (!singleKeyShortcutsEnabled()) return;
+        const target = e.target;
+        const inEditor =
+          target === document.body ||
+          (target instanceof Node && !!editorRoot.current?.contains(target));
+        if (!inEditor) return;
         if (key === 'f') canvasRef.current?.fit();
         else if (key === '+' || key === '=') canvasRef.current?.zoomBy(1.25);
         else if (key === '-') canvasRef.current?.zoomBy(0.8);
@@ -325,7 +335,7 @@ export function SeatMapEditor(props: SeatMapEditorProps) {
   const hintKey = tool;
 
   return (
-    <div className="flex h-dvh flex-col">
+    <div ref={editorRoot} className="flex h-dvh flex-col">
       <TopBar
         title={props.title}
         planName={doc.name}

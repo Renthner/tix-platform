@@ -26,7 +26,9 @@
     "minutes": "minutes (estimated)",
     "progress": "Progress in the queue",
     "paused": "Admission is paused briefly by the organiser. You keep your place.",
-    "keepOpen": "Please keep this page open – refreshing does not lose your place."
+    "keepOpen": "Please keep this page open – refreshing does not lose your place.",
+    "announcePosition": "Your position in the queue: {position}. Estimated wait: about {minutes, plural, one {# minute} other {# minutes}}.",
+    "resumed": "Admission continues."
   },
   "code": {
     "title": { "PRESALE": "Presale access", "VIP_ONLY": "Access code required" },
@@ -35,6 +37,19 @@
       "VIP_ONLY": "Tickets for this event are only available with an access code."
     },
     "placeholder": "Access code",
-    "submit": "Unlock"
+    "submit": "Unlock",
+    "label": "Access code",
+    "hint": "At least {min} characters, as printed on your invitation.",
+    "tooShort": "Please enter the complete code (at least {min} characters)."
+  },
+  "announce": {
+    "admitted": "It's your turn! Enter the shop now.",
+    "granted": "It's your turn! You have about {minutes, plural, one {# minute} other {# minutes}} to choose your seats.",
+    "grantedNoWindow": "It's your turn! You can now choose your seats."
+  },
+  "title": {
+    "queued": "(#{position})",
+    "lobby": "Lobby",
+    "yourTurn": "Your turn!"
   }
 }

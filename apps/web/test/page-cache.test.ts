@@ -22,6 +22,7 @@ import {
   renderPageCachePrometheus,
   reportPageCacheBoundary,
   servedHeaders,
+  SHARED_PAGE_CACHE_CONTROL,
   splitOnNonce,
   takePageCacheHint,
   withPageCacheFallback,
@@ -238,6 +239,41 @@ test('nonce: header values of a stored render (style preload links) get the new 
     ['content-type', 'text/html; charset=utf-8'],
     ['link', `</a.css>; rel=preload; as="style"; nonce="${other}"`],
   ]);
+});
+
+test('bfcache: a shared 200 page is served `private, no-cache` instead of the no-store of Next.js', async () => {
+  const { cache } = store();
+  const nextHeader = 'private, no-cache, no-store, max-age=0, must-revalidate';
+  const fill = async () =>
+    html('<p/>', {
+      headers: [
+        ['content-type', 'text/html; charset=utf-8'],
+        ['cache-control', nextHeader],
+      ],
+    });
+  await cache.lookup('k', 5_000, fill);
+  const { page } = await cache.lookup('k', 5_000, fill);
+  assert.deepEqual(servedHeaders(page!, 'D'.repeat(48)), [
+    ['content-type', 'text/html; charset=utf-8'],
+    ['cache-control', SHARED_PAGE_CACHE_CONTROL],
+  ]);
+  // Other statuses (e.g. a shared 404) keep the render's header.
+  assert.deepEqual(
+    servedHeaders({ status: 404, parts: [''], headers: [['cache-control', [nextHeader]]] }, 'x'),
+    [['cache-control', nextHeader]],
+  );
+  // A 200 render with an errored Suspense boundary or without its cache hint is not stored and
+  // keeps `no-store` (it may be incomplete).
+  for (const over of [
+    { body: '<!--$!--><template data-dgst="1"></template><!--/$-->' },
+    { hint: null },
+  ] as const) {
+    const { cache: other } = store();
+    const { page: partial } = await other.lookup('k', 5_000, async () =>
+      html('<p/>', { headers: [['cache-control', nextHeader]], ...over }),
+    );
+    assert.deepEqual(servedHeaders(partial!, 'x'), [['cache-control', nextHeader]]);
+  }
 });
 
 test('single-flight: concurrent misses share one render, later requests hit', async () => {

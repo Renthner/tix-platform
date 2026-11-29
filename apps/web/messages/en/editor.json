@@ -89,7 +89,8 @@
     "orientationMixed": "The selected rows face different directions.",
     "seatRotation": "Rotation of this seat (0° = facing up). Seats in rows are turned via the row.",
     "companionNoPartner": "No wheelchair space next to this seat. Choose the wheelchair space it belongs to, otherwise the seat can be booked on its own.",
-    "specialSeatLabels": "Applies to the editor and the shop. Seat numbers stay unchanged (tickets, cart) – keep them short; the type is shown in the shop as text next to the seat."
+    "specialSeatLabels": "Applies to the editor and the shop. Seat numbers stay unchanged (tickets, cart) – keep them short; the type is shown in the shop as text next to the seat.",
+    "singleKeyShortcuts": "Tool letters, F and +/− work while the editor has the focus. Turn off if you use speech input."
   },
   "panel": {
     "label": "Properties",
@@ -179,7 +180,10 @@
     "companionOf": "Belongs to wheelchair space",
     "wheelchairLabel": "Wheelchair spaces show",
     "companionLabel": "Companion seats show",
-    "shortText": "Text"
+    "shortText": "Text",
+    "x": "X position",
+    "y": "Y position",
+    "singleKeyShortcuts": "Single-key shortcuts"
   },
   "options": {
     "numbering": {
@@ -382,5 +386,14 @@
     "add": "Add category",
     "remove": "Remove category",
     "defaultName": "Category"
+  },
+  "move": {
+    "title": "Move",
+    "up": "Move up",
+    "down": "Move down",
+    "left": "Move left",
+    "right": "Move right",
+    "large": "Large steps (×10)",
+    "hint": "Each click moves the selection by {step} units."
   }
 }

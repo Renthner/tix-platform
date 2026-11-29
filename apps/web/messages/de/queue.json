@@ -26,7 +26,9 @@
     "minutes": "Minuten (geschätzt)",
     "progress": "Fortschritt in der Warteschlange",
     "paused": "Der Einlass ist vom Veranstalter kurz pausiert. Du behältst deinen Platz.",
-    "keepOpen": "Bitte lass diese Seite geöffnet – Neuladen kostet dich nicht deinen Platz."
+    "keepOpen": "Bitte lass diese Seite geöffnet – Neuladen kostet dich nicht deinen Platz.",
+    "announcePosition": "Deine Position in der Warteschlange: {position}. Geschätzte Wartezeit: etwa {minutes, plural, one {# Minute} other {# Minuten}}.",
+    "resumed": "Der Einlass geht weiter."
   },
   "code": {
     "title": { "PRESALE": "Vorverkaufszugang", "VIP_ONLY": "Zugangscode erforderlich" },
@@ -35,6 +37,19 @@
       "VIP_ONLY": "Tickets für diese Veranstaltung gibt es nur mit Zugangscode."
     },
     "placeholder": "Zugangscode",
-    "submit": "Freischalten"
+    "submit": "Freischalten",
+    "label": "Zugangscode",
+    "hint": "Mindestens {min} Zeichen, wie auf deiner Einladung angegeben.",
+    "tooShort": "Bitte gib den vollständigen Code ein (mindestens {min} Zeichen)."
+  },
+  "announce": {
+    "admitted": "Du bist dran! Betritt jetzt den Shop.",
+    "granted": "Du bist dran! Du hast etwa {minutes, plural, one {# Minute} other {# Minuten}}, um deine Plätze zu wählen.",
+    "grantedNoWindow": "Du bist dran! Du kannst jetzt deine Plätze wählen."
+  },
+  "title": {
+    "queued": "(#{position})",
+    "lobby": "Lobby",
+    "yourTurn": "Du bist dran!"
   }
 }

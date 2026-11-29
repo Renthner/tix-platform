@@ -9,7 +9,21 @@
     "warningTitle": "Your reservation ends soon",
     "warningText": "Your seats will be released in about 2 minutes. Continue to the checkout to keep them.",
     "toCart": "To the cart",
-    "dismiss": "Dismiss"
+    "dismiss": "Dismiss",
+    "keep": "Keep my seats",
+    "keepLimitReached": "The maximum reservation time has been reached – complete your order now.",
+    "keepPassEnded": "Your shopping window has ended, so the reservation can't be extended. Complete your order before the time runs out.",
+    "keepPassEndedEvent": "Your shopping window for {event} has ended, so the reservation can't be extended. Complete your order before the time runs out.",
+    "keepInCheckout": "Your reservation was already extended for the checkout.",
+    "keptMax": "Your seats are already reserved for the maximum time.",
+    "kept": "Your seats are reserved until {time}.",
+    "warningUntil": "Your seats are reserved until {time}.",
+    "warningKeep": "Need more time? Keep your seats for longer.",
+    "warningInCheckout": "The reservation can't be extended any further – complete your order now.",
+    "windowTitle": "Your shopping window ends soon",
+    "windowText": "You can choose seats for this event until {time}. Seats already in your cart stay reserved; after that time you may have to wait in the queue again to change your selection.",
+    "reservedUntil": "Reserved until {time}",
+    "windowEnds": "Your shopping window ends at {time}."
   },
   "empty": "Your cart is empty.",
   "browseEvents": "Browse events",
@@ -32,5 +46,9 @@
   "tariff": "Tariff",
   "proofBadge": "Proof at entry",
   "remove": "Remove",
-  "removeItem": "Remove {item}"
+  "removeItem": "Remove {item}",
+  "headerLabel": "Cart, {count, plural, one {# ticket} other {# tickets}}, reserved until {until}",
+  "tariffFor": "Tariff for {item}",
+  "removed": "{item} removed. New total: {total}.",
+  "removedEmpty": "{item} removed. Your cart is now empty."
 }

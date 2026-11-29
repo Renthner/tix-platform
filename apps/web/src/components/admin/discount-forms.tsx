@@ -325,7 +325,7 @@ export function DiscountForm({
           ))}
         </div>
         {selectedScope && (
-          <Field label={t('scope.events')} error={err('eventIds')}>
+          <Field group label={t('scope.events')} error={err('eventIds')}>
             <CheckList
               name="eventIds"
               items={options.events.map((e) => ({ id: e.id, label: e.title, eventId: e.id }))}
@@ -335,7 +335,7 @@ export function DiscountForm({
           </Field>
         )}
         <div className="grid gap-4 md:grid-cols-2">
-          <Field label={t('scope.categories')} hint={t('scope.restrictHint')}>
+          <Field group label={t('scope.categories')} hint={t('scope.restrictHint')}>
             <CheckList
               name="categoryIds"
               items={options.categories
@@ -345,7 +345,7 @@ export function DiscountForm({
               eventTitle={titleOf}
             />
           </Field>
-          <Field label={t('scope.tariffs')} hint={t('scope.restrictHint')}>
+          <Field group label={t('scope.tariffs')} hint={t('scope.restrictHint')}>
             <CheckList
               name="ticketTypeIds"
               items={options.tariffs

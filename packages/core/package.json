@@ -1,6 +1,6 @@
 {
   "name": "@tix/core",
-  "version": "1.0.0-alpha.48",
+  "version": "1.0.0-alpha.49",
   "private": true,
   "license": "PolyForm-Shield-1.0.0",
   "type": "module",
@@ -30,6 +30,7 @@
     "node-forge": "^1.4.3",
     "nodemailer": "^10.6.1",
     "pdf-lib": "^1.17.1",
+    "postcss": "^8.5.32",
     "qrcode-generator": "^2.0.4",
     "sanitize-html": "^2.18.2",
     "sharp": "^0.35.5",

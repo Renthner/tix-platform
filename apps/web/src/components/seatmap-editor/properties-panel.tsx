@@ -4,6 +4,7 @@ import type { ReactNode } from 'react';
 import { selectionCount, soleKind } from './model';
 import { BulkPanel } from './panels/bulk-panel';
 import { ElementPanel, EntrancePanel } from './panels/element-panel';
+import { MovePanel } from './panels/move-panel';
 import { PlanPanel } from './panels/plan-panel';
 import { RowPanel } from './panels/row-panel';
 import { SeatPanel } from './panels/seat-panel';
@@ -38,5 +39,10 @@ export function PropertiesPanel(props: PanelProps) {
   } else {
     content = <BulkPanel {...props} />;
   }
-  return <div className="flex flex-col">{content}</div>;
+  return (
+    <div className="flex flex-col">
+      {content}
+      {count > 0 && <MovePanel {...props} />}
+    </div>
+  );
 }

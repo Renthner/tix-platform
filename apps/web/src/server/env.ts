@@ -56,8 +56,13 @@ function resolveStorageSecrets(source: NodeJS.ProcessEnv): NodeJS.ProcessEnv {
   try {
     return resolveSecretEnv(['S3_ACCESS_KEY_ID', 'S3_SECRET_ACCESS_KEY'], source);
   } catch (error) {
-    throw new Error(`Invalid web environment:
-  - ${error instanceof Error ? error.message : error}`);
+    throw new Error(
+      `Invalid web environment:
+  - ${error instanceof Error ? error.message : error}`,
+      {
+        cause: error,
+      },
+    );
   }
 }
 

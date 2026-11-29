@@ -9,6 +9,7 @@ import { ActionForm, Field, SubmitButton } from '@/components/admin/form-control
 import { Alert, AlertDescription } from '@/components/ui/alert';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
+import { PasswordInput } from '@/components/ui/password-input';
 import { SECURITY_IDLE, type SecurityState } from '@/lib/security-state';
 import type { TotpSetup } from '@tix/core';
 import { ADMIN_ALERT_GROUPS, ALERT_TYPE_GROUP, type AdminAlertType } from '@tix/shared';
@@ -119,29 +120,26 @@ export function PasswordForm({ action, minLength }: { action: Action; minLength:
     >
       <ErrorAlert state={state} />
       <Field label={t('current')} htmlFor="currentPassword">
-        <Input
+        <PasswordInput
           id="currentPassword"
           name="currentPassword"
-          type="password"
           autoComplete="current-password"
           required
         />
       </Field>
       <Field label={t('new')} htmlFor="newPassword" hint={t('hint', { min: minLength })}>
-        <Input
+        <PasswordInput
           id="newPassword"
           name="newPassword"
-          type="password"
           autoComplete="new-password"
           minLength={minLength}
           required
         />
       </Field>
       <Field label={t('confirm')} htmlFor="confirmPassword">
-        <Input
+        <PasswordInput
           id="confirmPassword"
           name="confirmPassword"
-          type="password"
           autoComplete="new-password"
           required
         />
@@ -241,7 +239,7 @@ export function TwoFactorPanel({
   if (confirmedCodes) {
     return (
       <div className="max-w-md space-y-4">
-        <Alert>
+        <Alert role="status">
           <AlertDescription>{t('enabledNow')}</AlertDescription>
         </Alert>
         <RecoveryCodes codes={confirmedCodes} />
@@ -320,7 +318,7 @@ export function TwoFactorPanel({
   const regenCodes = regenState.status === 'success' ? regenState.recoveryCodes : undefined;
   return (
     <div className="max-w-md space-y-8">
-      <Alert>
+      <Alert role="status">
         <AlertDescription>
           {t('onStatus', { count: recoveryCodesLeft })}
           {required ? ` ${t('requiredNote')}` : ''}

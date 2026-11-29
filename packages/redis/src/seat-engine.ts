@@ -70,17 +70,21 @@ return released
 `,
 );
 
-// KEYS: expiries, cartSeats, gaHolds, gaExpiries, activeLockEvents, lock_1..lock_n
+// KEYS: expiries, cartSeats, gaHolds, gaExpiries, activeLockEvents, cart, lock_1..lock_n
 // ARGV: sid, newExp, eventId, seat_1..seat_n
+// The effective expiry is max(newExp, cart hash `exp`): locks and standing holds always converge on
+// the current cart expiry, even when a concurrent request moved the cart further meanwhile.
 const EXTEND_CART = defineScript(
   'extendCart',
   `
 local sid = ARGV[1]
 local exp = tonumber(ARGV[2])
+local cartExp = tonumber(redis.call('HGET', KEYS[6], 'exp') or '0') or 0
+if cartExp > exp then exp = cartExp end
 local extended = 0
-for i = 1, #KEYS - 5 do
-  if redis.call('GET', KEYS[5 + i]) == sid then
-    redis.call('PEXPIREAT', KEYS[5 + i], exp)
+for i = 1, #KEYS - 6 do
+  if redis.call('GET', KEYS[6 + i]) == sid then
+    redis.call('PEXPIREAT', KEYS[6 + i], exp)
     redis.call('ZADD', KEYS[1], exp, ARGV[3 + i])
     extended = extended + 1
   end
@@ -311,7 +315,10 @@ export class SeatLockEngine {
     );
   }
 
-  /** Moves all locks + GA holds of a session in one event to a new expiry (payment grace). */
+  /**
+   * Moves all locks + GA holds of a session in one event to a new expiry: the later of `expiresAt`
+   * and the session's cart hash expiry (`cart:<sid>` field `exp`), so they never end before the cart.
+   */
   async extendCart(eventId: string, sessionId: string, expiresAt: number): Promise<number> {
     const k = this.keys;
     const seatIds = await this.redis.smembers(k.cartSeats(eventId, sessionId));
@@ -324,6 +331,7 @@ export class SeatLockEngine {
         k.generalAdmissionHolds(eventId),
         k.generalAdmissionExpiries(eventId),
         k.activeLockEvents(),
+        k.cart(sessionId),
         ...seatIds.map((id) => k.seatLock(eventId, id)),
       ],
       [sessionId, expiresAt, eventId, ...seatIds],

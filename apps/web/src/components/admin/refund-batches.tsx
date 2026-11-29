@@ -197,7 +197,9 @@ function RefundBatchItem({ batch, canAct }: { batch: RefundBatchData; canAct: bo
           onClick={() => setOpen((v) => !v)}
           className="inline-flex items-center gap-1 text-xs text-muted-foreground hover:text-foreground"
         >
-          <ChevronDown className={`size-3.5 transition-transform ${open ? 'rotate-180' : ''}`} />
+          <ChevronDown
+            className={`size-3.5 transition-transform motion-reduce:transition-none ${open ? 'rotate-180' : ''}`}
+          />
           {t('breakdown')}
         </button>
       </div>

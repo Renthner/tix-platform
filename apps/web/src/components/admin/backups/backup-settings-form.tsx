@@ -351,7 +351,7 @@ export function BackupSettingsForm({
           )}
         </div>
         {testResult?.status === 'error' && (
-          <Alert variant="destructive">
+          <Alert variant="destructive" role="alert">
             <AlertDescription>
               {tf(testResult.code, { detail: testResult.detail ?? '' })}
             </AlertDescription>

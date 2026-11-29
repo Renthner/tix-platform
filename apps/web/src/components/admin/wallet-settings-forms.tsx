@@ -309,7 +309,10 @@ export function WalletCheck({
       </SubmitButton>
       {state.status === 'done' && (
         <div className="space-y-2 text-sm">
-          <Alert variant={state.ok ? 'default' : 'destructive'}>
+          <Alert
+            variant={state.ok ? 'default' : 'destructive'}
+            role={state.ok ? 'status' : 'alert'}
+          >
             <AlertDescription>{state.ok ? t('ok') : t('failed')}</AlertDescription>
           </Alert>
           {state.errors.length > 0 && (

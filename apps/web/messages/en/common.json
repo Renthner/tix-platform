@@ -34,7 +34,9 @@
     "title": "Are you sure?"
   },
   "a11y": {
-    "skipToContent": "Skip to content"
+    "skipToContent": "Skip to content",
+    "notifications": "Notifications",
+    "closeNotification": "Close notification"
   },
   "pagination": {
     "label": "Pagination",
@@ -68,6 +70,7 @@
     "SECTION_SOLD_OUT": "Not enough spots left in this area.",
     "NOT_ENOUGH_SEATS": "Not enough free seats in this category. Choose fewer tickets or another category.",
     "PASS_REQUIRED": "Your shopping session expired. Please re-enter the shop.",
+    "EVENT_NOT_FOUND": "This event is not available.",
     "SALE_CLOSED": "Tickets for this event are not on sale.",
     "RATE_LIMITED": "Too many requests. Please wait a moment.",
     "CODE_INVALID": "This code is invalid or expired.",
@@ -161,7 +164,8 @@
     "DISCOUNT_PERCENT_CAP": "This discount code is not valid.",
     "DISCOUNT_BELOW_MINIMUM_TOTAL": "This discount code cannot be used because the order total would fall below the minimum payable amount.",
     "DISCOUNT_TOO_MANY_CODES": "Too many discount codes.",
-    "ITEM_DISCOUNTED": "Tickets bought with a discount code cannot be moved to another tariff."
+    "ITEM_DISCOUNTED": "Tickets bought with a discount code cannot be moved to another tariff.",
+    "CART_IN_CHECKOUT": "Your reservation was already extended for the checkout."
   },
   "errorPages": {
     "notFound": {
@@ -184,5 +188,16 @@
   "filterSelect": {
     "search": "Search…",
     "searchLabel": "Search in {field}"
+  },
+  "fieldErrors": {
+    "required": "Please fill in this field.",
+    "email": "Please enter a valid e-mail address, e.g. name@example.org.",
+    "pattern": "Please check the format of this entry.",
+    "tooLong": "This entry is too long.",
+    "tooShort": "This entry is too short.",
+    "invalid": "Please check this entry."
+  },
+  "password": {
+    "show": "Show password"
   }
 }

@@ -45,7 +45,7 @@ export function TwoFactorStep({
     <ActionForm action={submit} className="space-y-4">
       <p className="text-sm text-muted-foreground">{t('intro')}</p>
       {error && (
-        <Alert variant="destructive">
+        <Alert variant="destructive" role="alert">
           <AlertDescription>{t(`errors.${error}`)}</AlertDescription>
         </Alert>
       )}
@@ -53,15 +53,23 @@ export function TwoFactorStep({
       <input type="hidden" name="next" value={next ?? '/'} />
       <div className="space-y-2">
         <Label htmlFor="account-code">{t('code')}</Label>
+        {/* Hint above the field: keyboards and the code autofill bar never cover it. */}
+        <p id="account-code-hint" className="text-xs text-muted-foreground">
+          {t('hint')}
+        </p>
         <Input
           id="account-code"
           name="code"
           autoComplete="one-time-code"
           inputMode="text"
+          autoCapitalize="none"
+          autoCorrect="off"
+          spellCheck={false}
+          enterKeyHint="done"
+          aria-describedby="account-code-hint"
           autoFocus
           required
         />
-        <p className="text-xs text-muted-foreground">{t('hint')}</p>
       </div>
       <Button type="submit" className="w-full" disabled={pending}>
         {pending ? tFields('submitting') : t('verify')}

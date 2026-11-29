@@ -49,7 +49,8 @@ export async function authorizeShopMutation(
 }
 
 export type PublicDecision =
-  { status: 'GRANTED'; passExpiresAt: number } | Exclude<AccessDecision, { status: 'GRANTED' }>;
+  | { status: 'GRANTED'; passExpiresAt: number; shoppingWindow: boolean }
+  | Exclude<AccessDecision, { status: 'GRANTED' }>;
 
 /** Strips the pass token from a decision – it travels only as an HttpOnly cookie. */
 export async function respondWithDecision(
@@ -58,7 +59,11 @@ export async function respondWithDecision(
 ): Promise<PublicDecision> {
   if (decision.status === 'GRANTED') {
     await writePassToken(eventId, decision.passToken, decision.passExpiresAt);
-    return { status: 'GRANTED', passExpiresAt: decision.passExpiresAt };
+    return {
+      status: 'GRANTED',
+      passExpiresAt: decision.passExpiresAt,
+      shoppingWindow: decision.shoppingWindow,
+    };
   }
   return decision;
 }

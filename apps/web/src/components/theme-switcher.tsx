@@ -49,7 +49,7 @@ export function ThemeSwitcher({ className }: { className?: string }) {
   // The shop operator fixed the theme: nothing to choose.
   if (fixed) return null;
   return (
-    <DropdownMenu>
+    <DropdownMenu modal={false}>
       <DropdownMenuTrigger asChild>
         <Button
           type="button"

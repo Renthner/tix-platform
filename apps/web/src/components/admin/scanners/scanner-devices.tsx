@@ -106,7 +106,7 @@ function EditDialog({
           <DialogDescription>{t('eventsHint')}</DialogDescription>
         </DialogHeader>
         {error ? (
-          <Alert variant="destructive">
+          <Alert variant="destructive" role="alert">
             <AlertDescription>{error}</AlertDescription>
           </Alert>
         ) : null}
@@ -119,7 +119,7 @@ function EditDialog({
               onChange={(e) => setName(e.target.value)}
             />
           </Field>
-          <Field label={t('events')}>
+          <Field group label={t('events')}>
             <AssignmentPicker
               idPrefix={`edit-${device.id}`}
               options={events}
@@ -191,7 +191,7 @@ function RevokeDialog({
           <DialogDescription>{t('text', { name: device.name })}</DialogDescription>
         </DialogHeader>
         {error ? (
-          <Alert variant="destructive">
+          <Alert variant="destructive" role="alert">
             <AlertDescription>{error}</AlertDescription>
           </Alert>
         ) : null}
@@ -266,7 +266,7 @@ function DeleteDialog({
           <DialogDescription>{t('text', { name: device.name })}</DialogDescription>
         </DialogHeader>
         {error ? (
-          <Alert variant="destructive">
+          <Alert variant="destructive" role="alert">
             <AlertDescription>{error}</AlertDescription>
           </Alert>
         ) : null}

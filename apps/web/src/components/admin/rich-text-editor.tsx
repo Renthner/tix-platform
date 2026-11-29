@@ -36,6 +36,7 @@ import {
 } from '@/components/ui/dialog';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
+import { onEnterKey } from '@/lib/keyboard';
 import { RICH_TEXT_CLASS } from '@/lib/rich-text-styles';
 import { cn } from '@/lib/utils';
 
@@ -405,12 +406,7 @@ function LinkDialog({
             placeholder="https://"
             aria-invalid={error}
             onChange={(e) => setHref(e.target.value)}
-            onKeyDown={(e) => {
-              if (e.key === 'Enter') {
-                e.preventDefault();
-                submit();
-              }
-            }}
+            onKeyDown={onEnterKey(submit)}
           />
           <p className={cn('text-xs', error ? 'text-destructive' : 'text-muted-foreground')}>
             {t('linkHint')}

@@ -439,6 +439,9 @@ importers:
       pdf-lib:
         specifier: ^1.17.1
         version: 1.17.1
+      postcss:
+        specifier: ^8.5.32
+        version: 8.5.32
       qrcode-generator:
         specifier: ^2.0.4
         version: 2.0.4

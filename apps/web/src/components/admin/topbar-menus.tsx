@@ -131,7 +131,8 @@ export function UserMenu({
           variant="outline"
           size="sm"
           className="h-8 w-8 rounded-full px-0 text-xs font-semibold"
-          aria-label={t('label', { name })}
+          // The visible initials start the name (WCAG 2.5.3 Label in Name: speech input).
+          aria-label={`${initials(name, email)} – ${t('label', { name })}`}
           data-testid="admin-user-menu"
         >
           {initials(name, email)}

@@ -17,7 +17,9 @@ export function AuthCard({
     <div className="mx-auto w-full max-w-md py-4 sm:py-8">
       <Card>
         <CardHeader>
-          <CardTitle className="text-xl">{title}</CardTitle>
+          <CardTitle as="h1" className="text-xl">
+            {title}
+          </CardTitle>
           {description && <CardDescription>{description}</CardDescription>}
         </CardHeader>
         <CardContent className="space-y-4">{children}</CardContent>

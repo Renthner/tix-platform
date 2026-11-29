@@ -4,7 +4,7 @@ import { type DocElement, type DocEntrance } from '@tix/shared';
 import { useTranslations } from 'next-intl';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
-import { deleteSelection, patchEntity } from '../doc-ops';
+import { collectMoveSet, deleteSelection, patchEntity, translateEntities } from '../doc-ops';
 import { ColorField, NumberField, PanelSection, SwitchField, TextField } from '../fields';
 import { EMPTY_SELECTION, selectOnly } from '../model';
 import { SymbolPicker } from '../symbol-picker';
@@ -28,6 +28,11 @@ export function ElementPanel({
       return e ? patchEntity(d, 'elements', id, { style: { ...e.style, ...patch } }) : d;
     }, `element:${id}:style:${key}`);
   const g = element.geometry;
+  const moveBy = (dx: number, dy: number, key: string) =>
+    apply(
+      (d) => translateEntities(d, collectMoveSet(d, selectOnly('elements', [id])), dx, dy),
+      `element:${id}:${key}`,
+    );
   const tableSeats =
     element.type === 'TABLE' ? doc.seats.filter((s) => s.tableElementId === id) : [];
   const supportsSymbol = element.type !== 'IMAGE' && g.type !== 'path';
@@ -41,6 +46,22 @@ export function ElementPanel({
           maxLength={200}
           onChange={(v) => set({ label: v || null }, 'label')}
         />
+        {(g.type === 'rect' || g.type === 'point') && (
+          // Position as numbers (a single-pointer alternative to dragging, WCAG 2.5.7); moved like
+          // a drag, so seats of a table move along.
+          <div className="grid grid-cols-2 gap-2">
+            <NumberField
+              label={t('fields.x')}
+              value={Math.round(g.x * 10) / 10}
+              onChange={(v) => v !== null && moveBy(v - g.x, 0, 'x')}
+            />
+            <NumberField
+              label={t('fields.y')}
+              value={Math.round(g.y * 10) / 10}
+              onChange={(v) => v !== null && moveBy(0, v - g.y, 'y')}
+            />
+          </div>
+        )}
         {(g.type === 'rect' || g.type === 'point') && (
           <NumberField
             label={t('fields.rotation')}

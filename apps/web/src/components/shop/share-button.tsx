@@ -2,7 +2,7 @@
 
 import { Share2 } from 'lucide-react';
 import { useTranslations } from 'next-intl';
-import { toast } from 'sonner';
+import { toast } from '@/lib/toast';
 
 /**
  * Shares the page (Web Share API where the browser offers it, otherwise copies the link). The

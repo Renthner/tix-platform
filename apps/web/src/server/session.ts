@@ -1,22 +1,45 @@
 import 'server-only';
-import { cookies } from 'next/headers';
+import { cookies, headers } from 'next/headers';
 import { getEnv } from './env';
 import {
   SESSION_COOKIE,
   SESSION_TTL_SECONDS,
   newSessionToken,
-  secureCookies,
   sessionIdFromToken,
 } from './session-token';
+import {
+  CLEAR_SITE_DATA_COOKIE,
+  CLEAR_SITE_DATA_COOKIE_MAX_AGE_SECONDS,
+} from '../lib/clear-site-data';
+import { secureCookies } from '../lib/secure-cookies';
 
-export function cookieDefaults(maxAge: number) {
+/** Secure when this request is served over https (APP_URL or the proxy's X-Forwarded-Proto). */
+export async function requestUsesHttps(): Promise<boolean> {
+  return secureCookies(getEnv().APP_URL, (await headers()).get('x-forwarded-proto'));
+}
+
+export async function cookieDefaults(maxAge: number) {
   return {
     httpOnly: true,
     sameSite: 'lax' as const,
-    secure: secureCookies(getEnv().APP_URL),
+    secure: await requestUsesHttps(),
     path: '/',
     maxAge,
   };
+}
+
+/**
+ * After a sign-out: flags the browser so the next page asks for `Clear-Site-Data`
+ * (`lib/clear-site-data.ts`). Readable by client code on purpose (it carries no secret).
+ */
+export async function flagClearSiteData(): Promise<void> {
+  (await cookies()).set(CLEAR_SITE_DATA_COOKIE, '1', {
+    httpOnly: false,
+    sameSite: 'lax',
+    secure: await requestUsesHttps(),
+    path: '/',
+    maxAge: CLEAR_SITE_DATA_COOKIE_MAX_AGE_SECONDS,
+  });
 }
 
 /** Session id from the signed cookie (set by the proxy on the first page view). */
@@ -30,7 +53,7 @@ export async function ensureSessionId(): Promise<string> {
   const existing = await readSessionId();
   if (existing) return existing;
   const { sid, token } = newSessionToken(getEnv().SESSION_SECRET);
-  (await cookies()).set(SESSION_COOKIE, token, cookieDefaults(SESSION_TTL_SECONDS));
+  (await cookies()).set(SESSION_COOKIE, token, await cookieDefaults(SESSION_TTL_SECONDS));
   return sid;
 }
 
@@ -46,5 +69,5 @@ export async function writePassToken(
   expiresAt: number,
 ): Promise<void> {
   const maxAge = Math.max(1, Math.floor((expiresAt - Date.now()) / 1000));
-  (await cookies()).set(passCookieName(eventId), token, cookieDefaults(maxAge));
+  (await cookies()).set(passCookieName(eventId), token, await cookieDefaults(maxAge));
 }

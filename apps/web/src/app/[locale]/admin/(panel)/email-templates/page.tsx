@@ -45,7 +45,7 @@ export default async function EmailTemplatesPage({
       <div className="p-6">
         <Card>
           <CardContent className="pt-6">
-            <Table>
+            <Table label={t('title')}>
               <TableHeader>
                 <TableRow>
                   <TableHead>{t('columns.template')}</TableHead>

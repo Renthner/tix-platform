@@ -1,5 +1,6 @@
 'use client';
 
+import { useTranslations } from 'next-intl';
 import { useState } from 'react';
 import { Button } from '@/components/ui/button';
 import { Link } from '@/i18n/navigation';
@@ -19,6 +20,7 @@ export function CookieNotice({
   moreLabel: string;
   dismissLabel: string;
 }) {
+  const t = useTranslations('shop.cookies');
   const [visible, setVisible] = useState(true);
   if (!visible) return null;
 
@@ -29,9 +31,9 @@ export function CookieNotice({
   };
 
   return (
+    // Native complementary landmark, named after its topic (not after the "learn more" link).
     <aside
-      role="region"
-      aria-label={moreLabel}
+      aria-label={t('noticeLabel')}
       data-testid="cookie-notice"
       className="border-t bg-muted/60 text-sm"
     >

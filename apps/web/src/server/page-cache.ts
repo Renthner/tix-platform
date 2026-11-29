@@ -393,11 +393,32 @@ export interface ServedPage {
   status: number;
   parts: readonly string[];
   headers: readonly (readonly [string, readonly string[]])[];
+  /**
+   * A complete public render (200, reported its cache hint, no errored boundary): served with
+   * `SHARED_PAGE_CACHE_CONTROL`. Other renders keep the header Next.js sent.
+   */
+  shareable?: boolean;
 }
+
+/**
+ * `Cache-Control` of a shared (anonymous, personalisation-free) page. Next.js marks dynamic
+ * renders `no-store`, which keeps the page out of the browser's back/forward cache; these pages
+ * hold nothing private, so they may be kept: the back button can restore them from the bfcache.
+ * `no-cache` makes normal navigations revalidate, but browsers may reuse the stored document
+ * WITHOUT revalidation on back/forward navigations – acceptable here, as the event page reloads
+ * its live data (admission, plan, availability, realtime resync) in the browser anyway. Personal
+ * renders (bypass) keep Next's header.
+ */
+export const SHARED_PAGE_CACHE_CONTROL = 'private, no-cache';
 
 /** Header values of a served page with `nonce` filled in. */
 export function servedHeaders(page: ServedPage, nonce: string): [string, string][] {
-  return page.headers.map(([name, parts]) => [name, joinWithNonce(parts, nonce)]);
+  return page.headers.map(([name, parts]) => [
+    name,
+    name === 'cache-control' && page.shareable && page.status === 200
+      ? SHARED_PAGE_CACHE_CONTROL
+      : joinWithNonce(parts, nonce),
+  ]);
 }
 
 interface Entry extends ServedPage {
@@ -562,10 +583,13 @@ export class PageCacheStore {
       }
       const storedAt = this.#now();
       const expiresAt = result.hint ? entryExpiry(storedAt, ttlMs, result.hint.boundary) : null;
+      const errored = hasErroredBoundary(result.body);
+      // Content checks passed (the remaining store conditions concern the cache, not the page).
+      if (result.hint && !errored) page.shareable = true;
       this.#checkGeneration();
       if (
         expiresAt === null ||
-        hasErroredBoundary(result.body) ||
+        errored ||
         !this.#sync.synced() ||
         this.#seenGeneration !== startGeneration ||
         !this.#store(key, page, pageBytes(result.body, result.headers), expiresAt)

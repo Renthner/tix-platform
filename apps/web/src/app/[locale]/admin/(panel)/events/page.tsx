@@ -182,7 +182,7 @@ export default async function EventsPage({
             {rows.length === 0 ? (
               <p className="py-6 text-center text-sm text-muted-foreground">{t('empty')}</p>
             ) : (
-              <Table>
+              <Table label={t('title')}>
                 <TableHeader>
                   <TableRow>
                     {sortHead('title', t('columns.title'))}

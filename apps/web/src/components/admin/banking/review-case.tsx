@@ -35,6 +35,7 @@ import {
   ReasonBadge,
   bankingError,
 } from './banking-ui';
+import { onEnterKey } from '@/lib/keyboard';
 
 export interface CandidateView {
   orderId: string;
@@ -491,12 +492,7 @@ function OrderSearch({
         <Input
           value={query}
           onChange={(e) => setQuery(e.target.value)}
-          onKeyDown={(e) => {
-            if (e.key === 'Enter') {
-              e.preventDefault();
-              run();
-            }
-          }}
+          onKeyDown={onEnterKey(run)}
           placeholder={t('searchPlaceholder')}
           maxLength={100}
         />

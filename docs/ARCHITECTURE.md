@@ -238,6 +238,47 @@ also drives the queue ticker, badges and structured data).
 locales have identical keys and ICU placeholders. Adding a language = new message folder +
 entry in `SUPPORTED_LOCALES` (`packages/shared/src/i18n.ts`).
 
+## Security headers
+
+- **CSP** (`apps/web/src/server/csp.ts`, set per request in `proxy.ts`, so page-cache hits get it
+  too): per-request nonce + `'strict-dynamic'` + `'report-sample'` for scripts; `img-src` and
+  `media-src` allow `'self'` and `https:` - the custom start-page sanitiser
+  (`packages/core/src/custom-html.ts`) allows exactly relative and https media URLs (it upgrades
+  `http://`); `upgrade-insecure-requests` and the Reporting API only when served over https (`APP_URL`
+  https or `X-Forwarded-Proto: https`, the same rule as for cookies). Static companion headers
+  (HSTS without preload, nosniff, frame options, COOP, Referrer- and Permissions-Policy) live in
+  `apps/web/next.config.ts`.
+- **Reporting:** `report-uri /api/csp-report` always; over https additionally
+  `Reporting-Endpoints: csp="/api/csp-report"` + `report-to csp` (Chromium uses the Reporting API
+  only in secure contexts and then ignores `report-uri`). The route (`app/api/csp-report`) needs
+  no auth, is limited to 16 KB per body and 60 bodies per client address and minute, minimises
+  each report (`lib/csp-report.ts`: directive, blocked origin or keyword, document/source path
+  without query and with id-like segments masked, 40-character sample - never the policy, the
+  referrer, the user agent or a trusted-types sample) and logs it through pino, deduplicated per
+  10 minutes and capped at 30 lines per minute and process. Nothing is stored.
+- **Trusted Types** are not enabled, not even report-only: a trial (`require-trusted-types-for
+'script'` report-only) reported a `trusted-types-sink` on every page from Next.js' own client
+  chunks, so it would only produce noise until a named policy exists.
+- **Cookies** get `Secure` when the app is served over https: `APP_URL` is https or the request's
+  `X-Forwarded-Proto` is https (the built-in proxy overwrites that header and passes https on only
+  from `TRUSTED_PROXIES`; `apps/web/src/lib/secure-cookies.ts`). Client-written cookies use the
+  page protocol. Plain-http installs work without the flag.
+- **Sign-out** sends `Clear-Site-Data: "cache"` (`lib/clear-site-data.ts`): the sign-out action
+  sets a short-lived flag cookie, the next page POSTs to `/api/session/clear-site-data`, which
+  answers with the header. Not `"cookies"` (would end the cart session, the other independent
+  sign-in and the preferences, for the whole registrable domain) and not `"storage"` (no personal
+  data in web storage; it would drop an accessibility preference and open box-office tab ids).
+- **Rich text** (descriptions, info boxes, footer, start page body) and the **custom start-page
+  HTML** are sanitised on save and again on render. Custom `<style>` sheets are scoped to
+  `.tix-start-custom` by prefixing every selector at sanitise time (`@scope (…)` is not Baseline
+  widely available yet). Fail closed: selectors that could look outside the block (`:has()`,
+  `:root`/`html`/`body` inside, combinators inside functional pseudo-classes, `of` in `:nth-*`,
+  sibling combinators after the block, escapes, `&`) drop their rule, nested rules are dropped,
+  comments are removed, and a sheet with script-like CSS anywhere is dropped as a whole - the
+  serialised CSS is never edited as text. Own `@keyframes` and `@font-face` names are namespaced
+  (`tix-start-…`, uses rewritten), at-rules outside an allowlist are dropped. The block sits in a
+  layout- and paint-contained, isolated frame.
+
 ## Key decisions
 
 | Decision                               | Rationale                                                                                                                                                                                     |

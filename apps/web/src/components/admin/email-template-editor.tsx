@@ -208,7 +208,7 @@ export function EmailTemplateEditor({
       <ActionForm action={formAction} className="min-w-0 space-y-5">
         <ActionFeedback state={state} />
         {state.status === 'success' && (state.warnings?.length ?? 0) > 0 && (
-          <Alert>
+          <Alert role="status">
             <AlertDescription>{t('editor.savedWarnings')}</AlertDescription>
           </Alert>
         )}
@@ -491,7 +491,10 @@ export function EmailTemplateEditor({
               {t('preview.sendTestHint', { email: adminEmail })}
             </p>
             {testResult && (
-              <Alert variant={testResult.status === 'success' ? 'default' : 'destructive'}>
+              <Alert
+                variant={testResult.status === 'success' ? 'default' : 'destructive'}
+                role={testResult.status === 'success' ? 'status' : 'alert'}
+              >
                 <AlertDescription>
                   {testResult.status === 'success'
                     ? t('preview.testSent', { to: testResult.to })
@@ -564,7 +567,7 @@ function IssueList({ errors, warnings }: { errors: Issue[]; warnings: Issue[] })
   return (
     <div className="space-y-2">
       {errors.length > 0 && (
-        <Alert variant="destructive">
+        <Alert variant="destructive" role="alert">
           <AlertTitle>{t('errorsTitle')}</AlertTitle>
           <AlertDescription>
             <ul className="list-disc pl-4">

@@ -11,7 +11,11 @@
     "draftBanner": "Entwurf – nur für Super-Admins sichtbar. Bestellungen sind Testbestellungen.",
     "sponsors": "Sponsoren",
     "sponsorPrevious": "Vorheriger Sponsor",
-    "sponsorNext": "Nächster Sponsor"
+    "sponsorNext": "Nächster Sponsor",
+    "sponsorLink": "Sponsor",
+    "newTab": "(öffnet in einem neuen Tab)",
+    "sponsorPause": "Sponsorenwechsel anhalten",
+    "sponsorPlay": "Sponsorenwechsel fortsetzen"
   },
   "cookies": {
     "notice": "Wir verwenden nur technisch notwendige Cookies (z. B. für deinen Warenkorb).",
@@ -75,11 +79,16 @@
       "queueTest": {
         "purpose": "Nur für Mitarbeitende: merkt sich, dass ein Super-Admin den Warteraum wie ein Kunde ausprobieren möchte.",
         "lifetime": "Sitzung"
+      },
+      "signedOut": {
+        "purpose": "Wird beim Abmelden gesetzt, damit die nächste Seite den Browser bitten kann, seinen Cache dieses Shops zu leeren (angemeldete Seiten lassen sich dann nicht mit „Zurück“ wieder anzeigen).",
+        "lifetime": "5 Minuten; wird gelöscht, sobald der Cache geleert wurde"
       }
     },
     "ipHeading": "IP-Adressen",
     "ip": "Zum Schutz des Shops vor Missbrauch wird die IP-Adresse deiner Anfragen kurzzeitig für eine Mengenbegrenzung verarbeitet. Dafür liegt sie nur in kurzlebigen Zählern und wird nicht dauerhaft gespeichert. Wenn du eine Bestellung aufgibst, wird die IP-Adresse zusätzlich als Teil des Bestelldatensatzes gespeichert.",
-    "privacy": "Weitere Informationen findest du in unserer Datenschutzerklärung."
+    "privacy": "Weitere Informationen findest du in unserer Datenschutzerklärung.",
+    "noticeLabel": "Cookie-Hinweis"
   },
   "home": {
     "title": "Kommende Veranstaltungen",
@@ -133,7 +142,8 @@
     "retrying": "Wir versuchen es automatisch erneut. Du kannst auch gleich selbst erneut versuchen.",
     "retry": "Erneut versuchen",
     "liveLost": "Live-Aktualisierung unterbrochen – Verbindung wird neu aufgebaut …",
-    "reload": "Seite neu laden"
+    "reload": "Seite neu laden",
+    "codeFailed": "Die Platzauswahl konnte nicht geladen werden. Bitte lade die Seite neu."
   },
   "selectionPrice": {
     "subtotal": "Zwischensumme",
@@ -230,6 +240,18 @@
       "noSeats": "Mit diesen Filtern sind keine Plätze frei.",
       "seatsAvailable": "{count, plural, one {# Platz frei} other {# Plätze frei}}",
       "standing": "Stehbereich {name}: {remaining}"
+    },
+    "heading": {
+      "seats": "Wähle deine Plätze",
+      "admission": "Wähle deine Tickets"
+    },
+    "rule": {
+      "title": "Bitte passe deine Auswahl an",
+      "conflict": "verstößt gegen eine Platzregel",
+      "orphanSeats": "Betroffen: {seats}.",
+      "companionSeats": "Betroffen: {seats}.",
+      "show": "Plätze anzeigen",
+      "short": "Deine Auswahl verstößt gegen eine Platzregel."
     }
   },
   "waitlist": {

@@ -7,7 +7,6 @@ import { useState, type ReactNode } from 'react';
 import { Badge } from '@/components/ui/badge';
 import {
   Dialog,
-  DialogContent,
   DialogDescription,
   DialogFooter,
   DialogHeader,
@@ -29,6 +28,7 @@ import { ActionForm, Field, SubmitButton, errorOf } from '../form-controls';
 import { useFeeFormat } from './format';
 import type { Action, TaxRateRowView } from './types';
 import { FeeConfirm, FeeFeedback, Section, TriggerButton, useDialogAction } from './ui';
+import { GuardedDialogContent } from '@/components/admin/guarded-dialog-content';
 
 // ─── Tax rates ──────────────────────────────────────────────────────────────
 
@@ -49,7 +49,7 @@ function TaxRateDialog({
   return (
     <Dialog open={open} onOpenChange={setOpen}>
       <DialogTrigger asChild>{trigger}</DialogTrigger>
-      <DialogContent>
+      <GuardedDialogContent>
         <DialogHeader>
           <DialogTitle>{initial ? t('edit') : t('new')}</DialogTitle>
           {initial && <DialogDescription>{t('rateChangeHint')}</DialogDescription>}
@@ -137,7 +137,7 @@ function TaxRateDialog({
             <SubmitButton>{tc('save')}</SubmitButton>
           </DialogFooter>
         </ActionForm>
-      </DialogContent>
+      </GuardedDialogContent>
     </Dialog>
   );
 }

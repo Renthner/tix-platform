@@ -147,7 +147,7 @@ export default async function OrderPage({
   );
 
   return (
-    <div className="mx-auto max-w-4xl space-y-6">
+    <div className="mx-auto max-w-4xl space-y-6" data-print-view>
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
           <h1 className="text-2xl font-semibold tracking-tight">
@@ -255,7 +255,7 @@ export default async function OrderPage({
       {issuedTickets.length > 0 && (
         <Card>
           <CardHeader>
-            <CardTitle>{t('tickets.title')}</CardTitle>
+            <CardTitle as="h2">{t('tickets.title')}</CardTitle>
             <p className="text-sm text-muted-foreground">{t('tickets.intro')}</p>
             <div
               className="pt-1"
@@ -341,7 +341,7 @@ export default async function OrderPage({
         <Card data-slot="order-calendar">
           <CardHeader>
             {/* Without any venue (admission-only events) there are no directions to offer. */}
-            <CardTitle>
+            <CardTitle as="h2">
               {calendarEvents.some((e) => e.directionsUrl)
                 ? t('calendar.title')
                 : t('calendar.titleNoVenue')}
@@ -473,7 +473,7 @@ function StatusCard({
     return (
       <Card className="border-primary/40">
         <CardHeader>
-          <CardTitle className="flex items-center gap-2">
+          <CardTitle as="h2" className="flex items-center gap-2">
             <Clock className="size-5" /> {t('bankTransfer.title')}
           </CardTitle>
           <p className="text-sm text-muted-foreground">
@@ -508,7 +508,7 @@ function StatusCard({
     return (
       <Card className="border-primary/40">
         <CardHeader>
-          <CardTitle>{t('paypal.title')}</CardTitle>
+          <CardTitle as="h2">{t('paypal.title')}</CardTitle>
           <p className="text-sm text-muted-foreground">
             {view.paypal.payable
               ? t('paypal.intro', {
@@ -548,7 +548,7 @@ function AdjustmentCard({
   return (
     <Card className="border-warning-border">
       <CardHeader>
-        <CardTitle>{t('adjustment.title')}</CardTitle>
+        <CardTitle as="h2">{t('adjustment.title')}</CardTitle>
         <p className="text-sm text-muted-foreground">{t('adjustment.intro')}</p>
       </CardHeader>
       <CardContent className="space-y-5">

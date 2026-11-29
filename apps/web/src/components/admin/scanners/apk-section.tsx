@@ -112,7 +112,7 @@ function LinkDialog({ open, onOpenChange }: { open: boolean; onOpenChange: (o: b
           </div>
         ) : null}
         {error ? (
-          <Alert variant="destructive">
+          <Alert variant="destructive" role="alert">
             <AlertDescription>{error}</AlertDescription>
           </Alert>
         ) : null}
@@ -181,12 +181,12 @@ function UploadForm() {
     <form onSubmit={submit} className="space-y-4 rounded-md border p-4">
       <h3 className="text-sm font-semibold">{t('title')}</h3>
       {error ? (
-        <Alert variant="destructive">
+        <Alert variant="destructive" role="alert">
           <AlertDescription>{error}</AlertDescription>
         </Alert>
       ) : null}
       {done ? (
-        <Alert>
+        <Alert role="status">
           <AlertDescription>{t('done')}</AlertDescription>
         </Alert>
       ) : null}
@@ -275,7 +275,7 @@ function ReleaseActions({ release }: { release: ApkReleaseRow }) {
             <DialogDescription>{t('deleteText', { name: release.versionName })}</DialogDescription>
           </DialogHeader>
           {error ? (
-            <Alert variant="destructive">
+            <Alert variant="destructive" role="alert">
               <AlertDescription>{error}</AlertDescription>
             </Alert>
           ) : null}

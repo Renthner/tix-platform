@@ -2,8 +2,8 @@
 
 import { Loader2, Pencil, Send } from 'lucide-react';
 import { useTranslations } from 'next-intl';
-import { useState } from 'react';
-import { toast } from 'sonner';
+import { useRef, useState } from 'react';
+import { toast } from '@/lib/toast';
 import { Button } from '@/components/ui/button';
 import {
   Dialog,
@@ -37,7 +37,19 @@ interface Props {
   admin?: boolean;
 }
 
-/** Per-ticket self-service on the order page: change the attendee name / hand the ticket over. */
+/** Field problems of the self-service dialogs (shown inline, linked to the control). */
+type FieldProblem = 'required' | 'email' | 'mismatch';
+
+/** Shows a success toast once the dialog is gone (the page outside a modal is hidden from AT). */
+function toastAfterClose(text: string) {
+  setTimeout(() => toast.success(text), 300);
+}
+
+/**
+ * Per-ticket self-service on the order page: change the attendee name / hand the ticket over.
+ * Errors are shown inside the open dialog (a modal hides the toast region from screen readers),
+ * the submit buttons stay focusable and report missing input on submit.
+ */
 export function TicketSelfServiceActions({
   orderId,
   token,
@@ -51,35 +63,71 @@ export function TicketSelfServiceActions({
 }: Props) {
   const t = useTranslations('checkout.order.selfService');
   const tErr = useTranslations('common.errors');
+  const tField = useTranslations('common.fieldErrors');
   const router = useRouter();
   const base = apiBase ?? `/api/orders/${orderId}/tickets/${ticketId}`;
 
   const [nameOpen, setNameOpen] = useState(false);
   const [name, setName] = useState(attendeeName ?? '');
+  const [nameProblem, setNameProblem] = useState<FieldProblem | null>(null);
+  const [nameError, setNameError] = useState<string | null>(null);
   const [transferOpen, setTransferOpen] = useState(false);
   const [recipientName, setRecipientName] = useState('');
   const [recipientEmail, setRecipientEmail] = useState('');
   const [recipientEmailRepeat, setRecipientEmailRepeat] = useState('');
-  const emailsMatch =
-    recipientEmail.trim().toLowerCase() === recipientEmailRepeat.trim().toLowerCase();
   const [message, setMessage] = useState('');
+  const [problems, setProblems] = useState<Partial<Record<'rn' | 're' | 'rr', FieldProblem>>>({});
+  const [transferError, setTransferError] = useState<string | null>(null);
   const [pending, setPending] = useState<'name' | 'transfer' | null>(null);
+  const nameRef = useRef<HTMLInputElement>(null);
+  const transferRefs = {
+    rn: useRef<HTMLInputElement>(null),
+    re: useRef<HTMLInputElement>(null),
+    rr: useRef<HTMLInputElement>(null),
+  };
+
+  const emailsMatch = () =>
+    recipientEmail.trim().toLowerCase() === recipientEmailRepeat.trim().toLowerCase();
+  const problemText = (p: FieldProblem) =>
+    p === 'mismatch' ? t('recipientEmailMismatch') : tField(p);
 
   const saveName = async () => {
+    if (pending) return;
+    setNameError(null);
+    if (name.trim() === '') {
+      setNameProblem('required');
+      nameRef.current?.focus();
+      return;
+    }
     setPending('name');
     try {
       await apiFetch(`${base}/name`, { method: 'POST', json: { t: token ?? undefined, name } });
-      toast.success(t('nameSaved'));
       setNameOpen(false);
+      toastAfterClose(t('nameSaved'));
       router.refresh();
     } catch (err) {
-      toast.error(errorMessage(tErr, err));
+      setNameError(errorMessage(tErr, err));
     } finally {
       setPending(null);
     }
   };
 
   const transfer = async () => {
+    if (pending) return;
+    setTransferError(null);
+    // Checked on submit (and the repeat on leaving the field) – never while typing.
+    const found: Partial<Record<'rn' | 're' | 'rr', FieldProblem>> = {};
+    if (recipientName.trim() === '') found.rn = 'required';
+    if (recipientEmail.trim() === '') found.re = 'required';
+    else if (transferRefs.re.current && !transferRefs.re.current.validity.valid) found.re = 'email';
+    if (recipientEmailRepeat.trim() === '') found.rr = 'required';
+    else if (!emailsMatch()) found.rr = 'mismatch';
+    setProblems(found);
+    const first = (['rn', 're', 'rr'] as const).find((k) => found[k]);
+    if (first) {
+      transferRefs[first].current?.focus();
+      return;
+    }
     setPending('transfer');
     try {
       await apiFetch(`${base}/transfer`, {
@@ -91,37 +139,73 @@ export function TicketSelfServiceActions({
           ...(message.trim() ? { message } : {}),
         },
       });
-      toast.success(t('transferred'));
       setTransferOpen(false);
+      toastAfterClose(t('transferred'));
       setRecipientName('');
       setRecipientEmail('');
       setRecipientEmailRepeat('');
       setMessage('');
       router.refresh();
     } catch (err) {
-      toast.error(errorMessage(tErr, err));
+      setTransferError(errorMessage(tErr, err));
     } finally {
       setPending(null);
     }
   };
 
+  /** Keeps the dialog open while a request runs (Esc / outside click). */
+  const guard = (e: Event) => {
+    if (pending) e.preventDefault();
+  };
+
+  const fieldProps = (key: 'rn' | 're' | 'rr') => {
+    const problem = problems[key];
+    return {
+      ref: transferRefs[key],
+      id: `${key}-${ticketId}`,
+      'aria-invalid': problem !== undefined,
+      'aria-describedby': problem ? `${key}-${ticketId}-error` : undefined,
+    };
+  };
+  const fieldError = (key: 'rn' | 're' | 'rr') =>
+    problems[key] ? (
+      <p id={`${key}-${ticketId}-error`} className="text-xs text-destructive">
+        {problemText(problems[key]!)}
+      </p>
+    ) : null;
+  const clearProblem = (key: 'rn' | 're' | 'rr') =>
+    setProblems((prev) => {
+      if (!prev[key]) return prev;
+      const next = { ...prev };
+      delete next[key];
+      return next;
+    });
+
   return (
     <div className="flex items-center gap-2" data-slot="ticket-self-service">
       {canChangeName && (
-        <Dialog open={nameOpen} onOpenChange={setNameOpen}>
+        <Dialog
+          open={nameOpen}
+          onOpenChange={(open) => {
+            setNameOpen(open);
+            setNameError(null);
+            setNameProblem(null);
+          }}
+        >
           <DialogTrigger asChild>
             <Button variant="ghost" size="sm" data-slot="ticket-change-name">
-              <Pencil className="size-4" />
+              <Pencil className="size-4" aria-hidden />
               {t('changeName')}
             </Button>
           </DialogTrigger>
-          <DialogContent>
+          <DialogContent onEscapeKeyDown={guard} onInteractOutside={guard}>
             <form
               onSubmit={(e) => {
                 e.preventDefault();
                 void saveName();
               }}
               className="space-y-4"
+              noValidate
             >
               <DialogHeader>
                 <DialogTitle>{t('nameTitle', { code: ticketCode })}</DialogTitle>
@@ -130,23 +214,49 @@ export function TicketSelfServiceActions({
               <div className="space-y-2">
                 <Label htmlFor={`name-${ticketId}`}>{t('nameLabel')}</Label>
                 <Input
+                  ref={nameRef}
                   id={`name-${ticketId}`}
                   name="attendeeName"
                   value={name}
                   maxLength={120}
                   required
                   autoComplete="off"
-                  onChange={(e) => setName(e.target.value)}
+                  aria-invalid={nameProblem !== null}
+                  aria-describedby={nameProblem ? `name-${ticketId}-error` : undefined}
+                  onChange={(e) => {
+                    setName(e.target.value);
+                    setNameProblem(null);
+                  }}
                 />
+                {nameProblem && (
+                  <p id={`name-${ticketId}-error`} className="text-xs text-destructive">
+                    {problemText(nameProblem)}
+                  </p>
+                )}
               </div>
+              {nameError && (
+                <p
+                  id={`name-${ticketId}-failed`}
+                  role="alert"
+                  className="text-sm text-destructive"
+                  data-slot="ticket-dialog-error"
+                >
+                  {nameError}
+                </p>
+              )}
               <DialogFooter>
                 <DialogClose asChild>
                   <Button type="button" variant="outline">
                     {t('cancel')}
                   </Button>
                 </DialogClose>
-                <Button type="submit" disabled={pending !== null || name.trim() === ''}>
-                  {pending === 'name' && <Loader2 className="size-4 animate-spin" />}
+                <Button
+                  type="submit"
+                  className="aria-disabled:opacity-60"
+                  aria-disabled={pending !== null || undefined}
+                  aria-describedby={nameError ? `name-${ticketId}-failed` : undefined}
+                >
+                  {pending === 'name' && <Loader2 className="size-4 animate-spin" aria-hidden />}
                   {t('save')}
                 </Button>
               </DialogFooter>
@@ -155,20 +265,28 @@ export function TicketSelfServiceActions({
         </Dialog>
       )}
       {canTransfer && (
-        <Dialog open={transferOpen} onOpenChange={setTransferOpen}>
+        <Dialog
+          open={transferOpen}
+          onOpenChange={(open) => {
+            setTransferOpen(open);
+            setTransferError(null);
+            setProblems({});
+          }}
+        >
           <DialogTrigger asChild>
             <Button variant="ghost" size="sm" data-slot="ticket-transfer">
-              <Send className="size-4" />
+              <Send className="size-4" aria-hidden />
               {t('transfer')}
             </Button>
           </DialogTrigger>
-          <DialogContent>
+          <DialogContent onEscapeKeyDown={guard} onInteractOutside={guard}>
             <form
               onSubmit={(e) => {
                 e.preventDefault();
                 void transfer();
               }}
               className="space-y-4"
+              noValidate
             >
               <DialogHeader>
                 <DialogTitle>{t('transferTitle', { code: ticketCode })}</DialogTitle>
@@ -177,51 +295,59 @@ export function TicketSelfServiceActions({
               <div className="space-y-2">
                 <Label htmlFor={`rn-${ticketId}`}>{t('recipientName')}</Label>
                 <Input
-                  id={`rn-${ticketId}`}
+                  {...fieldProps('rn')}
                   name="recipientName"
                   value={recipientName}
                   maxLength={120}
                   required
                   autoComplete="off"
-                  onChange={(e) => setRecipientName(e.target.value)}
+                  onChange={(e) => {
+                    setRecipientName(e.target.value);
+                    clearProblem('rn');
+                  }}
                 />
+                {fieldError('rn')}
               </div>
               <div className="space-y-2">
                 <Label htmlFor={`re-${ticketId}`}>{t('recipientEmail')}</Label>
                 <Input
-                  id={`re-${ticketId}`}
+                  {...fieldProps('re')}
                   name="recipientEmail"
                   type="email"
                   value={recipientEmail}
                   maxLength={254}
                   required
                   autoComplete="off"
-                  onChange={(e) => setRecipientEmail(e.target.value)}
+                  onChange={(e) => {
+                    setRecipientEmail(e.target.value);
+                    clearProblem('re');
+                    clearProblem('rr');
+                  }}
                 />
+                {fieldError('re')}
               </div>
               <div className="space-y-2">
                 <Label htmlFor={`rr-${ticketId}`}>{t('recipientEmailRepeat')}</Label>
+                {/* Kept as a typo check (client decision); pasting is allowed, a mismatch is
+                    reported when leaving the field or on submit – never while typing. */}
                 <Input
-                  id={`rr-${ticketId}`}
+                  {...fieldProps('rr')}
                   name="recipientEmailRepeat"
                   type="email"
                   value={recipientEmailRepeat}
                   maxLength={254}
                   required
                   autoComplete="off"
-                  aria-invalid={recipientEmailRepeat !== '' && !emailsMatch ? true : undefined}
-                  aria-describedby={`rrn-${ticketId}`}
-                  // Typing the address again is the point: no pasting it over.
-                  onPaste={(e) => e.preventDefault()}
-                  onChange={(e) => setRecipientEmailRepeat(e.target.value)}
+                  onChange={(e) => {
+                    setRecipientEmailRepeat(e.target.value);
+                    clearProblem('rr');
+                  }}
+                  onBlur={() => {
+                    if (recipientEmailRepeat.trim() !== '' && !emailsMatch())
+                      setProblems((prev) => ({ ...prev, rr: 'mismatch' }));
+                  }}
                 />
-                <p
-                  id={`rrn-${ticketId}`}
-                  className="text-xs text-destructive"
-                  role={recipientEmailRepeat !== '' && !emailsMatch ? 'alert' : undefined}
-                >
-                  {recipientEmailRepeat !== '' && !emailsMatch ? t('recipientEmailMismatch') : ''}
-                </p>
+                {fieldError('rr')}
               </div>
               <div className="space-y-2">
                 <Label htmlFor={`rm-${ticketId}`}>{t('message')}</Label>
@@ -236,6 +362,16 @@ export function TicketSelfServiceActions({
               </div>
               <p className="text-xs text-muted-foreground">{t('transferWarning')}</p>
               {admin && <p className="text-xs text-muted-foreground">{t('handBackHint')}</p>}
+              {transferError && (
+                <p
+                  id={`transfer-${ticketId}-failed`}
+                  role="alert"
+                  className="text-sm text-destructive"
+                  data-slot="ticket-dialog-error"
+                >
+                  {transferError}
+                </p>
+              )}
               <DialogFooter>
                 <DialogClose asChild>
                   <Button type="button" variant="outline">
@@ -244,14 +380,13 @@ export function TicketSelfServiceActions({
                 </DialogClose>
                 <Button
                   type="submit"
-                  disabled={
-                    pending !== null ||
-                    recipientName.trim() === '' ||
-                    recipientEmail.trim() === '' ||
-                    !emailsMatch
-                  }
+                  className="aria-disabled:opacity-60"
+                  aria-disabled={pending !== null || undefined}
+                  aria-describedby={transferError ? `transfer-${ticketId}-failed` : undefined}
                 >
-                  {pending === 'transfer' && <Loader2 className="size-4 animate-spin" />}
+                  {pending === 'transfer' && (
+                    <Loader2 className="size-4 animate-spin" aria-hidden />
+                  )}
                   {t('transferConfirm')}
                 </Button>
               </DialogFooter>

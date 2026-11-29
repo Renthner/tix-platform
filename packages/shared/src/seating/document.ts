@@ -1,7 +1,9 @@
+// Before any schema is built (the browser CSP forbids zod's eval probe).
+import '../zod-config';
 import { z } from 'zod';
 import { SEAT_BLOCK_REASONS, SEAT_MAP_ELEMENT_TYPES, SECTION_TYPES } from '../enums';
 import { hexColorSchema } from '../schemas/common';
-import { translationsSchema } from '../translations';
+import { translationsSchema } from '../translations-schema';
 import {
   elementGeometrySchema,
   elementStyleSchema,

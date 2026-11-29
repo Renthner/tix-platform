@@ -1,6 +1,9 @@
+// Before any schema is built (the browser CSP forbids zod's eval probe).
+import '../zod-config';
 import { z } from 'zod';
 import { hexColorSchema } from './common';
-import { localized, translationsSchema } from '../translations';
+import { localized } from '../translations';
+import { translationsSchema } from '../translations-schema';
 
 /**
  * Layout of a PDF ticket template (ticket_templates.layout). All positions/sizes are

@@ -72,6 +72,31 @@ export function ThemeProvider({
     return () => mq.removeEventListener('change', onChange);
   }, [preference, area]);
 
+  // Paper is light: print in the light theme (dark tokens would print near-white text on white
+  // paper once the browser drops the backgrounds), and restore the theme afterwards.
+  useEffect(() => {
+    const root = document.documentElement;
+    let wasDark = false;
+    const beforePrint = () => {
+      wasDark = root.classList.contains('dark');
+      if (!wasDark) return;
+      root.classList.remove('dark');
+      root.style.colorScheme = 'light';
+    };
+    const afterPrint = () => {
+      if (!wasDark) return;
+      wasDark = false;
+      root.classList.add('dark');
+      root.style.colorScheme = 'dark';
+    };
+    window.addEventListener('beforeprint', beforePrint);
+    window.addEventListener('afterprint', afterPrint);
+    return () => {
+      window.removeEventListener('beforeprint', beforePrint);
+      window.removeEventListener('afterprint', afterPrint);
+    };
+  }, []);
+
   const setPreference = useCallback(
     (next: ThemePreference) => {
       if (fixed) return;

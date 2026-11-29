@@ -1,3 +1,5 @@
+// Before any schema is built (the browser CSP forbids zod's eval probe).
+import '../zod-config';
 import { z } from 'zod';
 import { CHECK_IN_STATES, SCAN_ACTIONS, SCAN_RESULTS, SCAN_SOURCES, SCAN_WARNINGS } from '../enums';
 

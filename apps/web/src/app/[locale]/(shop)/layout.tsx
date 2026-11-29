@@ -1,7 +1,6 @@
-import { getSetting } from '@tix/core';
+import { getSetting, getShopMediaAsset } from '@tix/core';
 import { protectEmailsInHtml } from '@tix/shared';
 import { Ticket, UserRound } from 'lucide-react';
-import { NextIntlClientProvider } from 'next-intl';
 import { getTranslations } from 'next-intl/server';
 import { cookies } from 'next/headers';
 import { Suspense, type ReactNode } from 'react';
@@ -18,6 +17,7 @@ import { HeaderCart } from '@/components/shop/header-cart';
 import { headerLinkClass } from '@/components/shop/header-styles';
 import { Link } from '@/i18n/navigation';
 import { resolveLocale } from '@/i18n/locale';
+import { ExtendMessages } from '@/i18n/extend-messages';
 import { pickMessages } from '@/i18n/messages';
 import { allowedSidebarItems } from '@/lib/admin-nav-access';
 import { getAdminSession } from '@/server/auth';
@@ -27,9 +27,10 @@ import { readMaintenance } from '@/server/maintenance-gate';
 import { QUEUE_TEST_COOKIE } from '@/server/shop-actor';
 import { descriptionToHtml } from '@/server/rich-text';
 import { FOOTER_RICH_TEXT_CLASS } from '@/lib/rich-text-styles';
-import { MediaThumb } from '@/components/media-image';
+import { MediaImage, MediaThumb } from '@/components/media-image';
 import { cn } from '@/lib/utils';
 import { PresenceBeacon } from '@/components/shop/presence-beacon';
+import { StickyHeaderOffset } from '@/components/shop/sticky-header-offset';
 import { HeaderSponsors, type SponsorView } from '@/components/shop/header-sponsors';
 import { SkipLink } from '@/components/skip-link';
 
@@ -73,6 +74,11 @@ export default async function ShopLayout({
     getSetting(core, 'sponsors'),
     getTranslations('common.a11y'),
   ]);
+  // Logo size (cached): the header reserves its width before the image loads (no sideways shift)
+  // and requests a variant that fits the rendered size.
+  const logo = branding.logoAssetId
+    ? await getShopMediaAsset(core, branding.logoAssetId).catch(() => null)
+    : null;
   const showCookieNotice =
     cookieNotice.enabled && cookieJar.get(COOKIE_NOTICE_COOKIE)?.value !== '1';
   // Signed-in admin users get a dashboard button (never while a restore holds the system).
@@ -105,15 +111,13 @@ export default async function ShopLayout({
   ].filter((l): l is { href: string; label: string } => !!l.href);
 
   return (
-    <NextIntlClientProvider
+    // `common` comes from the root layout; checkout / account texts only with the routes that
+    // use them (cart, checkout, orders, tickets, account layouts).
+    <ExtendMessages
       messages={await pickMessages([
-        'common',
         'shop',
         'queue',
         'cart',
-        'checkout',
-        'discount',
-        'account',
         // Only what the client components of the shop read (admin menu, form feedback): the whole
         // admin namespace is ~70 KB per page view.
         'admin.nav',
@@ -125,7 +129,11 @@ export default async function ShopLayout({
         {!adminSession && <PresenceBeacon />}
         <div className="flex min-h-dvh flex-col">
           <SkipLink label={tCommon('skipToContent')} />
-          <header className="sticky top-0 z-30 border-b bg-background/90 backdrop-blur">
+          <StickyHeaderOffset />
+          <header
+            data-shop-header
+            className="sticky top-0 z-30 border-b bg-background/90 backdrop-blur"
+          >
             <div className="mx-auto flex min-h-14 max-w-7xl flex-nowrap items-center gap-x-2 gap-y-1.5 px-3 py-2.5 sm:gap-x-4 sm:px-4">
               {/* Brand group: logo (or shop name) and the sponsors. Takes what the controls leave. */}
               <div className="flex min-w-28 flex-1 items-center gap-2 sm:gap-4">
@@ -138,7 +146,20 @@ export default async function ShopLayout({
                   )}
                   style={{ '--tix-h': `${branding.logoHeight}px` } as React.CSSProperties}
                 >
-                  {branding.logoAssetId ? (
+                  {branding.logoAssetId && logo?.width && logo.height ? (
+                    <MediaImage
+                      assetId={branding.logoAssetId}
+                      width={logo.width}
+                      height={logo.height}
+                      sizes={`${Math.ceil((branding.logoHeight * logo.width) / logo.height)}px`}
+                      loading="eager"
+                      alt={general.shopName}
+                      className={cn(
+                        'tix-header-image w-auto object-contain',
+                        hasSponsors ? 'max-w-full' : 'max-w-[45vw] sm:max-w-80',
+                      )}
+                    />
+                  ) : branding.logoAssetId ? (
                     <MediaThumb
                       assetId={branding.logoAssetId}
                       variantWidth={640}
@@ -302,6 +323,6 @@ export default async function ShopLayout({
           </footer>
         </div>
       </CartProvider>
-    </NextIntlClientProvider>
+    </ExtendMessages>
   );
 }

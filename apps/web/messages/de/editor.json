@@ -89,7 +89,8 @@
     "orientationMixed": "Die ausgewählten Reihen sind unterschiedlich ausgerichtet.",
     "seatRotation": "Drehung dieses Platzes (0° = nach oben). Plätze in Reihen werden über die Reihe gedreht.",
     "companionNoPartner": "Neben diesem Platz liegt kein Rollstuhlplatz. Wähle den zugehörigen Rollstuhlplatz, sonst ist der Platz auch einzeln buchbar.",
-    "specialSeatLabels": "Gilt für Editor und Shop. Die Platznummer selbst bleibt unverändert (Ticket, Warenkorb) – halte sie kurz; die Platzart nennt der Shop zusätzlich als Text."
+    "specialSeatLabels": "Gilt für Editor und Shop. Die Platznummer selbst bleibt unverändert (Ticket, Warenkorb) – halte sie kurz; die Platzart nennt der Shop zusätzlich als Text.",
+    "singleKeyShortcuts": "Werkzeug-Buchstaben, F und +/− wirken, solange der Editor den Fokus hat. Bei Spracheingabe ausschalten."
   },
   "panel": {
     "label": "Eigenschaften",
@@ -179,7 +180,10 @@
     "companionOf": "Gehört zu Rollstuhlplatz",
     "wheelchairLabel": "Rollstuhlplätze zeigen",
     "companionLabel": "Begleitplätze zeigen",
-    "shortText": "Text"
+    "shortText": "Text",
+    "x": "X-Position",
+    "y": "Y-Position",
+    "singleKeyShortcuts": "Einzeltasten-Kürzel"
   },
   "options": {
     "numbering": {
@@ -382,5 +386,14 @@
     "add": "Kategorie hinzufügen",
     "remove": "Kategorie entfernen",
     "defaultName": "Kategorie"
+  },
+  "move": {
+    "title": "Verschieben",
+    "up": "Nach oben verschieben",
+    "down": "Nach unten verschieben",
+    "left": "Nach links verschieben",
+    "right": "Nach rechts verschieben",
+    "large": "Große Schritte (×10)",
+    "hint": "Jeder Klick verschiebt die Auswahl um {step} Einheiten."
   }
 }

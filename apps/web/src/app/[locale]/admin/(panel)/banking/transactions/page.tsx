@@ -43,6 +43,12 @@ const STATUS_TABS: readonly BankTxMatchStatus[] = [
   'IGNORED',
 ];
 
+/** Own page title (WCAG 2.4.2): "<page> · Banking" – static, no data before the auth check. */
+export async function generateMetadata() {
+  const t = await getTranslations('banking');
+  return { title: `${t('transactions.title')} · ${t('title')}` };
+}
+
 export default async function TransactionsPage({
   params,
   searchParams,
@@ -165,6 +171,7 @@ export default async function TransactionsPage({
     >
       <StatusTabs label={t('transactions.statusTabs')} tabs={tabs} />
       <ListToolbar
+        resultStatus={t('transactions.total', { count: result.total })}
         data-testid="transactions-toolbar"
         search={{ value: filters.q, placeholder: t('transactions.searchPlaceholder') }}
         filters={
@@ -233,7 +240,7 @@ export default async function TransactionsPage({
               }
             />
           ) : (
-            <Table>
+            <Table label={t('transactions.title')}>
               <TableHeader>
                 <TableRow>
                   <TableHead>{t('transactions.columns.date')}</TableHead>

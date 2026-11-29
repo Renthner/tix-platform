@@ -131,7 +131,8 @@
       "cancelText": "Deine reservierten Plätze werden sofort freigegeben und können von anderen gekauft werden.",
       "keep": "Bestellung behalten",
       "cancelConfirm": "Bestellung abbrechen",
-      "cancelled": "Deine Bestellung wurde abgebrochen."
+      "cancelled": "Deine Bestellung wurde abgebrochen.",
+      "cancelling": "Bestellung wird storniert…"
     },
     "items": {
       "title": "Tickets",
@@ -245,7 +246,8 @@
       "passOnUntil": "Du kannst dieses Ticket noch bis {date} an jemand anderen weitergeben.",
       "transferred": "Dieses Ticket wurde an jemand anderen weitergegeben und ist nicht mehr gültig.",
       "void": "Dieses Ticket ist nicht mehr gültig."
-    }
+    },
+    "copied": "Kopiert"
   },
   "account": {
     "title": "Schneller bestellen mit Kundenkonto",
@@ -254,5 +256,7 @@
     "register": "Konto erstellen",
     "signedInAs": "Angemeldet als {name} ({email})",
     "myAccount": "Mein Konto"
-  }
+  },
+  "termsField": "AGB und Datenschutzerklärung",
+  "fixFields": "Bitte prüfe die markierten Felder."
 }

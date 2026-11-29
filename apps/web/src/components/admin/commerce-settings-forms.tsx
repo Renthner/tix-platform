@@ -737,7 +737,7 @@ export function PaypalTestForm({
         <p className="text-xs text-muted-foreground">{t('hint')}</p>
       </div>
       {state.status === 'ok' && (
-        <Alert>
+        <Alert role="status">
           <AlertDescription>
             <span className="block">{t('ok', { environment: te(state.environment) })}</span>
             {state.webhook === 'OK' && <span className="mt-1 block">{t('webhookOk')}</span>}
@@ -751,17 +751,17 @@ export function PaypalTestForm({
         </Alert>
       )}
       {state.status === 'notConfigured' && (
-        <Alert variant="destructive">
+        <Alert variant="destructive" role="alert">
           <AlertDescription>{t('notConfigured')}</AlertDescription>
         </Alert>
       )}
       {state.status === 'rejected' && (
-        <Alert variant="destructive">
+        <Alert variant="destructive" role="alert">
           <AlertDescription>{t('rejected')}</AlertDescription>
         </Alert>
       )}
       {state.status === 'failed' && (
-        <Alert variant="destructive">
+        <Alert variant="destructive" role="alert">
           <AlertDescription>
             <span className="block">{t('failed')}</span>
             <span className="mt-1 block font-mono text-xs break-all">{state.message}</span>
@@ -826,12 +826,12 @@ export function SmtpTestForm({
         </SubmitButton>
       </div>
       {state.status === 'success' && (
-        <Alert>
+        <Alert role="status">
           <AlertDescription>{t('success', { to: state.to })}</AlertDescription>
         </Alert>
       )}
       {state.status === 'error' && state.code === 'failed' && (
-        <Alert variant="destructive">
+        <Alert variant="destructive" role="alert">
           <AlertDescription>
             <span className="block font-medium">{t('failed')}</span>
             <span className="mt-1 block">{t(`kinds.${state.kind ?? 'other'}`)}</span>

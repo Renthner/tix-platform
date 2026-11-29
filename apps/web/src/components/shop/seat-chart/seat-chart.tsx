@@ -21,6 +21,7 @@ import {
   useId,
   useMemo,
   useRef,
+  useState,
   type KeyboardEvent,
   type FocusEvent,
   type PointerEvent,
@@ -100,6 +101,8 @@ export interface SeatChartProps {
   onSeatInfo?: (seat: PublicSeat) => void;
   /** Escape pressed inside the chart. */
   onEscape?: () => void;
+  /** Moves keyboard focus to a seat (and pans it into view) whenever `n` changes. */
+  focusRequest?: { seatId: string; n: number } | null;
 }
 
 /** 44 px touch targets on phones. */
@@ -121,6 +124,11 @@ const KEY_MAP: Record<string, SeatNavKey> = {
 };
 
 const ORPHAN_COLOR = '#dc2626';
+/**
+ * Seats in another cart differ from free seats by more than their fill colour (WCAG 1.4.1): a dashed
+ * dark outline, drawn in the shop plan, the box office / seat change plans and the legend alike.
+ */
+const IN_OTHER_CART_OUTLINE = '#3f3f46';
 
 /**
  * Seat numbers appear only when zoomed in very closely: a seat must be at least this many
@@ -132,9 +140,10 @@ const SEAT_MARKER_MIN_RADIUS_PX = 7;
 
 /**
  * One seat exactly as drawn in the chart. Also used for the legend swatches so that legend and
- * plan can never drift apart.
+ * plan can never drift apart. Memoised with primitive props (status, highlight, title): a seat
+ * state change re-renders only the seats whose state changed, not the whole plan.
  */
-export function SeatMark({
+export const SeatMark = memo(function SeatMark({
   seat,
   radius,
   showNumbers,
@@ -159,7 +168,8 @@ export function SeatMark({
   symbolIds: ReadonlySet<string>;
   colorOf: (categoryId: string | null) => string;
   colors: SeatColors;
-  status: (seatId: string) => SeatStatus;
+  /** State of this seat (ignored for blocked seats and seats without a category). */
+  status: SeatStatus;
   isHighlighted?: boolean;
   title?: string;
   sellBlocked?: boolean;
@@ -170,7 +180,7 @@ export function SeatMark({
     `M${x - radius * 0.5},${y - radius * 0.5}L${x + radius * 0.5},${y + radius * 0.5}M${x + radius * 0.5},${y - radius * 0.5}L${x - radius * 0.5},${y + radius * 0.5}`;
   const blockedFlag = (seat.f & SEAT_FLAG.BLOCKED) !== 0;
   const blocked = (blockedFlag && !(sellBlocked && seat.c)) || !seat.c;
-  const s = blocked ? 'taken' : status(seat.i);
+  const s = blocked ? 'taken' : status;
   const free = s === 'free';
   const mine = s === 'mine' || s === 'pending';
   const changeColor =
@@ -232,14 +242,7 @@ export function SeatMark({
         : {})}
     >
       {title && <title>{title}</title>}
-      {a11y && (
-        // Keyboard focus ring (shown by CSS on :focus-visible): white halo + dark ring, readable on
-        // the light sheet and on every seat colour.
-        <>
-          <circle cx={seat.x} cy={seat.y} r={radius * 1.55} className="tix-seat-focus-halo" />
-          <circle cx={seat.x} cy={seat.y} r={radius * 1.55} className="tix-seat-focus-ring" />
-        </>
-      )}
+      {/* The keyboard focus ring is one shared overlay of the chart (see `focusRing` in SeatChart). */}
       {symbolId ? (
         <>
           <use
@@ -279,6 +282,19 @@ export function SeatMark({
           {mine && !planText && <circle cx={seat.x} cy={seat.y} r={radius * 0.35} fill="#ffffff" />}
         </>
       )}
+      {s === 'locked' && !changeColor && !isHighlighted && (
+        <circle
+          cx={seat.x}
+          cy={seat.y}
+          r={radius * 1.12}
+          fill="none"
+          stroke={IN_OTHER_CART_OUTLINE}
+          strokeWidth={radius * 0.18}
+          strokeDasharray={`${radius * 0.42} ${radius * 0.3}`}
+          pointerEvents="none"
+          data-testid="seat-in-other-cart"
+        />
+      )}
       {showCross && <path d={cross(seat.x, seat.y)} stroke="#71717a" strokeWidth={radius * 0.2} />}
       {planText && (
         <text
@@ -302,7 +318,7 @@ export function SeatMark({
       )}
     </g>
   );
-}
+});
 
 const SeatLayer = memo(function SeatLayer({
   seats,
@@ -350,7 +366,7 @@ const SeatLayer = memo(function SeatLayer({
           symbolIds={symbolIds}
           colorOf={colorOf}
           colors={colors}
-          status={status}
+          status={status(seat.i)}
           isHighlighted={highlighted.has(seat.i)}
           title={seatTitle(seat)}
           sellBlocked={sellBlocked}
@@ -465,6 +481,24 @@ export function SeatChart(props: SeatChartProps) {
     [map.seats, map.sections, standingNodes],
   );
   const tabStop = useRef<string | null>(null);
+  // Keyboard focus ring: ONE overlay at the focused seat (instead of two hidden circles per seat –
+  // thousands of extra nodes to style on every change). Shown while the seat is :focus-visible.
+  const [focusRing, setFocusRing] = useState<{ x: number; y: number } | null>(null);
+  const updateFocusRing = useCallback(
+    (el: Element, id: string) => {
+      const seat = el.matches(':focus-visible') ? seatById.get(id) : undefined;
+      setFocusRing((prev) =>
+        !seat
+          ? null
+          : prev && prev.x === seat.x && prev.y === seat.y
+            ? prev
+            : { x: seat.x, y: seat.y },
+      );
+    },
+    [seatById],
+  );
+  // A new plan may have moved or removed the focused seat.
+  useEffect(() => setFocusRing(null), [map]);
   const seatEl = useCallback(
     (id: string) =>
       svgRef.current?.querySelector<SVGGElement>(`[data-seat-nav="${id.replace(/"/g, '')}"]`) ??
@@ -506,6 +540,14 @@ export function SeatChart(props: SeatChartProps) {
     // eslint-disable-next-line react-hooks/exhaustive-deps
     [pan.ensureVisible, radius, nodePoint, seatEl, setTabStop],
   );
+  // "Show seats" of the selection rule alert: focus the requested seat.
+  const { focusRequest } = props;
+  useEffect(() => {
+    if (focusRequest) focusSeat(focusRequest.seatId);
+    // Only a new request (n) moves focus.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [focusRequest?.n]);
+
   // Keep a valid tab stop after the plan or the seat states changed.
   const { statusVersion } = props;
   useEffect(() => {
@@ -532,6 +574,8 @@ export function SeatChart(props: SeatChartProps) {
     const el = (e.target as Element).closest?.('[data-seat-nav]');
     const id = el?.getAttribute('data-seat-nav');
     if (!el || !id) return;
+    // Keyboard use after a mouse click makes the focused seat :focus-visible.
+    updateFocusRing(el, id);
     const navKey = e.ctrlKey ? (e.key === 'Home' ? 'first' : 'last') : KEY_MAP[e.key];
     if (navKey) {
       e.preventDefault();
@@ -561,6 +605,7 @@ export function SeatChart(props: SeatChartProps) {
     const id = el?.getAttribute('data-seat-nav');
     if (!el || !id) return;
     setTabStop(id);
+    updateFocusRing(el, id);
     // Tab entry / Shift+Tab into a seat that is off screen: bring it into view.
     if (el.matches(':focus-visible')) {
       const point = nodePoint(id);
@@ -570,17 +615,21 @@ export function SeatChart(props: SeatChartProps) {
   };
   const onBlur = (e: FocusEvent<SVGSVGElement>) => {
     if (!accessible) return;
-    if (!svgRef.current?.contains(e.relatedTarget as Node | null)) onFocusSeat?.(null);
+    if (!svgRef.current?.contains(e.relatedTarget as Node | null)) {
+      setFocusRing(null);
+      onFocusSeat?.(null);
+    }
   };
 
   return (
-    <div className="relative h-[65vh] min-h-[360px] w-full overflow-hidden rounded-lg border bg-paper">
+    // Fixed-size box: layout / paint containment keeps seat changes from reflowing the page.
+    <div className="tix-plan-sheet relative h-[65vh] min-h-[360px] supports-[height:1svh]:h-[65svh] w-full overflow-hidden rounded-lg border bg-paper [contain:layout_paint]">
       {accessible && props.keyboardHelp && (
         <p id={helpId} className="sr-only">
           {props.keyboardHelp}
         </p>
       )}
-      <div className="absolute right-3 top-3 z-10 flex flex-col gap-1">
+      <div className="tix-plan-controls absolute right-3 top-3 z-10 flex flex-col gap-1">
         <Button
           size="icon"
           variant="secondary"
@@ -663,6 +712,27 @@ export function SeatChart(props: SeatChartProps) {
           sellBlocked={props.sellBlocked}
           seatLabel={props.seatLabel}
         />
+        {focusRing && (
+          // White halo + dark ring, readable on the light sheet and on every seat colour.
+          <g
+            aria-hidden="true"
+            className="tix-seat-focus-indicator"
+            data-testid="seat-focus-indicator"
+          >
+            <circle
+              cx={focusRing.x}
+              cy={focusRing.y}
+              r={radius * 1.55}
+              className="tix-seat-focus-halo"
+            />
+            <circle
+              cx={focusRing.x}
+              cy={focusRing.y}
+              r={radius * 1.55}
+              className="tix-seat-focus-ring"
+            />
+          </g>
+        )}
         {standingNodes.length > 0 && props.standingLabel && (
           <StandingNavLayer
             sections={standingNodes.map((n) => n.section)}

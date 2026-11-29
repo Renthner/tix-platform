@@ -12,7 +12,8 @@ import {
   type ReactNode,
 } from 'react';
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from '@/components/ui/dialog';
-import { useRouter } from '@/i18n/navigation';
+import { Link, useRouter } from '@/i18n/navigation';
+import { isImeComposing } from '@/lib/keyboard';
 import { cn } from '@/lib/utils';
 import type { AdminSearchResponse } from '@/app/api/admin/search/route';
 import type { PaletteEntry } from '@/server/admin/palette';
@@ -77,6 +78,11 @@ export function CommandPalette({ entries }: { entries: PaletteEntry[] }) {
         // Rich-text editors may bind Mod-K themselves (links).
         const target = e.target as HTMLElement | null;
         if (target?.isContentEditable) return;
+        // Never stack the palette on top of another open modal dialog.
+        const otherDialog = document.querySelector(
+          '[role="dialog"][data-state="open"]:not([data-testid="admin-search"])',
+        );
+        if (otherDialog) return;
         e.preventDefault();
         setOpen((o) => !o);
       }
@@ -197,6 +203,8 @@ export function CommandPalette({ entries }: { entries: PaletteEntry[] }) {
       setActive(Math.max(options.length - 1, 0));
     } else if (e.key === 'Enter') {
       e.preventDefault();
+      // The Enter that confirms an IME composition (CJK names) must not open a result.
+      if (isImeComposing(e)) return;
       go(options[active]);
     }
   };
@@ -283,21 +291,33 @@ export function CommandPalette({ entries }: { entries: PaletteEntry[] }) {
                         aria-selected={index === active}
                         data-index={index}
                         onMouseMove={() => setActive(index)}
-                        onClick={() => go(option)}
                         className={cn(
-                          'flex cursor-pointer items-center gap-2 rounded-sm px-2 py-1.5 text-sm',
+                          'rounded-sm text-sm',
                           index === active && 'bg-accent text-accent-foreground',
                         )}
                       >
-                        <span className="text-muted-foreground">{option.icon}</span>
-                        <span className="min-w-0 flex-1">
-                          <span className="block truncate">{option.label}</span>
-                          {option.hint && (
-                            <span className="block truncate text-xs text-muted-foreground">
-                              {option.hint}
-                            </span>
-                          )}
-                        </span>
+                        {/* A real link: Ctrl/middle click opens a new tab, "copy link" works.
+                            Keyboard focus stays in the combobox (aria-activedescendant). */}
+                        <Link
+                          href={option.href}
+                          tabIndex={-1}
+                          onClick={(e) => {
+                            if (e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
+                            setOpen(false);
+                            setQuery('');
+                          }}
+                          className="flex items-center gap-2 px-2 py-1.5"
+                        >
+                          <span className="text-muted-foreground">{option.icon}</span>
+                          <span className="min-w-0 flex-1">
+                            <span className="block truncate">{option.label}</span>
+                            {option.hint && (
+                              <span className="block truncate text-xs text-muted-foreground">
+                                {option.hint}
+                              </span>
+                            )}
+                          </span>
+                        </Link>
                       </li>
                     ))}
                   </ul>
@@ -314,6 +334,12 @@ export function CommandPalette({ entries }: { entries: PaletteEntry[] }) {
                   ? t('minChars')
                   : t('footer')}
           </div>
+          {/* Number of hits for screen readers once the (live) results arrived. */}
+          <p className="sr-only" role="status">
+            {needle && !loading && !failed && options.length > 0
+              ? t('count', { count: options.length })
+              : ''}
+          </p>
         </DialogContent>
       </Dialog>
     </>

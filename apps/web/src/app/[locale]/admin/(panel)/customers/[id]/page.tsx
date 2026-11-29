@@ -218,7 +218,7 @@ export default async function CustomerDetailPage({
           {view.orders.length === 0 ? (
             <EmptyState icon={Receipt} size="sm" title={t('orders.empty')} />
           ) : (
-            <Table>
+            <Table label={t('orders.title')}>
               <TableHeader>
                 <TableRow>
                   <TableHead>{t('orders.number')}</TableHead>

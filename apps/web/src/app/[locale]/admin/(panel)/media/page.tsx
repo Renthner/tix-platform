@@ -158,6 +158,7 @@ export default async function MediaPage({
         </Card>
 
         <ListToolbar
+          resultStatus={t('results', { count: list.total })}
           data-testid="media-toolbar"
           search={{ value: search, placeholder: t('searchPlaceholder'), label: t('search') }}
           filters={
