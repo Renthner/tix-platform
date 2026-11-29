@@ -21,7 +21,8 @@
     "EVENT_ARCHIVED": "An archived event cannot be cancelled.",
     "EVENT_NOT_LIVE": "Only published or postponed events can be postponed.",
     "TEST_ORDERS_PRESENT": "The event still has test orders.",
-    "INTERNAL_ERROR": "Something went wrong. Please try again."
+    "INTERNAL_ERROR": "Something went wrong. Please try again.",
+    "DEMO_MODE": "Not available in the public demo: the shows stay on sale for every visitor."
   },
   "feedback": {
     "messageQueued": "Message queued for delivery.",

@@ -9,7 +9,7 @@ import type { AdminRole } from '@tix/shared';
  * Kept free of runtime imports: the unit test runs this file directly with Node.
  */
 export const SETTINGS_TAB_GROUPS = [
-  { group: 'shop', tabs: ['general', 'organizer', 'seo', 'cookies'] },
+  { group: 'shop', tabs: ['general', 'organizer', 'legal', 'seo', 'cookies'] },
   { group: 'design', tabs: ['appearance', 'startPage', 'shopLayout', 'sponsors', 'seatDisplay'] },
   {
     group: 'sales',

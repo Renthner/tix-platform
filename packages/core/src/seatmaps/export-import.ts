@@ -26,6 +26,7 @@ import { and, count, eq, inArray, isNull } from 'drizzle-orm';
 import { DomainError, requireCapability, type CoreContext } from '../context';
 import { findMediaAssetByHash, getMediaAsset, loadMediaBytes, uploadMediaAsset } from '../media';
 import { deleteMediaAsset } from '../media-admin';
+import { assertDemoUploadAllowed } from '../demo/mode';
 import { sanitizeSvg } from '../symbols';
 import { SaveAbort, applySeatMapDocument, getSeatMapMeta, loadSeatMapDocument } from './document';
 
@@ -515,6 +516,8 @@ export async function resolveSymbols(
       name = `${s.name.slice(0, 110)} (${n})`;
     }
     names.add(name.toLowerCase());
+    // Public demo: no new symbols from visitors (reusing existing ones above is fine).
+    await assertDemoUploadAllowed(tx, userId);
     const [row] = await tx
       .insert(svgSymbols)
       .values({

@@ -7,8 +7,17 @@ import {
   hasSecretSetting,
   isMetricsEnabled,
   isNonPublicAddress,
+  loadLegalTemplateInput,
 } from '@tix/core';
-import { EMAIL_LOGO_MIMES, isPublicMediaKind } from '@tix/shared';
+import {
+  EMAIL_LOGO_MIMES,
+  LEGAL_PAGE_KINDS,
+  SUPPORTED_LOCALES,
+  effectiveLegalEntry,
+  isPublicMediaKind,
+  renderImprintTemplate,
+  renderPrivacyTemplate,
+} from '@tix/shared';
 import { getTranslations } from 'next-intl/server';
 import { cookies } from 'next/headers';
 import { notFound } from 'next/navigation';
@@ -32,6 +41,7 @@ import {
 } from '@/components/admin/global-translation-pane';
 import { AdminPageHeader } from '@/components/admin/page-header';
 import { PrivacySettingsForm } from '@/components/admin/customers/customer-forms';
+import { LegalPagesSettingsForm } from '@/components/admin/legal-pages-form';
 import { Button } from '@/components/ui/button';
 import { BrandingSettingsForm, SponsorsSettingsForm } from '@/components/admin/branding-forms';
 import {
@@ -90,6 +100,7 @@ import {
   sendTestEmailAction,
   testPayPalConnectionAction,
 } from '@/server/admin/settings';
+import { saveLegalPagesAction } from '@/server/admin/legal-pages';
 import { restoreSetupChecklistAction } from '@/server/admin/setup-checklist';
 import {
   checkAppleWalletAction,
@@ -275,9 +286,6 @@ async function TabContent({
                   brandColorDark: branding.brandColorDark,
                   themeMode: branding.themeMode,
                   defaultTheme: branding.defaultTheme,
-                  imprintUrl: branding.imprintUrl,
-                  privacyUrl: branding.privacyUrl,
-                  termsUrl: branding.termsUrl,
                   footerText: descriptionToHtml(branding.footerText),
                 }}
               />,
@@ -379,6 +387,49 @@ async function TabContent({
           initial={await getSetting(core, 'organizer')}
         />,
       );
+    case 'legal': {
+      const [pages, branding, general, templateInput] = await Promise.all([
+        getSetting(core, 'legalPages'),
+        getSetting(core, 'branding'),
+        getSetting(core, 'general'),
+        loadLegalTemplateInput(core),
+      ]);
+      const perLocale = (render: (locale: string) => string) =>
+        Object.fromEntries(SUPPORTED_LOCALES.map((loc) => [loc, render(loc)]));
+      return (
+        <SettingsSection id="legalPages" title={t('legalPages.title')} hideHeading>
+          <LegalPagesSettingsForm
+            action={saveLegalPagesAction}
+            initial={{
+              defaultLocale: general.defaultLocale,
+              pages: Object.fromEntries(
+                LEGAL_PAGE_KINDS.map((kind) => {
+                  // Pages never saved here show the legacy URL of the branding settings.
+                  const entry = effectiveLegalEntry(kind, pages, branding);
+                  return [
+                    kind,
+                    {
+                      mode: entry.mode,
+                      url: entry.url ?? '',
+                      content: Object.fromEntries(
+                        Object.entries(entry.content).map(([loc, html]) => [
+                          loc,
+                          descriptionToHtml(html),
+                        ]),
+                      ),
+                    },
+                  ];
+                }),
+              ) as React.ComponentProps<typeof LegalPagesSettingsForm>['initial']['pages'],
+            }}
+            templates={{
+              imprint: perLocale((loc) => renderImprintTemplate(templateInput, loc)),
+              privacy: perLocale((loc) => renderPrivacyTemplate(templateInput, loc)),
+            }}
+          />
+        </SettingsSection>
+      );
+    }
     case 'checkout':
     case 'waitlist': {
       const detectedIp = await clientIp();

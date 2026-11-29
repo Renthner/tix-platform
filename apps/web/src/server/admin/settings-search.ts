@@ -5,6 +5,7 @@ import type { SettingsTab } from '@/lib/settings-tabs';
 const SOURCES: Record<SettingsTab, readonly (readonly string[])[]> = {
   general: [['admin', 'settings', 'general']],
   organizer: [['admin', 'settings', 'organizer']],
+  legal: [['admin', 'settings', 'legalPages']],
   seo: [['admin', 'settings', 'seo']],
   cookies: [['admin', 'settings', 'cookieNotice']],
   appearance: [['admin', 'settings', 'branding']],

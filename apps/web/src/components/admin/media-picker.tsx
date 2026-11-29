@@ -27,6 +27,7 @@ const ERROR_CODES = [
   'FILE_REQUIRED',
   'KIND_INVALID',
   'FORBIDDEN',
+  'DEMO_MODE',
 ] as const;
 
 export interface MediaPickerProps {

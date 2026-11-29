@@ -198,7 +198,7 @@ export async function loginAction(
   // The form also signs in admin accounts, so the admin sign-in limits apply as well.
   // The strict limits are keyed by client (IPv6 as /64) and address + client, so a stranger
   // hammering an address cannot lock the owner out from elsewhere; see `loginThrottled`.
-  if (await loginThrottled(emailSubject(email.data), ip, ['customer', 'admin'])) {
+  if (await loginThrottled(emailSubject(email.data), ip, ['customer', 'admin'], email.data)) {
     return fail('RATE_LIMITED');
   }
   let result: Awaited<ReturnType<typeof checkSharedLogin>>;

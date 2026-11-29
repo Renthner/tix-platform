@@ -1,0 +1,16 @@
+# TIX Platform - public demo kit (docs/operations/DEMO.md).
+# Every 6 hours (04:00, 10:00, 16:00, 22:00 Berlin time, whatever time zone the server uses -
+# Oracle images use UTC): a public demo should not carry a stranger's changes for a whole day.
+# Keep TIX_DEMO_RESET_TIMES in .env in line with it (shown in the banner). Once a night only:
+# install tix-demo-reset.timer.d/nightly.conf as well.
+[Unit]
+Description=Reset the TIX public demo every 6 hours
+
+[Timer]
+OnCalendar=*-*-* 04,10,16,22:00:00 Europe/Berlin
+# A missed run (server off) is not repeated: the next one comes at the next slot.
+Persistent=false
+Unit=tix-demo-reset.service
+
+[Install]
+WantedBy=timers.target

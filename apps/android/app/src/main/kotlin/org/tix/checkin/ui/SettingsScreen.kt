@@ -102,6 +102,18 @@ fun SettingsScreen(vm: MainViewModel) {
         } else {
             Text(stringResource(R.string.settings_version, BuildConfig.VERSION_NAME, BuildConfig.VERSION_CODE))
         }
+        // AGPL-3.0 § 13: link to the source code of the repository the app was built from (or the server's).
+        val sourceRepository = vm.settings.effectiveRepository()
+        if (sourceRepository.isNotEmpty()) {
+            TextButton(
+                onClick = {
+                    runCatching { context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse("https://github.com/$sourceRepository"))) }
+                },
+                modifier = Modifier.heightIn(min = 48.dp),
+            ) { Text(stringResource(R.string.settings_source_code)) }
+        } else {
+            Text(stringResource(R.string.settings_license), style = MaterialTheme.typography.bodySmall)
+        }
         if (updateConfig.source == org.tix.checkin.core.UpdateSource.GITHUB) {
             Text(stringResource(R.string.settings_update_source_github, vm.settings.effectiveRepository().ifEmpty { "-" }), style = MaterialTheme.typography.bodySmall)
             // Same decision as MainViewModel.checkUpdate: the picker matters only without a usable server version / own version.

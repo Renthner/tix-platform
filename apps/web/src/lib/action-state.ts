@@ -65,6 +65,7 @@ export const FORM_ERROR_CODES = [
   'contingentCategoryInUse',
   'contingentConflict',
   'admissionNotSellable',
+  'demoMode',
 ] as const;
 export type FormErrorCode = (typeof FORM_ERROR_CODES)[number];
 

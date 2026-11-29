@@ -7,9 +7,16 @@ willkommen.
 
 ## Lizenz
 
-TIX ist quelloffen unter der [PolyForm Shield License 1.0.0](../LICENSE) verfügbar. Mit deinem
-Beitrag stimmst du zu, dass er unter derselben Lizenz bereitgestellt wird. Lies bitte zuerst die
-Übersicht „Erlaubt / nicht erlaubt" in der [README](../README.de.md#lizenz).
+TIX ist freie Software unter der [GNU Affero General Public License v3.0 only](../LICENSE)
+(AGPL-3.0-only). Inbound = Outbound: Mit deinem Beitrag stimmst du zu, dass er ebenfalls unter der
+AGPL-3.0-only lizenziert wird. Lies bitte zuerst die Zusammenfassung in einfachen Worten in der
+[README](../README.de.md#lizenz).
+
+Wer eine **veränderte** Version als Netzwerkdienst betreibt (z. B. den eigenen Ticketshop), muss den
+Nutzerinnen und Nutzern des Shops den vollständigen Quellcode anbieten (AGPL-3.0 § 13). Das
+Kontomenü im Admin-Portal verlinkt das Update-Repository (Einstellungen → Allgemein, leer = das
+Repository, aus dem das Release gebaut wurde); trage dort dein öffentliches Fork ein und verlinke es
+zusätzlich im Shop-Footer.
 
 ## Entwicklungsumgebung
 

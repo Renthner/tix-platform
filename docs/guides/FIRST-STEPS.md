@@ -13,6 +13,7 @@ done. Installing the server itself is covered in [INSTALL.md](../operations/INST
 | Checklist step              | Where in the admin                                           | Details in this guide                                 |
 | --------------------------- | ------------------------------------------------------------ | ----------------------------------------------------- |
 | Organiser details           | **Settings → Organiser**                                     | [Step 2](#2-organiser-details-and-branding)           |
+| Imprint and privacy policy  | **Settings → Legal pages**                                   | [Step 2](#2-organiser-details-and-branding)           |
 | E-mail delivery             | **Settings → E-mail (SMTP)**                                 | [Step 3](#3-e-mail-delivery)                          |
 | Payment method              | **Settings → PayPal** / **Bank transfer**, **Bank & review** | [Step 4](#4-payment-methods)                          |
 | Check-in app server address | **Settings → Scanner app**                                   | [Step 5](#5-security-backups-and-the-scanner-address) |
@@ -35,9 +36,16 @@ you create events.
 1. **Settings → Organiser**: enter the legal name, address, e-mail and, if you have them, VAT ID or
    tax number. These details are printed on invoices and in e-mail footers.
 2. **Settings → Branding**: upload a logo and favicon, pick the brand colour and decide whether
-   visitors may switch between a light and a dark theme. Enter the links to your imprint, privacy
-   policy and terms – the checkout links to the terms when acceptance is required.
-3. Optional: **Settings → Start page**, **Event list**, **Sponsors** and **Seat colours** change
+   visitors may switch between a light and a dark theme.
+3. **Settings → Legal pages**: a public shop needs an imprint and a privacy policy (the first-steps
+   checklist reminds you). For each page (imprint, privacy policy, terms) choose a **built-in
+   page** or a **link to an external page**. A built-in page is written in the rich-text editor,
+   per language (languages without text show the default language's text); **Insert template**
+   fills a starting text from your organiser details and the features you switched on. The
+   templates are a starting point, **not legal advice**: replace every `[placeholder]` and have
+   the text reviewed. The footer, the checkout checkbox, the cookie page and the e-mail footers
+   link to what you choose here; built-in pages live at `/imprint`, `/privacy` and `/terms`.
+4. Optional: **Settings → Start page**, **Event list**, **Sponsors** and **Seat colours** change
    how the shop looks.
 
 ## 3. E-mail delivery

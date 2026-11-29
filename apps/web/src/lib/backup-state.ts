@@ -25,7 +25,8 @@ export type BackupActionState =
         | 'protected'
         | 'sourceKeysInvalid'
         | 'sourceKeysDisabled'
-        | 'twoFactorSetupRequired';
+        | 'twoFactorSetupRequired'
+        | 'demoMode';
       /** Technical detail of connection errors (never contains secrets). */
       detail?: string;
       at: number;

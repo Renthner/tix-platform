@@ -1,4 +1,4 @@
-import { getSetting, getShopMediaAsset } from '@tix/core';
+import { getLegalLinks, getSetting, getShopMediaAsset } from '@tix/core';
 import { protectEmailsInHtml } from '@tix/shared';
 import { Ticket, UserRound } from 'lucide-react';
 import { getTranslations } from 'next-intl/server';
@@ -24,6 +24,7 @@ import { getAdminSession } from '@/server/auth';
 import { getCore } from '@/server/core';
 import { getCustomerSession } from '@/server/customer-session';
 import { readMaintenance } from '@/server/maintenance-gate';
+import { shopCreditUrl } from '@/server/updates';
 import { QUEUE_TEST_COOKIE } from '@/server/shop-actor';
 import { descriptionToHtml } from '@/server/rich-text';
 import { FOOTER_RICH_TEXT_CLASS } from '@/lib/rich-text-styles';
@@ -33,6 +34,7 @@ import { PresenceBeacon } from '@/components/shop/presence-beacon';
 import { StickyHeaderOffset } from '@/components/shop/sticky-header-offset';
 import { HeaderSponsors, type SponsorView } from '@/components/shop/header-sponsors';
 import { SkipLink } from '@/components/skip-link';
+import { DemoBanner } from '@/components/demo-banner';
 
 export default async function ShopLayout({
   children,
@@ -58,6 +60,7 @@ export default async function ShopLayout({
     cookieJar,
     sponsors,
     tCommon,
+    legalLinks,
   ] = await Promise.all([
     getSetting(core, 'general'),
     getSetting(core, 'branding'),
@@ -73,6 +76,7 @@ export default async function ShopLayout({
     cookies(),
     getSetting(core, 'sponsors'),
     getTranslations('common.a11y'),
+    getLegalLinks(core),
   ]);
   // Logo size (cached): the header reserves its width before the image loads (no sideways shift)
   // and requests a variant that fits the rendered size.
@@ -104,11 +108,11 @@ export default async function ShopLayout({
     sponsors.label[general.defaultLocale as 'en' | 'de'] ||
     '';
   const hasSponsors = sponsorItems.length > 0;
-  const legal = [
-    { href: branding.imprintUrl, label: t('imprint') },
-    { href: branding.privacyUrl, label: t('privacy') },
-    { href: branding.termsUrl, label: t('terms') },
-  ].filter((l): l is { href: string; label: string } => !!l.href);
+  // Built-in pages (Settings → Legal pages) or the configured external URLs.
+  const legal = (['imprint', 'privacy', 'terms'] as const).flatMap((kind) => {
+    const target = legalLinks[kind];
+    return target ? [{ ...target, label: t(kind) }] : [];
+  });
 
   return (
     // `common` comes from the root layout; checkout / account texts only with the routes that
@@ -129,6 +133,7 @@ export default async function ShopLayout({
         {!adminSession && <PresenceBeacon />}
         <div className="flex min-h-dvh flex-col">
           <SkipLink label={tCommon('skipToContent')} />
+          <DemoBanner variant="shop" />
           <StickyHeaderOffset />
           <header
             data-shop-header
@@ -295,13 +300,19 @@ export default async function ShopLayout({
                       key={l.label}
                       className="after:ml-2 after:text-border after:content-['•'] last:after:content-none"
                     >
-                      <a
-                        href={l.href}
-                        className="py-1 hover:text-foreground hover:underline"
-                        rel="noopener"
-                      >
-                        {l.label}
-                      </a>
+                      {l.internal ? (
+                        <Link href={l.href} className="py-1 hover:text-foreground hover:underline">
+                          {l.label}
+                        </Link>
+                      ) : (
+                        <a
+                          href={l.href}
+                          className="py-1 hover:text-foreground hover:underline"
+                          rel="noopener"
+                        >
+                          {l.label}
+                        </a>
+                      )}
                     </li>
                   ))}
                   <li>
@@ -319,6 +330,18 @@ export default async function ShopLayout({
                   </li>
                 </ul>
               </nav>
+            </div>
+            {/* Software credit + source code link (AGPL-3.0 § 13): always shown, not configurable. */}
+            <div className="mx-auto max-w-7xl px-4 pb-4 text-xs">
+              <a
+                href={shopCreditUrl(general.updateRepository)}
+                target="_blank"
+                rel="noopener"
+                className="py-1 hover:text-foreground hover:underline"
+              >
+                {t('poweredBy')}
+                <span className="sr-only"> {t('newTab')}</span>
+              </a>
             </div>
           </footer>
         </div>

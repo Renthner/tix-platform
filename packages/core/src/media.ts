@@ -1,4 +1,5 @@
 import { createHash, randomBytes } from 'node:crypto';
+import { assertDemoUploadAllowed } from './demo/mode';
 import { mediaAssets, type Executor } from '@tix/db';
 import {
   MEDIA_ACCEPTED_MIME,
@@ -162,6 +163,8 @@ export async function uploadMediaAsset(
 
   const existing = await findMediaAssetByHash(ctx.db, input.kind, sha256);
   if (existing) return existing;
+  // Public demo: no new files from visitors (re-importing an exported demo image is fine above).
+  await assertDemoUploadAllowed(ctx.db, input.userId);
 
   const master = await normaliseUpload(bytes, info);
   // Hash of the bytes that are actually stored (differs from `sha256` when they were normalised).

@@ -8,6 +8,7 @@
     "terms": "Terms",
     "cookies": "Cookies",
     "findOrder": "Find my order",
+    "poweredBy": "Powered by TIX Platform",
     "draftBanner": "Draft – visible to super admins only. Orders are test orders.",
     "sponsors": "Sponsors",
     "sponsorPrevious": "Previous sponsor",
@@ -89,6 +90,13 @@
     "ip": "To protect the shop against abuse, the IP address of your requests is processed briefly for rate limiting. For this it is kept in short-lived counters only and not stored long-term. When you place an order, the IP address is stored with the order as part of the order record.",
     "privacy": "For more information please read our privacy policy.",
     "noticeLabel": "Cookie notice"
+  },
+  "legal": {
+    "titles": {
+      "imprint": "Imprint",
+      "privacy": "Privacy policy",
+      "terms": "Terms and conditions"
+    }
   },
   "home": {
     "title": "Upcoming events",

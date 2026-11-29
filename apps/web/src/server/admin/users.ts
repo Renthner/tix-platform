@@ -17,6 +17,7 @@ import { z } from 'zod';
 import { redirect } from '@/i18n/navigation';
 import type { SecurityState } from '@/lib/security-state';
 import { requireAdmin } from '@/server/auth';
+import { demoLocked } from '@/server/demo';
 import { getCore } from '@/server/core';
 import { clientIp } from '@/server/http';
 import { fail, guarded, ok } from '@/server/security-action';
@@ -44,6 +45,8 @@ function readRoles(fd: FormData): AdminRole[] {
 
 export async function inviteUserAction(_prev: SecurityState, fd: FormData): Promise<SecurityState> {
   const { actor, locale } = await superAdmin();
+  // Public demo: no admin accounts are added or changed.
+  if (demoLocked()) return fail('DEMO_MODE');
   const parsed = z
     .object({
       email: z.string().trim().toLowerCase().max(254).pipe(z.email()),
@@ -66,6 +69,8 @@ export async function updateUserAction(
   fd: FormData,
 ): Promise<SecurityState> {
   const { actor } = await superAdmin();
+  // Public demo: no admin accounts are added or changed.
+  if (demoLocked()) return fail('DEMO_MODE');
   const name = String(fd.get('displayName') ?? '').trim();
   const roles = readRoles(fd);
   if (!userId.safeParse(id).success || name === '' || name.length > 120 || roles.length === 0) {
@@ -94,6 +99,8 @@ export async function userOperationAction(
   operation: UserOperation,
 ): Promise<SecurityState> {
   const { actor, locale } = await superAdmin();
+  // Public demo: no admin accounts are added or changed.
+  if (demoLocked()) return fail('DEMO_MODE');
   if (!userId.safeParse(id).success) return fail('VALIDATION');
   const core = getCore();
   const result = await guarded(async () => {

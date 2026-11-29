@@ -113,6 +113,7 @@ export * from './translations-admin';
 export * from './scanner';
 export * from './reports';
 export * from './setup-checklist';
+export * from './legal-pages';
 export * from './custom-html';
 export * from './statistics';
 export * from './updates';
@@ -121,3 +122,14 @@ export * from './discounts/cart-codes';
 export * from './discounts/admin';
 export * from './audit/audit-log';
 export * from './demo-orders';
+export * from './demo/mode';
+export * from './demo/seed';
+export { DEMO_COVERS, demoArtworkSvg, renderDemoArtwork, type DemoCoverKey } from './demo/art';
+export {
+  DEMO_LOBBY_SLUG,
+  enableDemoQueue,
+  seedDemoContent,
+  spreadDemoOrderHistory,
+  type DemoAssets,
+  type DemoContentOptions,
+} from './demo/lindenhafen';

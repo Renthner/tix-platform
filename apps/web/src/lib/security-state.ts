@@ -29,6 +29,7 @@ export const SECURITY_ERROR_CODES = [
   'PASSKEY_EXISTS',
   'PASSKEY_NOT_FOUND',
   'PASSKEYS_UNAVAILABLE',
+  'DEMO_MODE',
 ] as const;
 export type SecurityErrorCode = (typeof SECURITY_ERROR_CODES)[number];
 

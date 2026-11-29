@@ -16,6 +16,7 @@ Jedes Dokument gibt es auf Englisch (`NAME.md`) und Deutsch (`NAME.de.md`) neben
 | Releases              | Versionsschema, Kanäle (`next`, `stable`), Downloads prüfen, Updates                      | [DE](operations/RELEASES.de.md) · [EN](operations/RELEASES.md)                         |
 | Admin-Sicherheit      | Admin-Anmeldung: Passkeys, Zwei-Faktor-Authentifizierung, Rollen                          | [DE](operations/ADMIN-SECURITY.de.md) · [EN](operations/ADMIN-SECURITY.md)             |
 | Lasttest              | Lasttest gegen einen echten Server (Lasttest-Modus, Journey-Test), isolierter Stack       | [DE](operations/LOAD-TEST.de.md) · [EN](operations/LOAD-TEST.md)                       |
+| Öffentliche Demo      | Öffentlicher Demo-Server mit automatischem Zurücksetzen (Oracle Cloud Always Free)        | [DE](operations/DEMO.de.md) · [EN](operations/DEMO.md)                                 |
 
 ## Die Plattform nutzen (`guides/`)
 

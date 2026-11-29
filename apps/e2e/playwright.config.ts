@@ -30,7 +30,20 @@ export default defineConfig({
     locale: 'en-US',
     viewport: { width: 1440, height: 900 },
   },
-  projects: [
+  // E2E_DEMO=1 (scripts/e2e/run-demo.mjs): only the public demo smoke test against the demo kit.
+  projects: process.env.E2E_DEMO === '1' ? [demoProject()] : defaultProjects(),
+});
+
+function demoProject() {
+  return {
+    name: 'demo',
+    testMatch: /demo\.spec\.ts/,
+    use: { ...devices['Desktop Chrome'], viewport: { width: 1440, height: 900 } },
+  };
+}
+
+function defaultProjects() {
+  return [
     { name: 'setup', testMatch: /auth\.setup\.ts/ },
     {
       name: 'shop',
@@ -41,7 +54,7 @@ export default defineConfig({
     {
       name: 'admin',
       testMatch:
-        /(admin|admin-shell|admin-cleanup|admin-test-purchase|admission|discounts|ticket-self-service|waitlist|waitlist-banner|branding|csp|media|statistics|live-data|theme|admin-alerts|page-cache)\.spec\.ts/,
+        /(admin|admin-shell|admin-cleanup|admin-test-purchase|admission|discounts|ticket-self-service|waitlist|waitlist-banner|branding|csp|media|statistics|live-data|theme|admin-alerts|page-cache|legal)\.spec\.ts/,
       use: {
         ...devices['Desktop Chrome'],
         viewport: { width: 1440, height: 900 },
@@ -72,5 +85,5 @@ export default defineConfig({
       },
       dependencies: ['a11y'],
     },
-  ],
-});
+  ];
+}

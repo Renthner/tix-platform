@@ -2,7 +2,7 @@
 
 import { EmailText } from '@/components/email-text';
 import type { CheckoutQuote, PaymentMethodOption, QuoteItem } from '@tix/core';
-import type { OnlinePaymentMethod, PostalAddress } from '@tix/shared';
+import type { LegalLinkTarget, OnlinePaymentMethod, PostalAddress } from '@tix/shared';
 import {
   AlertCircle,
   Info,
@@ -63,6 +63,8 @@ const CART_ERRORS = new Set([
 
 interface Props {
   locale: 'en' | 'de';
+  /** Public demo (TIX_DEMO_MODE=1): ask for a made-up e-mail address. */
+  demoNotice?: boolean;
   quotes: Record<OnlinePaymentMethod, CheckoutQuote>;
   methods: PaymentMethodOption[];
   expiresAt: number | null;
@@ -70,8 +72,9 @@ interface Props {
   /** Phone number / billing address are mandatory (checkout setting). */
   requirePhone: boolean;
   requireAddress: boolean;
-  termsUrl: string | null;
-  privacyUrl: string | null;
+  /** Terms / privacy policy: built-in shop page (internal) or external URL; null = not set. */
+  termsLink: LegalLinkTarget | null;
+  privacyLink: LegalLinkTarget | null;
   /** Sign-in / registration offered (global setting and no event of the cart hides it). */
   accountsEnabled: boolean;
   /** Payment grace period added once when the checkout was opened (minutes). */
@@ -321,7 +324,15 @@ export function CheckoutForm(props: Props) {
                     onChange={set('lastName')}
                   />
                 </FieldBox>
-                <FieldBox id="co-email" label={t('contact.email')} hint={t('contact.emailHint')}>
+                <FieldBox
+                  id="co-email"
+                  label={t('contact.email')}
+                  hint={
+                    props.demoNotice
+                      ? `${t('contact.emailHint')} ${t('contact.demoEmailHint')}`
+                      : t('contact.emailHint')
+                  }
+                >
                   <Input
                     id="co-email"
                     aria-invalid={fe.invalid('co-email')}
@@ -523,32 +534,10 @@ export function CheckoutForm(props: Props) {
                   />
                   <Label htmlFor="co-terms" className="block text-sm leading-snug font-normal">
                     {t.rich('terms', {
-                      terms: (chunks) =>
-                        props.termsUrl ? (
-                          <a
-                            href={props.termsUrl}
-                            target="_blank"
-                            rel="noopener"
-                            className="underline"
-                          >
-                            {chunks}
-                          </a>
-                        ) : (
-                          chunks
-                        ),
-                      privacy: (chunks) =>
-                        props.privacyUrl ? (
-                          <a
-                            href={props.privacyUrl}
-                            target="_blank"
-                            rel="noopener"
-                            className="underline"
-                          >
-                            {chunks}
-                          </a>
-                        ) : (
-                          chunks
-                        ),
+                      terms: (chunks) => <LegalLink target={props.termsLink}>{chunks}</LegalLink>,
+                      privacy: (chunks) => (
+                        <LegalLink target={props.privacyLink}>{chunks}</LegalLink>
+                      ),
                     })}
                   </Label>
                 </div>
@@ -858,5 +847,25 @@ export function QuoteSummary({ quote }: { quote: CheckoutQuote }) {
         </p>
       )}
     </div>
+  );
+}
+
+/** Terms / privacy link of the acceptance checkbox: opens in a new tab (the cart stays open). */
+function LegalLink({
+  target,
+  children,
+}: {
+  target: LegalLinkTarget | null;
+  children: React.ReactNode;
+}) {
+  if (!target) return <>{children}</>;
+  return target.internal ? (
+    <Link href={target.href} target="_blank" className="underline">
+      {children}
+    </Link>
+  ) : (
+    <a href={target.href} target="_blank" rel="noopener" className="underline">
+      {children}
+    </a>
   );
 }

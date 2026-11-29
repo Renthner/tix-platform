@@ -3,6 +3,7 @@ import { buildSetupChecklist, type SetupFacts } from '../src/setup-checklist';
 
 const empty: SetupFacts = {
   organizer: {},
+  legal: { imprint: false, privacy: false },
   emailSent: false,
   paypalUsable: false,
   bankTransferUsable: false,
@@ -23,6 +24,7 @@ const complete: SetupFacts = {
     city: 'Town',
     email: 'info@example.org',
   },
+  legal: { imprint: true, privacy: true },
   emailSent: true,
   paypalUsable: false,
   bankTransferUsable: true,
@@ -38,7 +40,7 @@ const complete: SetupFacts = {
 describe('buildSetupChecklist', () => {
   it('fresh install: nothing done, bank link points to the accounts page', () => {
     const c = buildSetupChecklist(empty);
-    expect(c.total).toBe(8);
+    expect(c.total).toBe(9);
     expect(c.doneCount).toBe(0);
     expect(c.allDone).toBe(false);
     expect(c.steps.find((s) => s.key === 'payment')?.href).toBe('/admin/banking/accounts');
@@ -46,7 +48,7 @@ describe('buildSetupChecklist', () => {
 
   it('everything done', () => {
     const c = buildSetupChecklist(complete);
-    expect(c.doneCount).toBe(8);
+    expect(c.doneCount).toBe(9);
     expect(c.allDone).toBe(true);
   });
 
@@ -54,6 +56,16 @@ describe('buildSetupChecklist', () => {
     const organizer = { ...complete.organizer, city: '  ' };
     const step = buildSetupChecklist({ ...complete, organizer }).steps[0]!;
     expect(step.done).toBe(false);
+  });
+
+  it('legal pages: imprint AND privacy policy are needed', () => {
+    const step = (imprint: boolean, privacy: boolean) =>
+      buildSetupChecklist({ ...complete, legal: { imprint, privacy } }).steps.find(
+        (s) => s.key === 'legal',
+      )!;
+    expect(step(true, true)).toMatchObject({ done: true, href: '/admin/settings/legal' });
+    expect(step(true, false).done).toBe(false);
+    expect(step(false, true).done).toBe(false);
   });
 
   it('scanner URL must be reachable from a phone (explicit or APP_URL fallback)', () => {

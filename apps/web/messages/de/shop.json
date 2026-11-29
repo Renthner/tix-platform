@@ -8,6 +8,7 @@
     "terms": "AGB",
     "cookies": "Cookies",
     "findOrder": "Bestellung finden",
+    "poweredBy": "Betrieben mit TIX Platform",
     "draftBanner": "Entwurf – nur für Super-Admins sichtbar. Bestellungen sind Testbestellungen.",
     "sponsors": "Sponsoren",
     "sponsorPrevious": "Vorheriger Sponsor",
@@ -89,6 +90,13 @@
     "ip": "Zum Schutz des Shops vor Missbrauch wird die IP-Adresse deiner Anfragen kurzzeitig für eine Mengenbegrenzung verarbeitet. Dafür liegt sie nur in kurzlebigen Zählern und wird nicht dauerhaft gespeichert. Wenn du eine Bestellung aufgibst, wird die IP-Adresse zusätzlich als Teil des Bestelldatensatzes gespeichert.",
     "privacy": "Weitere Informationen findest du in unserer Datenschutzerklärung.",
     "noticeLabel": "Cookie-Hinweis"
+  },
+  "legal": {
+    "titles": {
+      "imprint": "Impressum",
+      "privacy": "Datenschutzerklärung",
+      "terms": "Allgemeine Geschäftsbedingungen"
+    }
   },
   "home": {
     "title": "Kommende Veranstaltungen",

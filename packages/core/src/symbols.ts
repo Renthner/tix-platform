@@ -3,6 +3,7 @@ import type { PublicSymbol, SymbolKind } from '@tix/shared';
 import { asc, eq, inArray } from 'drizzle-orm';
 import sanitizeHtml from 'sanitize-html';
 import { DomainError } from './context';
+import { assertDemoUploadAllowed } from './demo/mode';
 
 /**
  * SVG symbol library (seat shapes, element icons).
@@ -176,6 +177,8 @@ export async function createSymbol(
     createdByUserId: string | null;
   },
 ): Promise<SymbolRow> {
+  // Public demo: only super admins add symbols (the demo admin uses the library).
+  await assertDemoUploadAllowed(db, params.createdByUserId);
   const { viewBox, markup } = sanitizeSvg(params.svg, params.colorize);
   const [row] = await db
     .insert(svgSymbols)

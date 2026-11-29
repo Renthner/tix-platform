@@ -20,6 +20,7 @@ import {
   MailOpen,
   Paintbrush,
   Percent,
+  Scale,
   ScanLine,
   ShieldCheck,
   ShoppingCart,
@@ -43,6 +44,7 @@ import type { SettingsGroup, SettingsTab } from '@/lib/settings-tabs';
 const ICONS: Record<SettingsTab, LucideIcon> = {
   general: SlidersHorizontal,
   organizer: Building,
+  legal: Scale,
   seo: Globe,
   cookies: Cookie,
   appearance: Paintbrush,

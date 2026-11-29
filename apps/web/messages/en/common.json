@@ -199,5 +199,12 @@
   },
   "password": {
     "show": "Show password"
+  },
+  "demo": {
+    "banner": "Demo shop: everything is reset {schedule}. No real tickets, payments or e-mails – please enter made-up data only (names, e-mail addresses): demo orders are visible to every visitor.",
+    "schedule": "every day at {times} ({timeZone})",
+    "scheduleUnknown": "regularly",
+    "adminLink": "Try the admin",
+    "adminBanner": "Public demo: every visitor sees your changes until the reset {schedule}. Bank transfer orders get their tickets once you record the payment (order → Record payment)."
   }
 }

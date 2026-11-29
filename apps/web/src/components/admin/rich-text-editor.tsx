@@ -61,6 +61,7 @@ export function RichTextEditor({
   ariaLabel,
   invalid,
   compact,
+  onChange,
 }: {
   /** Name of the hidden input that carries the HTML on form submit. */
   name: string;
@@ -70,6 +71,8 @@ export function RichTextEditor({
   invalid?: boolean;
   /** Short texts (e.g. the shop footer): no headings / quotes, smaller editing area. */
   compact?: boolean;
+  /** Called with the HTML after every edit ("" when empty). */
+  onChange?: (html: string) => void;
 }) {
   const [html, setHtml] = useState(defaultValue);
   const editor = useEditor({
@@ -103,7 +106,11 @@ export function RichTextEditor({
         class: cn(compact ? 'min-h-24' : 'min-h-40', 'px-3 py-2 outline-none', RICH_TEXT_CLASS),
       },
     },
-    onUpdate: ({ editor: e }) => setHtml(e.isEmpty ? '' : e.getHTML()),
+    onUpdate: ({ editor: e }) => {
+      const next = e.isEmpty ? '' : e.getHTML();
+      setHtml(next);
+      onChange?.(next);
+    },
   });
 
   return (

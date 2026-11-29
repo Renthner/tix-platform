@@ -15,6 +15,7 @@ import {
   EMAIL_HEADER_LOGO_HEIGHT_MIN,
 } from '../email-header';
 import { FULL_DISCOUNT_POLICIES } from '../discount-policy';
+import { LEGAL_PAGE_CONTENT_MAX, LEGAL_PAGE_MODES } from '../legal-pages';
 import { accountingSchema } from './accounting';
 import { GERMAN_STATES } from '../payments/business-days';
 import {
@@ -119,6 +120,7 @@ const brandingSchema = z.preprocess(
     brandColorDark: brandColorSchema.optional(),
     themeMode: z.enum(THEME_MODES).default('VISITOR_CHOICE'),
     defaultTheme: z.enum(DEFAULT_THEMES).default('SYSTEM'),
+    /** Legacy legal links: fallback of pages never saved in Settings → Legal pages (`legalPages`). */
     imprintUrl: optionalUrl,
     privacyUrl: optionalUrl,
     termsUrl: optionalUrl,
@@ -790,6 +792,27 @@ const alertsSchema = z.object({
   refundOpenDays: z.number().int().min(1).max(365).default(3),
 });
 
+/** One legal page: built-in rich text (per locale) or a link to an external URL. */
+const legalPageSchema = z.object({
+  mode: z.enum(LEGAL_PAGE_MODES).default('URL'),
+  url: optionalUrl,
+  /** Sanitised rich-text HTML per UI locale; missing locales fall back to the shop default locale. */
+  content: z
+    .partialRecord(z.enum(SUPPORTED_LOCALES), z.string().max(LEGAL_PAGE_CONTENT_MAX))
+    .default({}),
+});
+
+/**
+ * Imprint, privacy policy and terms (Settings → Legal pages). A page that was never saved here is
+ * absent: the shop then still uses the legacy URL of the `branding` setting (see legal-pages.ts).
+ */
+const legalPagesSchema = z.object({
+  imprint: legalPageSchema.optional(),
+  privacy: legalPageSchema.optional(),
+  terms: legalPageSchema.optional(),
+});
+export type LegalPagesSettings = z.output<typeof legalPagesSchema>;
+
 /** First-steps checklist on the admin dashboard. */
 const setupChecklistSchema = z.object({
   /** Hidden by a super admin ("Hide"); the card also disappears by itself once everything is done. */
@@ -955,6 +978,11 @@ export const SETTINGS = {
     schema: alertsSchema,
     secret: false,
     description: 'Warning e-mails to admins: switch, thresholds, digest time',
+  }),
+  legalPages: define({
+    schema: legalPagesSchema,
+    secret: false,
+    description: 'Imprint, privacy policy and terms: built-in pages or external links',
   }),
   setupChecklist: define({
     schema: setupChecklistSchema,

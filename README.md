@@ -9,7 +9,7 @@ offline-capable check-in app. On your own server, without platform fees.
 
 [![Release](https://img.shields.io/github/v/release/Renthner/tix-platform?include_prereleases&label=release)](https://github.com/Renthner/tix-platform/releases)
 [![CI](https://img.shields.io/github/actions/workflow/status/Renthner/tix-platform/ci.yml?branch=main&label=CI)](https://github.com/Renthner/tix-platform/actions/workflows/ci.yml)
-[![License: PolyForm Shield](https://img.shields.io/badge/license-PolyForm%20Shield%201.0.0-blue)](LICENSE)
+[![License: AGPL-3.0-only](https://img.shields.io/badge/license-AGPL--3.0--only-blue)](LICENSE)
 ![Self-hosted](https://img.shields.io/badge/self--hosted-Docker%20Compose-2496ed)
 ![Platforms](https://img.shields.io/badge/images-linux%2Famd64%20%7C%20linux%2Farm64-lightgrey)
 ![Android](https://img.shields.io/badge/check--in%20app-Android%208%2B-3ddc84)
@@ -23,7 +23,7 @@ offline-capable check-in app. On your own server, without platform fees.
 
 </div>
 
-> **Status:** beta pre-release (`1.0.0-beta.1`) – feature-complete and being field-tested, not yet
+> **Status:** beta pre-release (`1.0.0-beta.2`) – feature-complete and being field-tested, not yet
 > declared stable. Take a backup before every update and read the [CHANGELOG](CHANGELOG.md); update
 > with the release's update script ([install guide](docs/operations/INSTALL.md#updating-and-backups)).
 
@@ -193,7 +193,7 @@ troubleshooting is [docs/operations/INSTALL.md](docs/operations/INSTALL.md).
 
 ```bash
 # 1. Download the two files of the release
-export TIX_VERSION=1.0.0-beta.1
+export TIX_VERSION=1.0.0-beta.2
 mkdir tix && cd tix
 curl -fLO https://github.com/Renthner/tix-platform/releases/download/v$TIX_VERSION/docker-compose.yml
 curl -fLO https://github.com/Renthner/tix-platform/releases/download/v$TIX_VERSION/env.example
@@ -351,13 +351,19 @@ vulnerabilities privately as described in [SECURITY.md](.github/SECURITY.md).
 
 ## Licence
 
-Source-available under the [PolyForm Shield License 1.0.0](LICENSE). The licence text is binding;
-in plain words:
+Copyright (C) 2026 TIX Platform contributors
 
-| ✔ Allowed, free of charge                                                                                                                          | ✘ Not allowed                                                                                                        |
-| -------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------- |
-| Running your own ticket shop for the events you organise – clubs, associations, theatres, schools, companies – including your own prices and fees. | Selling this software or a product derived from it.                                                                  |
-| Modifying the code for your own shop and sharing the changes under the same terms.                                                                 | Offering a ticketing platform or service to other organisers based on it (e.g. multi-tenant hosting, platform fees). |
-| Having a contractor install, host or customise it _for you_ as your own shop.                                                                      |                                                                                                                      |
+Free software under the [GNU Affero General Public License v3.0 only](LICENSE) (AGPL-3.0-only).
+The licence text is binding; in plain words:
 
-This is not an OSI-approved open-source licence, because it restricts competing use.
+| ✔ Allowed, free of charge                                                                           | ☐ Your obligations                                                                                                                                                                                  |
+| --------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Using TIX for any purpose, including commercially – for your own events or as a service for others. | Keep the copyright and licence notices and pass the licence on with every copy.                                                                                                                     |
+| Self-hosting it, or having a contractor install, host or customise it.                              | If you distribute TIX (modified or not, e.g. as images or the app), provide the complete source code under the AGPL-3.0.                                                                            |
+| Modifying the code and sharing your changes.                                                        | If you run a **modified** version as a network service (e.g. your ticket shop), offer its complete source code to its users under the AGPL-3.0 – for example with a link in the shop footer (§ 13). |
+|                                                                                                     | No warranty and no liability, as far as the law allows.                                                                                                                                             |
+
+The admin account menu, the check-in app's settings and a "Powered by TIX Platform" line in the
+shop footer (always shown) link to the source code of the repository the release was built from.
+If you run a modified version, point the update repository (Settings → General) at your public
+fork – the footer link then leads your shop's visitors to it.

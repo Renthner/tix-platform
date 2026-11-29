@@ -6,9 +6,15 @@ Thank you for helping! Bug reports, documentation fixes and pull requests are we
 
 ## Licence
 
-TIX is source-available under the [PolyForm Shield License 1.0.0](../LICENSE). By contributing you
-agree that your contribution is provided under the same licence. Please read the "allowed / not
-allowed" summary in the [README](../README.md#licence) first.
+TIX is free software under the [GNU Affero General Public License v3.0 only](../LICENSE)
+(AGPL-3.0-only). Inbound = outbound: by contributing you agree that your contribution is licensed
+under the AGPL-3.0-only as well. Please read the plain-words summary in the
+[README](../README.md#licence) first.
+
+Running a **modified** version as a network service (e.g. your own ticket shop) obliges you to offer
+its complete source code to the shop's users (AGPL-3.0 § 13). The admin account menu links to the
+update repository (Settings → General, empty = the repository the release was built from); point it
+at your public fork and add a link to it in the shop footer.
 
 ## Development setup
 

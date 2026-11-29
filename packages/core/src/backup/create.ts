@@ -1,4 +1,5 @@
 import { randomUUID } from 'node:crypto';
+import { isDemoMode } from '../demo/mode';
 import { PgClient } from '@tix/db';
 import { collectSecretKeyFingerprints } from '../secrets/reencrypt';
 import { InvalidStorageKeyError, validateStorageKey } from '../storage-fs';
@@ -230,7 +231,8 @@ export async function uploadToExternal(
       error,
     };
   }
-  if (!target) return { state: { external: { status: 'NONE' } } };
+  // Demo mode: nothing leaves the demo server.
+  if (!target || isDemoMode()) return { state: { external: { status: 'NONE' } } };
   try {
     const source = await rt.buckets.backups.getStream(archiveKey(directory));
     const written = await target.bucket.putStream(

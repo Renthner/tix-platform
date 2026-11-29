@@ -35,6 +35,7 @@ const KNOWN_ERRORS = new Set([
   'SVG_EMPTY',
   'SVG_TOO_LARGE',
   'SVG_TOO_COMPLEX',
+  'DEMO_MODE',
 ]);
 
 /** Upload a `.tixplan.json` file, preview what it contains and import it as a new master plan. */

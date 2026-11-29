@@ -199,5 +199,12 @@
   },
   "password": {
     "show": "Passwort anzeigen"
+  },
+  "demo": {
+    "banner": "Demo-Shop: Alles wird {schedule} zurückgesetzt. Keine echten Tickets, Zahlungen oder E-Mails – bitte gib nur ausgedachte Daten ein (Namen, E-Mail-Adressen): Demo-Bestellungen sind für alle Besucher:innen sichtbar.",
+    "schedule": "täglich um {times} Uhr ({timeZone})",
+    "scheduleUnknown": "regelmäßig",
+    "adminLink": "Admin ausprobieren",
+    "adminBanner": "Öffentliche Demo: Deine Änderungen sehen alle Besucher:innen, bis alles {schedule} zurückgesetzt wird. Überweisungs-Bestellungen bekommen ihre Tickets, sobald du die Zahlung erfasst (Bestellung → Zahlung erfassen)."
   }
 }

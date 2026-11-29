@@ -42,6 +42,7 @@ const KNOWN_ERRORS = new Set([
   'SVG_TOO_LARGE',
   'SVG_TOO_COMPLEX',
   'VALIDATION_FAILED',
+  'DEMO_MODE',
 ]);
 
 /**

@@ -48,9 +48,6 @@ export interface BrandingValues {
   brandColorDark?: string;
   themeMode: ThemeMode;
   defaultTheme: DefaultTheme;
-  imprintUrl?: string;
-  privacyUrl?: string;
-  termsUrl?: string;
   footerText?: string;
 }
 
@@ -339,33 +336,6 @@ export function BrandingSettingsForm({
               </option>
             ))}
           </NativeSelect>
-        </Field>
-        <Field label={t('imprintUrl')} htmlFor="imprintUrl" error={err('imprintUrl')}>
-          <Input
-            id="imprintUrl"
-            name="imprintUrl"
-            type="url"
-            defaultValue={initial.imprintUrl ?? ''}
-            placeholder="https://"
-          />
-        </Field>
-        <Field label={t('privacyUrl')} htmlFor="privacyUrl" error={err('privacyUrl')}>
-          <Input
-            id="privacyUrl"
-            name="privacyUrl"
-            type="url"
-            defaultValue={initial.privacyUrl ?? ''}
-            placeholder="https://"
-          />
-        </Field>
-        <Field label={t('termsUrl')} htmlFor="termsUrl" error={err('termsUrl')}>
-          <Input
-            id="termsUrl"
-            name="termsUrl"
-            type="url"
-            defaultValue={initial.termsUrl ?? ''}
-            placeholder="https://"
-          />
         </Field>
         <Field
           label={t('footerText')}

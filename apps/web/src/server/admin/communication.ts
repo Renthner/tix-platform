@@ -26,6 +26,7 @@ import { z } from 'zod';
 import { zonedWallTimeToUtc } from '@/lib/datetime';
 import { requireAdmin } from '@/server/auth';
 import { getCore } from '@/server/core';
+import { demoRestricted } from '@/server/demo';
 import { audit } from './audit';
 import { flag, text } from './form';
 import { refreshShop } from './shop-refresh';
@@ -140,6 +141,8 @@ export async function startEventCancellationAction(
   fd: FormData,
 ): Promise<CommunicationState> {
   const session = await requireAdmin(['EVENT_MANAGER']);
+  // Public demo: cancelling a whole show would empty it for every visitor until the next reset.
+  if (demoRestricted(session)) return fail('DEMO_MODE');
   if (!uuid.safeParse(eventId).success) return fail('EVENT_NOT_FOUND');
   if (text(fd, 'confirm') !== 'CANCEL') return fail('CONFIRMATION_REQUIRED');
   return run(async () => {
@@ -173,6 +176,8 @@ export async function postponeEventAction(
   fd: FormData,
 ): Promise<CommunicationState> {
   const session = await requireAdmin(['EVENT_MANAGER']);
+  // Public demo: moving a whole show (and mailing its buyers) stays with the operator.
+  if (demoRestricted(session)) return fail('DEMO_MODE');
   if (!uuid.safeParse(eventId).success) return fail('EVENT_NOT_FOUND');
   return run(async () => {
     const core = getCore();

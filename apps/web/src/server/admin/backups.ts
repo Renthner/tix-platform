@@ -58,8 +58,9 @@ import { getCore } from '@/server/core';
 import { getEnv } from '@/server/env';
 import { clientIp, enforceRateLimit, uuidParam } from '@/server/http';
 import { logger } from '@/server/logger';
+import { demoLocked } from '@/server/demo';
 import { audit } from './audit';
-import { fieldError, flag, success, text, zodFieldErrors } from './form';
+import { fieldError, flag, formError, success, text, zodFieldErrors } from './form';
 import { reauthenticate as reauthWith } from './reauth';
 
 const fail = (
@@ -159,6 +160,8 @@ export async function saveBackupSettingsAction(
   fd: FormData,
 ): Promise<ActionState> {
   const session = await requireAdmin(['SUPER_ADMIN'], { allowIncompleteRestore: true });
+  // Public demo: no backup targets or schedules (nothing leaves the demo server).
+  if (demoLocked()) return formError('demoMode');
   const core = getCore();
   const errors: Errors = {};
   const input = readSettings(fd, errors);
@@ -219,6 +222,7 @@ export async function testBackupTargetAction(
   fd: FormData,
 ): Promise<BackupActionState> {
   await requireAdmin(['SUPER_ADMIN'], { allowIncompleteRestore: true });
+  if (demoLocked()) return fail('demoMode');
   const errors: Errors = {};
   const input = readSettings(fd, errors);
   const credentials = readCredentials(fd, errors);
@@ -403,6 +407,8 @@ export async function restoreBackupAction(
   fd: FormData,
 ): Promise<BackupActionState> {
   const session = await requireAdmin(['SUPER_ADMIN'], { allowIncompleteRestore: true });
+  // Public demo: the timer resets the demo; a restore is never started from the admin.
+  if (demoLocked()) return fail('demoMode');
   return guarded(async () => {
     const backupId = uuidParam.parse(id);
     const core = getCore();

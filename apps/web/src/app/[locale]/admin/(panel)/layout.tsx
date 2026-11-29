@@ -8,6 +8,7 @@ import { CommandPalette } from '@/components/admin/command-palette';
 import { NewMenu, NotificationBell, UserMenu } from '@/components/admin/topbar-menus';
 import { UnsavedChangesProvider } from '@/components/admin/unsaved-changes';
 import { SkipLink } from '@/components/skip-link';
+import { DemoBanner } from '@/components/demo-banner';
 import { AccountContent } from '@/components/admin/account/account-content';
 import { resolveLocale } from '@/i18n/locale';
 import { pickMessages } from '@/i18n/messages';
@@ -16,6 +17,7 @@ import { requireAdmin } from '@/server/auth';
 import { buildPaletteEntries } from '@/server/admin/palette';
 import { loadAdminShellData } from '@/server/admin/shell';
 import { getCore } from '@/server/core';
+import { sourceCodeUrl } from '@/server/updates';
 
 export const metadata = { robots: { index: false, follow: false } };
 
@@ -129,10 +131,12 @@ export default async function AdminPanelLayout({
                   name={session.displayName}
                   email={session.email}
                   version={APP_VERSION}
+                  sourceUrl={sourceCodeUrl(general.updateRepository)}
                   limited={!shell}
                 />
               </div>
             </header>
+            <DemoBanner variant="admin" />
             {loadTest.active && 'expiresAt' in loadTest && loadTest.expiresAt && (
               <div
                 role="alert"

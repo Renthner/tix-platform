@@ -9,7 +9,7 @@ offline-fähige Check-in-App. Auf deinem eigenen Server, ohne Plattformgebühren
 
 [![Release](https://img.shields.io/github/v/release/Renthner/tix-platform?include_prereleases&label=release)](https://github.com/Renthner/tix-platform/releases)
 [![CI](https://img.shields.io/github/actions/workflow/status/Renthner/tix-platform/ci.yml?branch=main&label=CI)](https://github.com/Renthner/tix-platform/actions/workflows/ci.yml)
-[![Lizenz: PolyForm Shield](https://img.shields.io/badge/lizenz-PolyForm%20Shield%201.0.0-blue)](LICENSE)
+[![Lizenz: AGPL-3.0-only](https://img.shields.io/badge/lizenz-AGPL--3.0--only-blue)](LICENSE)
 ![Selbst gehostet](https://img.shields.io/badge/selbst%20gehostet-Docker%20Compose-2496ed)
 ![Plattformen](https://img.shields.io/badge/images-linux%2Famd64%20%7C%20linux%2Farm64-lightgrey)
 ![Android](https://img.shields.io/badge/check--in--app-Android%208%2B-3ddc84)
@@ -23,7 +23,7 @@ offline-fähige Check-in-App. Auf deinem eigenen Server, ohne Plattformgebühren
 
 </div>
 
-> **Status:** Beta-Vorabversion (`1.0.0-beta.1`) – Funktionsumfang vollständig, wird im Praxiseinsatz
+> **Status:** Beta-Vorabversion (`1.0.0-beta.2`) – Funktionsumfang vollständig, wird im Praxiseinsatz
 > getestet, noch nicht als stabil freigegeben. Mach vor jedem Update ein Backup und lies das
 > [CHANGELOG](CHANGELOG.md) (auf Englisch); aktualisiere mit dem Update-Skript des Releases
 > ([Installationsanleitung](docs/operations/INSTALL.de.md#updates-und-backups)).
@@ -202,7 +202,7 @@ HTTPS-Varianten und Fehlersuche ist [docs/operations/INSTALL.de.md](docs/operati
 
 ```bash
 # 1. Die zwei Dateien des Releases herunterladen
-export TIX_VERSION=1.0.0-beta.1
+export TIX_VERSION=1.0.0-beta.2
 mkdir tix && cd tix
 curl -fLO https://github.com/Renthner/tix-platform/releases/download/v$TIX_VERSION/docker-compose.yml
 curl -fLO https://github.com/Renthner/tix-platform/releases/download/v$TIX_VERSION/env.example
@@ -364,14 +364,20 @@ beschrieben.
 
 ## Lizenz
 
-Quelloffen unter der [PolyForm Shield License 1.0.0](LICENSE). Maßgeblich ist der Lizenztext; in
-einfachen Worten:
+Copyright (C) 2026 TIX Platform contributors
 
-| ✔ Erlaubt, kostenlos                                                                                                                                                 | ✘ Nicht erlaubt                                                                                                                                |
-| -------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------- |
-| Einen eigenen Ticketshop für die Veranstaltungen betreiben, die du selbst organisierst – Vereine, Theater, Schulen, Firmen –, auch mit eigenen Preisen und Gebühren. | Diese Software oder ein davon abgeleitetes Produkt verkaufen.                                                                                  |
-| Den Code für den eigenen Shop ändern und die Änderungen unter denselben Bedingungen weitergeben.                                                                     | Auf ihrer Basis ein Ticketsystem oder einen Ticketdienst für andere Veranstalter anbieten (z. B. mandantenfähiges Hosting, Plattformgebühren). |
-| Eine Dienstleisterin oder einen Dienstleister beauftragen, ihn _für dich_ als deinen eigenen Shop zu installieren, zu hosten oder anzupassen.                        |                                                                                                                                                |
+Freie Software unter der [GNU Affero General Public License v3.0 only](LICENSE) (AGPL-3.0-only).
+Maßgeblich ist der Lizenztext; in einfachen Worten:
 
-Das ist keine von der OSI anerkannte Open-Source-Lizenz, weil sie konkurrierende Nutzung
-einschränkt.
+| ✔ Erlaubt, kostenlos                                                                                             | ☐ Deine Pflichten                                                                                                                                                                                                                |
+| ---------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| TIX für jeden Zweck nutzen, auch kommerziell – für eigene Veranstaltungen oder als Dienst für andere.            | Copyright- und Lizenzhinweise erhalten und die Lizenz mit jeder Kopie weitergeben.                                                                                                                                               |
+| Selbst hosten oder von einer Dienstleisterin bzw. einem Dienstleister installieren, hosten oder anpassen lassen. | Wenn du TIX weitergibst (verändert oder nicht, z. B. als Images oder App), den vollständigen Quellcode unter der AGPL-3.0 bereitstellen.                                                                                         |
+| Den Code ändern und deine Änderungen weitergeben.                                                                | Wenn du eine **veränderte** Version als Netzwerkdienst betreibst (z. B. deinen Ticketshop), ihren Nutzerinnen und Nutzern den vollständigen Quellcode unter der AGPL-3.0 anbieten – zum Beispiel per Link im Shop-Footer (§ 13). |
+|                                                                                                                  | Keine Gewährleistung und keine Haftung, soweit gesetzlich zulässig.                                                                                                                                                              |
+
+Das Kontomenü im Admin-Portal, die Einstellungen der Check-in-App und die Zeile „Betrieben mit TIX
+Platform“ im Shop-Footer (immer sichtbar) verlinken den Quellcode des Repositorys, aus dem das
+Release gebaut wurde. Betreibst du eine veränderte Version, trage dein öffentliches Fork als
+Update-Repository ein (Einstellungen → Allgemein) – der Footer-Link führt die Besucherinnen und
+Besucher deines Shops dann dorthin.

@@ -52,7 +52,11 @@
       "INVALID": "E-Mail oder Passwort ist falsch.",
       "LOCKED": "Zu viele Fehlversuche. Das Konto ist vorübergehend gesperrt.",
       "RATE_LIMITED": "Zu viele Anmeldeversuche. Bitte warte einige Minuten."
-    }
+    },
+    "demoTitle": "Zugang zur öffentlichen Demo",
+    "demoIntro": "Melde dich mit diesem Demo-Konto an (Rolle: Veranstaltungsleitung).",
+    "demoEmail": "E-Mail",
+    "demoPassword": "Passwort"
   },
   "messages": {
     "saved": "Änderungen gespeichert.",
@@ -110,7 +114,8 @@
       "contingentInUse": "Plätze dieses Kontingents sind verkauft, reserviert oder liegen in Warenkörben; es kann nicht entfernt werden.",
       "contingentCategoryInUse": "Plätze dieses Kontingents sind verkauft, reserviert oder liegen in Warenkörben; seine Preiskategorie kann nicht geändert werden.",
       "contingentConflict": "Das Kontingent wird gerade durch eine andere Aktion geändert. Versuche es gleich noch einmal.",
-      "admissionNotSellable": "Diese Veranstaltung braucht vor dem Veröffentlichen mindestens ein Kontingent mit Kapazität und einer online angebotenen Preiskategorie."
+      "admissionNotSellable": "Diese Veranstaltung braucht vor dem Veröffentlichen mindestens ein Kontingent mit Kapazität und einer online angebotenen Preiskategorie.",
+      "demoMode": "In der öffentlichen Demo nicht verfügbar."
     },
     "email": "Bitte eine gültige E-Mail-Adresse eingeben.",
     "fileRequired": "Bitte eine Datei auswählen.",
@@ -228,6 +233,10 @@
           "title": "Veranstalterdaten",
           "description": "Name, Anschrift und Kontakt-E-Mail für Rechnungen und Impressum."
         },
+        "legal": {
+          "title": "Impressum und Datenschutzerklärung",
+          "description": "Ein öffentlicher Shop braucht beides: als eingebaute Seiten (mit Vorlagen) oder als Link auf deine eigenen Seiten."
+        },
         "email": {
           "title": "E-Mail-Versand",
           "description": "SMTP einrichten und eine Test-E-Mail senden, damit Tickets und Bestätigungen ankommen."
@@ -330,7 +339,8 @@
         "SVG_INVALID": "Ein Symbol in der Datei ist kein gültiges SVG.",
         "SVG_EMPTY": "Ein Symbol in der Datei enthält keine zeichenbaren Formen.",
         "SVG_TOO_LARGE": "Ein Symbol in der Datei ist zu groß.",
-        "SVG_TOO_COMPLEX": "Ein Symbol in der Datei ist zu komplex."
+        "SVG_TOO_COMPLEX": "Ein Symbol in der Datei ist zu komplex.",
+        "DEMO_MODE": "In der öffentlichen Demo lassen sich keine Dateien mit neuen Bildern importieren."
       }
     },
     "plans": {
@@ -615,7 +625,8 @@
           "INVALID_TITLE": "Ein Titel ist erforderlich (max. 200 Zeichen).",
           "NOT_FOUND": "Die Spielstätte existiert nicht.",
           "TAX_RATE_NOT_FOUND": "Es ist kein Steuersatz konfiguriert.",
-          "VALIDATION_FAILED": "Das Formular ist unvollständig."
+          "VALIDATION_FAILED": "Das Formular ist unvollständig.",
+          "DEMO_MODE": "In der öffentlichen Demo lassen sich keine Dateien mit neuen Bildern importieren."
         }
       }
     },
@@ -902,7 +913,8 @@
         "SVG_EMPTY": "Ein Symbol in der Datei enthält keine darstellbare Form.",
         "SVG_TOO_LARGE": "Ein Symbol in der Datei ist zu groß.",
         "SVG_TOO_COMPLEX": "Ein Symbol in der Datei ist zu komplex.",
-        "VALIDATION_FAILED": "Bitte wähle einen Plan aus."
+        "VALIDATION_FAILED": "Bitte wähle einen Plan aus.",
+        "DEMO_MODE": "In der öffentlichen Demo lassen sich keine Dateien mit neuen Bildern importieren."
       }
     },
     "mode": {
@@ -1119,7 +1131,8 @@
       "MEDIA_UNDECODABLE": "Das Bild konnte nicht gelesen werden. Die Datei ist möglicherweise beschädigt.",
       "FILE_REQUIRED": "Wähle eine Bilddatei aus.",
       "KIND_INVALID": "Dieser Bildtyp kann hier nicht hochgeladen werden.",
-      "FORBIDDEN": "Du darfst keine Bilder hochladen."
+      "FORBIDDEN": "Du darfst keine Bilder hochladen.",
+      "DEMO_MODE": "In der öffentlichen Demo sind Uploads abgeschaltet – wähl ein Bild aus der Mediathek."
     }
   },
   "richText": {
@@ -1184,7 +1197,7 @@
         "enabled": "Super-Admins über neue Releases informieren",
         "enabledHint": "Der Server fragt höchstens alle 6 Stunden die GitHub-Releases-API nach dem neuesten Release deines Kanals (TIX_CHANNEL) und zeigt einen Hinweis im Dashboard. Gesendet wird nur der Repository-Name; schalte es aus, um keine ausgehende Anfrage zu machen.",
         "repository": "GitHub-Repository",
-        "repositoryHint": "owner/name. Leer lassen, um das Repository zu verwenden, aus dem dieses Release gebaut wurde."
+        "repositoryHint": "owner/name. Leer lassen, um das Repository zu verwenden, aus dem dieses Release gebaut wurde. Auch Ziel des Links „Quellcode (AGPL-3.0)“ im Kontomenü – betreibst du eine veränderte Version, trage dein öffentliches Fork ein."
       },
       "defaultEventDurationMinutes": "Länge des Kalendereintrags (Minuten)",
       "defaultEventDurationMinutesHint": "Wird bei „Zum Kalender hinzufügen“ verwendet, wenn eine Veranstaltung keine Endzeit hat."
@@ -1192,9 +1205,6 @@
     "branding": {
       "title": "Erscheinungsbild",
       "description": "Logo, Markenfarbe, Farbschema und rechtliche Links des Shops.",
-      "imprintUrl": "Impressum-URL",
-      "privacyUrl": "Datenschutz-URL",
-      "termsUrl": "AGB-URL",
       "footerText": "Fußzeilentext",
       "logo": "Logo",
       "logoHint": "Wird im Shop-Header statt des Shop-Namens angezeigt. PNG, JPEG oder WebP.",
@@ -1434,6 +1444,40 @@
       "registerNumber": "Registernummer",
       "representatives": "Vertreten durch",
       "representativesHint": "Vorstand oder Geschäftsführung, z. B. für die Rechnungsfußzeile."
+    },
+    "legalPages": {
+      "title": "Rechtliche Seiten",
+      "intro": "Jede Seite ist entweder eine eingebaute Seite des Shops oder ein Link auf eine Seite deiner eigenen Website. Fußzeile, Kasse und E-Mails verlinken auf das, was du hier wählst.",
+      "mode": "Art der Seite",
+      "modes": {
+        "URL": "Link auf eine externe Seite",
+        "PAGE": "Eingebaute Seite"
+      },
+      "url": "Adresse der Seite",
+      "urlHint": "Vollständige https://-Adresse. Leer lassen, wenn der Shop diese Seite nicht hat.",
+      "publicAddress": "Öffentliche Adresse im Shop:",
+      "content": "Text",
+      "fallbackHint": "Sprachen ohne eigenen Text zeigen den Text der Standardsprache des Shops.",
+      "insertTemplate": "Vorlage einfügen ({language})",
+      "replaceTitle": "Aktuellen Text ersetzen?",
+      "replaceDescription": "Die Vorlage ersetzt den Text auf {language}. Gespeichert wird erst mit „Speichern“.",
+      "replaceConfirm": "Text ersetzen",
+      "pages": {
+        "imprint": {
+          "title": "Impressum",
+          "hint": "Anbieterkennzeichnung (in Deutschland Pflicht nach § 5 DDG).",
+          "templateNote": "Die Vorlage wird aus Einstellungen → Veranstalter befüllt und ist ein Ausgangspunkt, keine Rechtsberatung. Ersetze alle [Platzhalter] in eckigen Klammern und lass den Text vor der Veröffentlichung prüfen."
+        },
+        "privacy": {
+          "title": "Datenschutzerklärung",
+          "hint": "Informationen über die personenbezogenen Daten, die der Shop verarbeitet (Art. 13 DSGVO).",
+          "templateNote": "Die Vorlage beschreibt, was diese Software mit deinen aktuellen Einstellungen verarbeitet (Zahlungsarten, Kundenkonten, Warteliste, Wallet …). Sie ist ein Ausgangspunkt, keine Rechtsberatung: Ergänze alle [Platzhalter] in eckigen Klammern (Hosting, E-Mail-Anbieter, Aufsichtsbehörde …), entferne Unzutreffendes und lass sie prüfen. Füge sie nach Änderungen dieser Einstellungen erneut ein."
+        },
+        "terms": {
+          "title": "Allgemeine Geschäftsbedingungen",
+          "hint": "Verlinkt über die Checkbox in der Kasse. Eine Vorlage gibt es nicht: verwende deine eigenen AGB."
+        }
+      }
     },
     "invoicing": {
       "title": "Rechnungen & Nummernkreise",
@@ -1675,6 +1719,7 @@
       },
       "general": "Allgemein",
       "organizer": "Veranstalter",
+      "legal": "Rechtliche Seiten",
       "seo": "SEO & Teilen",
       "cookies": "Cookie-Hinweis",
       "appearance": "Branding",
@@ -1705,9 +1750,10 @@
     "tabInfo": {
       "general": "Shop-Name, Sprachen, Währung, Zeitzone und Vorgaben für neue Veranstaltungen.",
       "organizer": "Rechtliche Angaben des Verkäufers für Rechnungen und die Fußzeile der E-Mails.",
+      "legal": "Impressum, Datenschutzerklärung und AGB: eingebaute Seiten mit Vorlagen oder Links auf eigene Seiten.",
       "seo": "Indexierung durch Suchmaschinen, Seitentitel, Beschreibungen und das Bild für geteilte Links.",
       "cookies": "Hinweisleiste zu den Cookies im Shop (alle technisch notwendig).",
-      "appearance": "Logo, Markenfarbe, Farbschema, Fußzeile und rechtliche Links des Shops.",
+      "appearance": "Logo, Markenfarbe, Farbschema und Fußzeile des Shops.",
       "startPage": "Inhalt der Startseite des Shops, solange keine Veranstaltung veröffentlicht ist.",
       "shopLayout": "Wie die Veranstaltungen auf der Startseite des Shops angeordnet werden.",
       "sponsors": "Sponsoren-Logos, die im Shop-Header neben dem Logo wechseln.",
@@ -2109,7 +2155,9 @@
       "label": "Kontomenü von {name}",
       "account": "Mein Konto",
       "language": "Sprache",
-      "version": "Version v{version}"
+      "version": "Version v{version}",
+      "sourceCode": "Quellcode (AGPL-3.0)",
+      "license": "Lizenz: AGPL-3.0-only"
     }
   },
   "hubs": {

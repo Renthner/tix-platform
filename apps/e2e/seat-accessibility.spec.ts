@@ -349,6 +349,10 @@ test.describe('accessible seat selection', () => {
     // Repeated next to "Continue to cart" with the same button.
     await expect(page.getByTestId('reservation-inline').getByTestId('keep-seats')).toBeVisible();
 
+    // Back to real (server) time before keeping: the server restarts the timer from ITS clock, so
+    // with the browser still 9 minutes ahead the new expiry would lie inside the warning window
+    // again and the warning would (correctly) come back right after the keep.
+    await page.clock.setSystemTime(Date.now());
     const kept = page.waitForResponse(
       (r) => new URL(r.url()).pathname === '/api/cart/keep' && r.request().method() === 'POST',
     );
@@ -357,10 +361,14 @@ test.describe('accessible seat selection', () => {
     expect(response.status()).toBe(200);
     const body = await response.json();
     expect(body.expiresAt).toBeGreaterThanOrEqual(cartBefore.expiresAt);
+    expect(body.extended).toBe(true);
     await expect(page.getByTestId('reservation-warning')).toHaveCount(0);
     await expect(page.getByTestId('reservation-notices').getByRole('status')).toContainText(
       /Your seats are reserved until/,
     );
+    // ...and it stays gone (no re-warning for the new expiry after the follow-up refresh).
+    await page.waitForTimeout(1_500);
+    await expect(page.getByTestId('reservation-warning')).toHaveCount(0);
     const cartAfter = await (await page.request.get('/api/cart')).json();
     expect(cartAfter.expiresAt).toBe(body.expiresAt);
     expect(cartAfter.itemCount).toBe(1);

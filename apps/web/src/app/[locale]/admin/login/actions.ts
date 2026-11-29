@@ -60,7 +60,7 @@ export async function loginAction(_prev: LoginState, formData: FormData): Promis
   const ip = await clientIp();
   // Strict limits per client and per address + client (a stranger cannot lock the owner out from
   // elsewhere), a high account-wide block and a serialising gate: see `loginThrottled`.
-  if (await loginThrottled(emailSubject(email), ip, ['admin'])) {
+  if (await loginThrottled(emailSubject(email), ip, ['admin'], email)) {
     return { step: 'password', error: 'RATE_LIMITED' };
   }
 

@@ -1,4 +1,4 @@
-import { getSetting, isMetricsEnabled } from '@tix/core';
+import { getLegalLinks, getSetting, isMetricsEnabled } from '@tix/core';
 import { getTranslations } from 'next-intl/server';
 import { notFound } from 'next/navigation';
 import { AdminPageHeader } from '@/components/admin/page-header';
@@ -75,6 +75,10 @@ async function loadStatuses(
       (await getSetting(core, 'seo')).indexing
         ? s('indexed', 'success')
         : s('notIndexed', 'warning'),
+    legal: async () => {
+      const links = await getLegalLinks(core);
+      return links.imprint && links.privacy ? s('configured', 'success') : s('notSetUp', 'warning');
+    },
     cookies: async () => onOff((await getSetting(core, 'cookieNotice')).enabled),
     accounts: async () => onOff((await getSetting(core, 'customerAccounts')).enabled),
     selfService: async () => onOff((await getSetting(core, 'ticketSelfService')).enabled),

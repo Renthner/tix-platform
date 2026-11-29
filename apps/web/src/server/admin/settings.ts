@@ -27,12 +27,13 @@ import { z } from 'zod';
 import type { ActionState, FieldErrorCode } from '@/lib/action-state';
 import { parseMoneyToCents } from '@/lib/money';
 import { requireAdmin } from '@/server/auth';
+import { demoLocked, demoLocksSettingSave } from '@/server/demo';
 import { getCore } from '@/server/core';
 import { applyDefaultLocale } from '@/server/default-locale';
 import { sanitizeRichText } from '@/server/rich-text';
 import { applySeoIndexing } from '@/server/seo-indexing';
 import { audit } from './audit';
-import { fieldError, flag, success, text, zodFieldErrors } from './form';
+import { fieldError, flag, formError, success, text, zodFieldErrors } from './form';
 
 /** Setting groups editable on /admin/settings. */
 export type EditableSettingKey =
@@ -151,6 +152,7 @@ async function readInput(
     case 'branding': {
       const logoAssetId = await logoAssetField(fd, 'logoAssetId', errors);
       const faviconAssetId = await logoAssetField(fd, 'faviconAssetId', errors);
+      const stored = await getSetting(getCore(), 'branding');
       return {
         input: {
           logoAssetId,
@@ -161,9 +163,10 @@ async function readInput(
           brandColorDark: text(fd, 'brandColorDark'),
           themeMode: text(fd, 'themeMode'),
           defaultTheme: text(fd, 'defaultTheme'),
-          imprintUrl: text(fd, 'imprintUrl'),
-          privacyUrl: text(fd, 'privacyUrl'),
-          termsUrl: text(fd, 'termsUrl'),
+          // Legacy legal links (edited in Settings → Legal pages since): kept as stored.
+          imprintUrl: stored.imprintUrl,
+          privacyUrl: stored.privacyUrl,
+          termsUrl: stored.termsUrl,
           footerText: sanitizeRichText(text(fd, 'footerText')) || undefined,
         },
       };
@@ -623,6 +626,8 @@ export async function saveSettingsAction(
   const session = await requireAdmin(['SUPER_ADMIN']);
   const errors: Errors = {};
   const { input, secret } = await readInput(key, fd, errors);
+  // Public demo: mail server, payments, security, scanner and custom HTML stay as seeded.
+  if (demoLocksSettingSave(key, input as Record<string, unknown>)) return formError('demoMode');
   await checkSecretRequirements(key, input, secret, errors);
   // SSRF guard: the mail server must not be this machine, a metadata address or an internal service.
   if (key === 'smtp' && typeof input.host === 'string' && input.host) {
@@ -684,6 +689,8 @@ export async function testPayPalConnectionAction(
   _fd: FormData,
 ): Promise<PayPalTestState> {
   const session = await requireAdmin(['SUPER_ADMIN']);
+  // Public demo: PayPal is never contacted.
+  if (demoLocked()) return { status: 'notConfigured', at: Date.now() };
   const core = getCore();
   const result = await testPayPalConnection(core);
   await audit(core.db, session, 'settings.paypal.test', 'system_setting', 'paypal', {

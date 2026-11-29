@@ -1,8 +1,8 @@
 {
   "name": "@tix/realtime",
-  "version": "1.0.0-beta.1",
+  "version": "1.0.0-beta.2",
   "private": true,
-  "license": "PolyForm-Shield-1.0.0",
+  "license": "AGPL-3.0-only",
   "type": "module",
   "scripts": {
     "dev": "tsx watch --clear-screen=false --env-file=../../.env src/index.ts",

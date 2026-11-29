@@ -8,6 +8,8 @@ export const DOC_PIN_FILES = [
   'README.de.md',
   'docs/operations/INSTALL.md',
   'docs/operations/INSTALL.de.md',
+  'docs/operations/DEMO.md',
+  'docs/operations/DEMO.de.md',
 ];
 
 const ASSIGN = /^(\s*(?:export\s+)?TIX_VERSION=)\S+/gm;

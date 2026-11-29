@@ -12,6 +12,7 @@ import { isValidTimeZone } from '@/lib/datetime';
 import { SLUG_PATTERN } from '@/lib/slug';
 import { requireAdmin } from '@/server/auth';
 import { getCore } from '@/server/core';
+import { isRichTextHtml, sanitizeRichText } from '@/server/rich-text';
 import { audit } from './audit';
 import { refreshShop } from './shop-refresh';
 import { fieldError, flag, formError, success, text, zodFieldErrors } from './form';
@@ -72,6 +73,11 @@ function readVenue(fd: FormData) {
   });
 }
 
+function storedDescription(value: string | undefined): string | null {
+  if (!value) return null;
+  return isRichTextHtml(value) ? sanitizeRichText(value) || null : value;
+}
+
 export async function saveVenueAction(
   venueId: string | null,
   _prev: ActionState,
@@ -88,7 +94,9 @@ export async function saveVenueAction(
     country: parsed.data.country ?? null,
     websiteUrl: parsed.data.websiteUrl ?? null,
     mapsUrl: parsed.data.mapsUrl ?? null,
-    description: parsed.data.description ?? null,
+    // Plain text from the form; HTML (e.g. from an import or the demo seed) is sanitised like
+    // every rich text, because the translation pane renders this field as rich text.
+    description: storedDescription(parsed.data.description),
   };
   const { db } = getCore();
   let id = venueId;

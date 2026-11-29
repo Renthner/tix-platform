@@ -3,6 +3,7 @@ import { z } from 'zod';
 import { audit } from '@/server/admin/audit';
 import { SCANNER_APK_ROLES } from '@/server/admin/scanners';
 import { adminForApi } from '@/server/auth';
+import { assertNotDemoLocked } from '@/server/demo';
 import { getCore } from '@/server/core';
 import { apiError, assertSameOrigin, handle } from '@/server/http';
 
@@ -28,6 +29,8 @@ export async function POST(request: Request) {
     const session = await adminForApi(SCANNER_APK_ROLES);
     if (!session) return apiError('FORBIDDEN', 'Not allowed', 403);
     assertSameOrigin(request);
+    // Public demo: no APK uploads (app updates come from the releases).
+    assertNotDemoLocked('scannerApkUpload');
     const declared = Number(request.headers.get('content-length') ?? 0);
     if (declared > APK_MAX_BYTES + 1024 * 1024) {
       return apiError('APK_TOO_LARGE', 'The APK is too large', 413);

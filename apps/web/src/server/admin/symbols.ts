@@ -13,6 +13,7 @@ import { eq, inArray, sql } from 'drizzle-orm';
 import { z } from 'zod';
 import type { ActionState, FieldErrorCode } from '@/lib/action-state';
 import { requireAdmin } from '@/server/auth';
+import { demoRestricted } from '@/server/demo';
 import { getCore } from '@/server/core';
 import { audit } from './audit';
 import { refreshShop } from './shop-refresh';
@@ -34,6 +35,8 @@ const uploadSchema = z.object({
 
 export async function uploadSymbolAction(_prev: ActionState, fd: FormData): Promise<ActionState> {
   const session = await requireAdmin(['EVENT_MANAGER']);
+  // Public demo: no files from visitors (the built-in and seeded symbols stay usable).
+  if (demoRestricted(session)) return formError('demoMode');
   const parsed = uploadSchema.safeParse({ name: text(fd, 'name'), kind: text(fd, 'kind') });
   const errors: Partial<Record<string, FieldErrorCode>> = parsed.success
     ? {}
@@ -98,6 +101,8 @@ export async function deleteSymbolAction(
   _prev: ActionState,
 ): Promise<ActionState> {
   const session = await requireAdmin(['EVENT_MANAGER']);
+  // Public demo: the library images and symbols stay for every visitor.
+  if (demoRestricted(session)) return formError('demoMode');
   const core = getCore();
   const [symbol] = await core.db.select().from(svgSymbols).where(eq(svgSymbols.id, symbolId));
   if (!symbol) return formError('notFound');

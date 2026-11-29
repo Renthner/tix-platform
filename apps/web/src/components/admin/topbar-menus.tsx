@@ -1,6 +1,15 @@
 'use client';
 
-import { Bell, CheckCircle2, ExternalLink, LogOut, Plus, Store, UserRound } from 'lucide-react';
+import {
+  Bell,
+  CheckCircle2,
+  Code,
+  ExternalLink,
+  LogOut,
+  Plus,
+  Store,
+  UserRound,
+} from 'lucide-react';
 import { useTranslations } from 'next-intl';
 import { logoutAction } from '@/components/admin/admin-actions';
 import { LocaleMenuItems } from '@/components/locale-switcher';
@@ -108,18 +117,21 @@ function initials(name: string, email: string) {
 }
 
 /**
- * User menu (initials button): name + e-mail, own account, shop link, language, theme, version
- * and sign-out. `limited` = forced two-factor setup (only account + sign-out make sense).
+ * User menu (initials button): name + e-mail, own account, shop link, language, theme, version,
+ * source-code link (AGPL-3.0 § 13; plain licence line when no repository is known) and sign-out. `limited` = forced two-factor setup (only account + sign-out make sense).
  */
 export function UserMenu({
   name,
   email,
   version,
+  sourceUrl = null,
   limited = false,
 }: {
   name: string;
   email: string;
   version: string;
+  /** Public repository of this installation's source code; null = unknown. */
+  sourceUrl?: string | null;
   limited?: boolean;
 }) {
   const t = useTranslations('admin.shell.user');
@@ -174,6 +186,17 @@ export function UserMenu({
         <div className="px-2 py-1 font-mono text-xs text-muted-foreground">
           {t('version', { version })}
         </div>
+        {sourceUrl ? (
+          <DropdownMenuItem asChild>
+            <a href={sourceUrl} target="_blank" rel="noopener noreferrer">
+              <Code className="size-4" aria-hidden />
+              <span className="flex-1">{t('sourceCode')}</span>
+              <ExternalLink className="size-3 opacity-60" aria-hidden />
+            </a>
+          </DropdownMenuItem>
+        ) : (
+          <div className="px-2 pb-1 text-xs text-muted-foreground">{t('license')}</div>
+        )}
         <form action={logoutAction}>
           <DropdownMenuItem asChild>
             <button type="submit" className="w-full">

@@ -14,6 +14,8 @@ await build({
     'create-admin': '../../packages/db/src/cli/create-admin.ts',
     // Demo/test installations only: realistic orders through the shop / box-office code paths.
     'demo-orders': 'src/cli/demo-orders.ts',
+    // Demo installations only: the complete fictional demo (docs/operations/DEMO.md).
+    'demo-seed': 'src/cli/demo-seed.ts',
   },
   outdir: 'dist',
   outExtension: { '.js': '.mjs' },

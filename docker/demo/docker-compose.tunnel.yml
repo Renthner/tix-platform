@@ -1,0 +1,68 @@
+# TIX Platform - public demo kit: Cloudflare Tunnel variant (docs/operations/DEMO.md, section
+# "Raspberry Pi + Cloudflare Tunnel").
+#
+# Switched on in .env, never read automatically:
+#   COMPOSE_FILE=docker-compose.yml:docker-compose.override.yml:docker-compose.tunnel.yml
+#   COMPOSE_PROFILES=cloudflared          (cloudflared as a container; leave empty for a host install)
+#   TUNNEL_TOKEN=<token of the tunnel>
+# Requires Docker Compose >= 2.24.4 (`!override`).
+#
+# No public port, no public IP, no certificates: visitors reach the demo through an outbound tunnel.
+# Caddy serves plain HTTP; its port is published on the loopback interface only (for a cloudflared
+# installed on the host and for local checks). It trusts exactly one address - the cloudflared
+# container on its own small network - and takes the visitor address from CF-Connecting-IP only
+# for requests from there (Caddyfile.tunnel).
+
+services:
+  caddy:
+    environment:
+      # Who may set CF-Connecting-IP: the cloudflared container below. A cloudflared installed on
+      # the host comes through the loopback port instead - then use private_ranges (DEMO.md).
+      DEMO_TUNNEL_TRUSTED: ${DEMO_TUNNEL_TRUSTED:-10.213.149.10/32}
+    # Replaces 80/443 of docker-compose.override.yml: loopback only, plain HTTP.
+    ports: !override
+      - 127.0.0.1:${DEMO_LOCAL_PORT:-8081}:80
+    volumes:
+      # Same target as the HTTPS Caddyfile, so this one replaces it.
+      - ./Caddyfile.tunnel:/etc/caddy/Caddyfile:ro
+    networks:
+      - default
+      - tunnel
+
+  # The outbound connection to Cloudflare. Like Caddy it keeps running during a reset
+  # (reset-demo.sh only recreates tix, postgres, redis and mailpit). Only started with
+  # COMPOSE_PROFILES=cloudflared.
+  cloudflared:
+    image: cloudflare/cloudflared:2026.11.1
+    profiles:
+      - cloudflared
+    restart: unless-stopped
+    command: tunnel --no-autoupdate run
+    environment:
+      TUNNEL_TOKEN: ${TUNNEL_TOKEN:-}
+    security_opt:
+      - no-new-privileges:true
+    cap_drop:
+      - ALL
+    depends_on:
+      caddy:
+        condition: service_started
+    networks:
+      tunnel:
+        # The only address Caddy believes CF-Connecting-IP from (DEMO_TUNNEL_TRUSTED).
+        ipv4_address: ${DEMO_TUNNEL_PROXY_IP:-10.213.149.10}
+    mem_limit: 128m
+    logging:
+      driver: json-file
+      options:
+        max-size: 10m
+        max-file: '3'
+
+networks:
+  # cloudflared <-> Caddy. A fixed, unusual subnet (change it in .env if it collides with your
+  # home network or another Docker network: DEMO_TUNNEL_SUBNET, DEMO_TUNNEL_PROXY_IP and
+  # DEMO_TUNNEL_TRUSTED together).
+  tunnel:
+    ipam:
+      config:
+        - subnet: ${DEMO_TUNNEL_SUBNET:-10.213.149.0/28}

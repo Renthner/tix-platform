@@ -264,7 +264,8 @@
     "protected": "The newest verified backup cannot be deleted.",
     "twoFactorSetupRequired": "Restoring requires two-factor authentication. Set it up in your account first.",
     "sourceKeysInvalid": "The entered encryption key is not valid. Expected entries like id:base64, separated by commas or lines.",
-    "sourceKeysDisabled": "Restoring with the key of another system is disabled on this server. The operator can enable it with TIX_ALLOW_FOREIGN_BACKUP_KEYS=1 (see the backup documentation)."
+    "sourceKeysDisabled": "Restoring with the key of another system is disabled on this server. The operator can enable it with TIX_ALLOW_FOREIGN_BACKUP_KEYS=1 (see the backup documentation).",
+    "demoMode": "Not available in the public demo."
   },
   "dashboardAlert": {
     "title": "The last scheduled backup failed",

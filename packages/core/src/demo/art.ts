@@ -1,14 +1,17 @@
-// Abstract artwork for the screenshot demo (logo, favicon, event covers). Drawn as SVG and
-// rasterised with the Playwright browser, so no font or image tooling is needed. Deterministic:
-// the same code always produces the same pictures.
-import { mkdirSync, writeFileSync } from 'node:fs';
-import { join } from 'node:path';
+import fontkit from '@pdf-lib/fontkit';
+import { loadBundledFontBytes } from '../pdf/fonts';
+
+/**
+ * Artwork of the "Lindenhafen Live" demo (logo, favicon, event covers): plain SVG, rasterised with
+ * sharp (librsvg) – no browser and no system fonts needed (the logo lettering is drawn as glyph
+ * outlines of the bundled Noto Sans). Deterministic: the same code always produces the same images.
+ */
 
 const W = 1600;
 const H = 900;
 
 /** Small seeded PRNG (mulberry32). */
-function rng(seed) {
+function rng(seed: number): () => number {
   let a = seed >>> 0;
   return () => {
     a = (a + 0x6d2b79f5) >>> 0;
@@ -19,9 +22,13 @@ function rng(seed) {
   };
 }
 
-const f = (n) => Math.round(n * 10) / 10;
+const f = (n: number) => Math.round(n * 10) / 10;
 
-function stars(rand, count, { minY = 0, maxY = H, maxR = 2.2 } = {}) {
+function stars(
+  rand: () => number,
+  count: number,
+  { minY = 0, maxY = H, maxR = 2.2 }: { minY?: number; maxY?: number; maxR?: number } = {},
+): string {
   let out = '';
   for (let i = 0; i < count; i += 1) {
     const x = rand() * W;
@@ -33,7 +40,14 @@ function stars(rand, count, { minY = 0, maxY = H, maxR = 2.2 } = {}) {
 }
 
 /** Sine wave band from x=0 to W, filled down to the bottom. */
-function wave(y, amp, length, phase, color, opacity = 1) {
+function wave(
+  y: number,
+  amp: number,
+  length: number,
+  phase: number,
+  color: string,
+  opacity = 1,
+): string {
   let d = `M0 ${H} L0 ${f(y)}`;
   for (let x = 0; x <= W; x += 20) {
     d += ` L${x} ${f(y + Math.sin((x / length) * Math.PI * 2 + phase) * amp)}`;
@@ -42,7 +56,7 @@ function wave(y, amp, length, phase, color, opacity = 1) {
   return `<path d="${d}" fill="${color}" opacity="${opacity}"/>`;
 }
 
-function starcatchers() {
+function starcatchers(): string {
   const rand = rng(7);
   return `<svg xmlns="http://www.w3.org/2000/svg" width="${W}" height="${H}" viewBox="0 0 ${W} ${H}">
   <defs>
@@ -86,12 +100,14 @@ function starcatchers() {
     <circle cx="340" cy="120" r="5" fill="#fff"/>
     <circle cx="340" cy="120" r="14" fill="#fff" opacity="0.35" filter="url(#blur)"/>
   </g>
-  ${[
-    [210, 640],
-    [1420, 760],
-    [690, 120],
-    [1480, 140],
-  ]
+  ${(
+    [
+      [210, 640],
+      [1420, 760],
+      [690, 120],
+      [1480, 140],
+    ] as const
+  )
     .map(
       ([x, y]) =>
         `<circle cx="${x}" cy="${y}" r="3" fill="#fff"/><circle cx="${x}" cy="${y}" r="16" fill="#e9d5ff" opacity="0.5" filter="url(#blur)"/>`,
@@ -102,7 +118,7 @@ function starcatchers() {
 </svg>`;
 }
 
-function jazz() {
+function jazz(): string {
   const rand = rng(11);
   let bokeh = '';
   for (let i = 0; i < 26; i += 1) {
@@ -120,7 +136,7 @@ function jazz() {
     const w = 420 - i * 18 + rand() * 60;
     reflections += `<rect x="${f(800 - w / 2 + (rand() - 0.5) * 40)}" y="${y}" width="${f(w)}" height="5" rx="2.5" fill="#fdba74" opacity="${f(0.75 - i * 0.04)}"/>`;
   }
-  const crane = (x, flip) =>
+  const crane = (x: number, flip: boolean) =>
     `<g transform="translate(${x} 0) scale(${flip ? -1 : 1} 1)" fill="#1a0b2e">
       <rect x="0" y="300" width="18" height="330"/>
       <path d="M-10 630 L28 630 L9 600 Z"/>
@@ -161,7 +177,7 @@ function jazz() {
 </svg>`;
 }
 
-function neon() {
+function neon(): string {
   let grid = '';
   const horizon = 520;
   for (let i = -24; i <= 24; i += 1) {
@@ -206,10 +222,10 @@ function neon() {
 </svg>`;
 }
 
-function captainGull() {
-  const cloud = (x, y, s) =>
+function captainGull(): string {
+  const cloud = (x: number, y: number, s: number) =>
     `<g transform="translate(${x} ${y}) scale(${s})" fill="#fff"><ellipse cx="0" cy="0" rx="90" ry="40"/><ellipse cx="60" cy="-25" rx="70" ry="50"/><ellipse cx="130" cy="0" rx="80" ry="38"/></g>`;
-  const gull = (x, y, s) =>
+  const gull = (x: number, y: number, s: number) =>
     `<path transform="translate(${x} ${y}) scale(${s})" d="M-30 0 Q -15 -18 0 0 Q 15 -18 30 0" fill="none" stroke="#1e3a5f" stroke-width="5" stroke-linecap="round"/>`;
   let stripes = '';
   for (let i = 0; i < 4; i += 1) {
@@ -263,57 +279,105 @@ const MARK = `<path d="M 0 -34 C 26 -24 30 6 0 30 C -30 6 -26 -24 0 -34 Z" fill=
   <path d="M 0 -6 L 11 -16 M 0 6 L -11 -4 M 0 14 L 10 6" stroke="#0f766e" stroke-width="2.5" stroke-linecap="round"/>
   <path d="M -40 42 Q -27 32 -14 42 T 12 42 T 38 42" fill="none" stroke="#99f6e4" stroke-width="5" stroke-linecap="round"/>`;
 
-function logo() {
+interface GlyphFont {
+  unitsPerEm: number;
+  layout(text: string): {
+    glyphs: { path: { toSVG(): string } }[];
+    positions: { xAdvance: number; xOffset: number; yOffset: number }[];
+  };
+}
+
+/** `text` as one SVG path (font units scaled to `size` px, baseline at y = 0, starting at x = 0). */
+function textOutline(font: GlyphFont, text: string, size: number): { d: string; width: number } {
+  const run = font.layout(text);
+  const scale = size / font.unitsPerEm;
+  let x = 0;
+  const parts: string[] = [];
+  run.glyphs.forEach((glyph, i) => {
+    const pos = run.positions[i]!;
+    const d = glyph.path.toSVG();
+    if (d) {
+      parts.push(
+        `<path transform="translate(${f(x + pos.xOffset * scale)} ${f(-pos.yOffset * scale)}) scale(${scale} ${-scale})" d="${d}"/>`,
+      );
+    }
+    x += pos.xAdvance * scale;
+  });
+  return { d: parts.join(''), width: x };
+}
+
+async function logo(): Promise<string> {
+  const bytes = await loadBundledFontBytes();
+  let lettering = '';
+  if (bytes) {
+    const bold = fontkit.create(bytes.bold) as unknown as GlyphFont;
+    const regular = fontkit.create(bytes.regular) as unknown as GlyphFont;
+    const name = textOutline(bold, 'Lindenhafen', 62);
+    const live = textOutline(regular, 'Live', 62);
+    // Same box as the former <text textLength="460">: stretch both words into 460 px.
+    const total = name.width + 14 + live.width;
+    const k = 460 / total;
+    lettering = `<g transform="translate(150 98) scale(${f(k * 1000) / 1000} 1)">
+    <g fill="#ffffff">${name.d}</g>
+    <g fill="#99f6e4" transform="translate(${f(name.width + 14)} 0)">${live.d}</g>
+  </g>`;
+  }
   return `<svg xmlns="http://www.w3.org/2000/svg" width="680" height="160" viewBox="0 0 680 160">
   <rect x="0" y="0" width="680" height="160" rx="40" fill="#0f766e"/>
   <g transform="translate(82 74)">${MARK}</g>
-  <text x="150" y="98" font-family="'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="62" textLength="460" lengthAdjust="spacingAndGlyphs"><tspan font-weight="700" fill="#ffffff">Lindenhafen</tspan><tspan font-weight="300" fill="#99f6e4" dx="14">Live</tspan></text>
+  ${lettering}
 </svg>`;
 }
 
-function favicon() {
+function favicon(): string {
   return `<svg xmlns="http://www.w3.org/2000/svg" width="256" height="256" viewBox="0 0 256 256">
   <rect width="256" height="256" rx="56" fill="#0f766e"/>
   <g transform="translate(128 118) scale(2)">${MARK}</g>
 </svg>`;
 }
 
-export const COVERS = {
+/** Cover drawings by key (the demo events reference these keys). */
+export const DEMO_COVERS = {
   starcatchers,
   jazz,
   neon,
   'captain-gull': captainGull,
-};
+} as const;
+export type DemoCoverKey = keyof typeof DEMO_COVERS;
 
-/**
- * Renders logo.png, favicon.png and cover-<name>.jpg into `dir` with a Playwright browser.
- * Returns the file paths by key.
- */
-export async function renderArtwork(browser, dir) {
-  mkdirSync(dir, { recursive: true });
-  const page = await browser.newPage({ deviceScaleFactor: 1 });
-  const shoot = async (svg, width, height, file, transparent) => {
-    await page.setViewportSize({ width, height });
-    await page.setContent(
-      `<!doctype html><html><body style="margin:0;background:transparent">${svg}</body></html>`,
-    );
-    const path = join(dir, file);
-    await page.locator('svg').screenshot({
-      path,
-      omitBackground: transparent,
-      ...(file.endsWith('.jpg') ? { type: 'jpeg', quality: 90 } : {}),
-    });
-    return path;
-  };
-  const files = {
-    logo: await shoot(logo(), 680, 160, 'logo.png', true),
-    favicon: await shoot(favicon(), 256, 256, 'favicon.png', true),
-    covers: {},
-  };
-  for (const [name, draw] of Object.entries(COVERS)) {
-    files.covers[name] = await shoot(draw(), W, H, `cover-${name}.jpg`, false);
+export interface DemoArtwork {
+  /** PNG with transparency. */
+  logo: Uint8Array;
+  favicon: Uint8Array;
+  /** JPEG, 1600 x 900. */
+  covers: Record<DemoCoverKey, Uint8Array>;
+}
+
+/** The SVG sources (the screenshot tooling and tests can inspect them). */
+export async function demoArtworkSvg(): Promise<{
+  logo: string;
+  favicon: string;
+  covers: Record<DemoCoverKey, string>;
+}> {
+  const covers = {} as Record<DemoCoverKey, string>;
+  for (const [key, draw] of Object.entries(DEMO_COVERS) as [DemoCoverKey, () => string][]) {
+    covers[key] = draw();
   }
-  writeFileSync(join(dir, 'artwork.json'), JSON.stringify(files, null, 2));
-  await page.close();
-  return files;
+  return { logo: await logo(), favicon: favicon(), covers };
+}
+
+/** Renders logo (PNG), favicon (PNG) and covers (JPEG) with sharp. */
+export async function renderDemoArtwork(): Promise<DemoArtwork> {
+  // Native module: loaded on use only (like media-variants.ts), never by importing the barrel.
+  const { default: sharp } = await import('sharp');
+  const svg = await demoArtworkSvg();
+  const png = async (source: string) =>
+    new Uint8Array(await sharp(Buffer.from(source)).png({ compressionLevel: 9 }).toBuffer());
+  const covers = {} as Record<DemoCoverKey, Uint8Array>;
+  for (const [key, source] of Object.entries(svg.covers) as [DemoCoverKey, string][]) {
+    covers[key] = new Uint8Array(
+      await sharp(Buffer.from(source)).jpeg({ quality: 88, mozjpeg: true }).toBuffer(),
+    );
+  }
+  return { logo: await png(svg.logo), favicon: await png(svg.favicon), covers };
 }

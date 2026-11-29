@@ -21,7 +21,8 @@
     "EVENT_ARCHIVED": "Eine archivierte Veranstaltung kann nicht abgesagt werden.",
     "EVENT_NOT_LIVE": "Nur veröffentlichte oder verschobene Veranstaltungen können verschoben werden.",
     "TEST_ORDERS_PRESENT": "Die Veranstaltung hat noch Testbestellungen.",
-    "INTERNAL_ERROR": "Etwas ist schiefgelaufen. Bitte versuche es erneut."
+    "INTERNAL_ERROR": "Etwas ist schiefgelaufen. Bitte versuche es erneut.",
+    "DEMO_MODE": "In der öffentlichen Demo nicht verfügbar: Die Vorstellungen bleiben für alle Besucher:innen im Verkauf."
   },
   "feedback": {
     "messageQueued": "Nachricht zum Versand eingereiht.",

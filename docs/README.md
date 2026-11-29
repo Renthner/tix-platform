@@ -16,6 +16,7 @@ Every document exists in English (`NAME.md`) and German (`NAME.de.md`) side by s
 | Releases             | Version scheme, channels (`next`, `stable`), verifying downloads, updates       | [EN](operations/RELEASES.md) · [DE](operations/RELEASES.de.md)                         |
 | Admin security       | Admin sign-in: passkeys, two-factor authentication, roles                       | [EN](operations/ADMIN-SECURITY.md) · [DE](operations/ADMIN-SECURITY.de.md)             |
 | Load test            | How the load test works and how to run it (journey test, load test mode, stack) | [EN](operations/LOAD-TEST.md) · [DE](operations/LOAD-TEST.de.md)                       |
+| Public demo          | Public demo server with automatic reset (Oracle Cloud Always Free), demo mode   | [EN](operations/DEMO.md) · [DE](operations/DEMO.de.md)                                 |
 
 ## Using the platform (`guides/`)
 

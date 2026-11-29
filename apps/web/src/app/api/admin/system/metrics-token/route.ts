@@ -3,6 +3,7 @@ import { NextResponse } from 'next/server';
 import { z } from 'zod';
 import { audit } from '@/server/admin/audit';
 import { adminForApi } from '@/server/auth';
+import { assertNotDemoLocked } from '@/server/demo';
 import { getCore } from '@/server/core';
 import { apiError, handle, parseBody } from '@/server/http';
 
@@ -27,6 +28,8 @@ export async function POST(request: Request) {
   return handle(async () => {
     const session = await adminForApi(['SUPER_ADMIN']);
     if (!session) return apiError('FORBIDDEN', 'Not allowed', 403);
+    // Public demo: no metrics token (nothing reads the demo's metrics from outside).
+    assertNotDemoLocked('metricsToken');
     const { action } = await parseBody(request, bodySchema);
     const core = getCore();
     let token: string | undefined;

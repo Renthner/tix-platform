@@ -43,6 +43,7 @@ import {
 import { DomainError, requireCapability, type CoreContext } from './context';
 import { createEmailMessage, dispatchEmailMessage } from './email/request';
 import { formatDateTime } from './format';
+import { isDemoMode, isPublicDemoAdminEmail } from './demo/mode';
 import { accountLock } from './login-lockout';
 import { getSetting } from './settings';
 
@@ -521,6 +522,8 @@ export async function requestAdminPasswordReset(
 ): Promise<void> {
   const normalized = adminEmailSchema.safeParse(email);
   if (!normalized.success) return;
+  // Public demo: the published demo login has no reset links (same neutral answer).
+  if (isPublicDemoAdminEmail(normalized.data)) return;
   const security = await getSetting(ctx, 'security');
   const messageId = await withTransaction(ctx.db, async (tx) => {
     const [user] = await tx
@@ -621,6 +624,15 @@ async function registerFailedAttempt(
   ipAddress: string | null | undefined,
   method: 'password' | 'second_factor' | 'passkey',
 ): Promise<boolean> {
+  // Demo mode: the public demo admin is never locked account-wide (its password is published, a
+  // lock would only let strangers keep every visitor out). The per-address + per-IP limit stays.
+  if (isDemoMode()) {
+    const [user] = await ctx.db
+      .select({ email: adminUsers.email })
+      .from(adminUsers)
+      .where(eq(adminUsers.id, userId));
+    if (isPublicDemoAdminEmail(user?.email)) return false;
+  }
   // Soft lock: only a high, account-wide failure count locks (see login-lockout.ts); the strict
   // per-address + per-IP limit is enforced by the web layer.
   const { lockoutMinutes } = await getSetting(ctx, 'security');

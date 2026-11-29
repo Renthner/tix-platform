@@ -1,4 +1,5 @@
 import { createHash } from 'node:crypto';
+import { isDemoMode } from '../demo/mode';
 import {
   orderAdjustments,
   orderHistory,
@@ -90,6 +91,10 @@ export function isCredentialRejection(status: number, body: { error?: string; na
 }
 
 async function loadConfig(ctx: CoreContext): Promise<PayPalConfig> {
+  // Demo mode: PayPal is never contacted (treated like a missing configuration).
+  if (isDemoMode()) {
+    throw new DomainError('PAYPAL_NOT_CONFIGURED', 'PayPal is not available in the demo', 503);
+  }
   const [settings, credentials] = await Promise.all([
     getSetting(ctx, 'paypal'),
     getSecretSetting(ctx, 'paypal.credentials'),

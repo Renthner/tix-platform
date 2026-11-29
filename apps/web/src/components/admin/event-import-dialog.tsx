@@ -67,6 +67,7 @@ const KNOWN_ERRORS = new Set([
   'NOT_FOUND',
   'TAX_RATE_NOT_FOUND',
   'VALIDATION_FAILED',
+  'DEMO_MODE',
 ]);
 
 /** "Import event": upload a `.tixevent.json`, preview it and create a new draft event from it. */

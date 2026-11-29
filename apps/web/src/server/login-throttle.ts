@@ -1,5 +1,6 @@
 import 'server-only';
-import { DomainError, getSetting, rateLimitIpSubject } from '@tix/core';
+import { DomainError, getSetting, isPublicDemoAdminEmail, rateLimitIpSubject } from '@tix/core';
+import { loginBucketPlan } from '@/lib/login-buckets';
 import { getCore } from './core';
 import { enforceRateLimit } from './http';
 
@@ -36,11 +37,14 @@ async function exceeded(
  *  - per address from anywhere: hard block at 100 attempts per 15 minutes;
  *  - per address above 40 attempts: attempts are serialised (one per 2 s, Redis "next allowed"
  *    slot) instead of delayed, so parallel guesses are not free.
+ * The two address-wide limits are skipped for the published login of a public demo
+ * (`email` = TIX_DEMO_ADMIN_EMAIL in demo mode, see lib/login-buckets.ts).
  */
 export async function loginThrottled(
   emailKey: string,
   ip: string,
   kinds: readonly ('customer' | 'admin')[],
+  email?: string,
 ): Promise<boolean> {
   const core = getCore();
   const security = await getSetting(core, 'security');
@@ -53,6 +57,8 @@ export async function loginThrottled(
       return true;
     }
   }
+  const plan = loginBucketPlan({ sharedDemoAccount: isPublicDemoAdminEmail(email) });
+  if (!plan.address) return false;
   if (await exceeded('login-email-block', emailKey, LOGIN_EMAIL_BLOCK_LIMIT, 15 * MINUTE)) {
     return true;
   }

@@ -1,4 +1,4 @@
-import { getSetting } from '@tix/core';
+import { getLegalLinks, getSetting } from '@tix/core';
 import { events } from '@tix/db';
 import { SUPPORTED_LOCALES } from '@tix/shared';
 import { and, eq } from 'drizzle-orm';
@@ -31,9 +31,14 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
       ...(lastModified && { lastModified }),
       alternates: { languages: languageAlternates(path, defaultLocale) },
     }));
+  // Built-in legal pages (external ones are not part of this site).
+  const legal = Object.values(await getLegalLinks(core)).flatMap((l) =>
+    l?.internal ? [l.href] : [],
+  );
   return [
     ...entry('/'),
     ...entry('/cookies'),
+    ...legal.flatMap((path) => entry(path)),
     ...rows.flatMap((e) => entry(`/events/${e.slug}`, e.updatedAt)),
   ];
 }

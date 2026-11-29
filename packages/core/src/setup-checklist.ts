@@ -3,6 +3,7 @@ import { and, eq, isNotNull } from 'drizzle-orm';
 import type { CoreContext } from './context';
 import { paymentAvailabilityForEvents } from './orders/pricing';
 import { resolveScannerServerUrl } from './scanner/devices';
+import { getLegalLinks } from './legal-pages';
 import { getSetting } from './settings';
 
 /**
@@ -12,6 +13,7 @@ import { getSetting } from './settings';
 
 export const SETUP_STEP_KEYS = [
   'organizer',
+  'legal',
   'email',
   'payment',
   'scanner',
@@ -30,6 +32,8 @@ export interface SetupFacts {
     city?: string;
     email?: string;
   };
+  /** Imprint / privacy policy reachable (built-in page with text or external URL). */
+  legal: { imprint: boolean; privacy: boolean };
   /** At least one e-mail (the SMTP test mail included) was delivered. */
   emailSent: boolean;
   /** Same availability rules as the checkout: a method counts when it would be offered. */
@@ -77,6 +81,8 @@ export function buildSetupChecklist(f: SetupFacts): SetupChecklist {
         filled(o.email),
       href: '/admin/settings/organizer',
     },
+    // A public shop needs both (in Germany § 5 DDG and Art. 13 GDPR).
+    { key: 'legal', done: f.legal.imprint && f.legal.privacy, href: '/admin/settings/legal' },
     { key: 'email', done: f.emailSent, href: '/admin/settings/email' },
     {
       key: 'payment',
@@ -116,45 +122,56 @@ export async function loadSetupFacts(ctx: CoreContext, userId: string): Promise<
     bankTransferDisableDaysBeforeEvent: null,
     paypalEnabled: null,
   };
-  const [organizer, emailSent, availability, scanner, hasSeatPlan, hasPublishedEvent, backup, tfa] =
-    await Promise.all([
-      getSetting(ctx, 'organizer'),
+  const [
+    organizer,
+    legal,
+    emailSent,
+    availability,
+    scanner,
+    hasSeatPlan,
+    hasPublishedEvent,
+    backup,
+    tfa,
+  ] = await Promise.all([
+    getSetting(ctx, 'organizer'),
+    getLegalLinks(ctx),
+    exists(
+      db
+        .select({ id: emailMessages.id })
+        .from(emailMessages)
+        .where(eq(emailMessages.status, 'SENT'))
+        .limit(1),
+    ),
+    paymentAvailabilityForEvents(ctx, [inheritingEvent]),
+    resolveScannerServerUrl(ctx),
+    exists(
+      db.select({ id: seatMaps.id }).from(seatMaps).where(eq(seatMaps.kind, 'TEMPLATE')).limit(1),
+    ),
+    exists(
+      db.select({ id: events.id }).from(events).where(eq(events.status, 'PUBLISHED')).limit(1),
+    ),
+    getSetting(ctx, 'backup'),
+    // A second factor is an authenticator app OR a passkey.
+    Promise.all([
       exists(
         db
-          .select({ id: emailMessages.id })
-          .from(emailMessages)
-          .where(eq(emailMessages.status, 'SENT'))
+          .select({ id: adminUsers.id })
+          .from(adminUsers)
+          .where(and(eq(adminUsers.id, userId), isNotNull(adminUsers.totpSecretEncrypted)))
           .limit(1),
       ),
-      paymentAvailabilityForEvents(ctx, [inheritingEvent]),
-      resolveScannerServerUrl(ctx),
       exists(
-        db.select({ id: seatMaps.id }).from(seatMaps).where(eq(seatMaps.kind, 'TEMPLATE')).limit(1),
+        db
+          .select({ id: adminPasskeys.id })
+          .from(adminPasskeys)
+          .where(eq(adminPasskeys.adminUserId, userId))
+          .limit(1),
       ),
-      exists(
-        db.select({ id: events.id }).from(events).where(eq(events.status, 'PUBLISHED')).limit(1),
-      ),
-      getSetting(ctx, 'backup'),
-      // A second factor is an authenticator app OR a passkey.
-      Promise.all([
-        exists(
-          db
-            .select({ id: adminUsers.id })
-            .from(adminUsers)
-            .where(and(eq(adminUsers.id, userId), isNotNull(adminUsers.totpSecretEncrypted)))
-            .limit(1),
-        ),
-        exists(
-          db
-            .select({ id: adminPasskeys.id })
-            .from(adminPasskeys)
-            .where(eq(adminPasskeys.adminUserId, userId))
-            .limit(1),
-        ),
-      ]).then(([totp, passkey]) => totp || passkey),
-    ]);
+    ]).then(([totp, passkey]) => totp || passkey),
+  ]);
   return {
     organizer,
+    legal: { imprint: legal.imprint !== null, privacy: legal.privacy !== null },
     emailSent,
     paypalUsable: availability.PAYPAL === null,
     bankTransferUsable: availability.BANK_TRANSFER === null,

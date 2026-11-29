@@ -90,7 +90,8 @@ export function TranslationPane({
                           {field.rich ? (
                             <div
                               className="rich-text rounded-md border bg-muted/40 p-3 text-sm"
-                              // Sanitised when saved.
+                              // Sanitised by the server wrappers (sanitizeTranslationGroups)
+                              // right before rendering.
                               dangerouslySetInnerHTML={{ __html: field.base }}
                             />
                           ) : (

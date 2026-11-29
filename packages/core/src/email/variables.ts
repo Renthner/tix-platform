@@ -8,7 +8,7 @@ import {
   tickets,
   type Executor,
 } from '@tix/db';
-import { foregroundOn, type PaymentMethod } from '@tix/shared';
+import { absoluteLegalUrl, foregroundOn, resolveLegalLinks, type PaymentMethod } from '@tix/shared';
 import { and, eq, inArray } from 'drizzle-orm';
 import type { CoreContext } from '../context';
 import {
@@ -198,12 +198,15 @@ export async function shopVariables(
   ctx: CoreContext,
   locale: string,
 ): Promise<{ variables: TemplateVariables; shop: ShopContext }> {
-  const [general, branding, organizer, header] = await Promise.all([
+  const [general, branding, organizer, header, legalPages] = await Promise.all([
     getSetting(ctx, 'general'),
     getSetting(ctx, 'branding'),
     getSetting(ctx, 'organizer'),
     getSetting(ctx, 'emailHeader'),
+    getSetting(ctx, 'legalPages'),
   ]);
+  // Built-in legal pages become absolute links with the mail's locale; external ones stay as set.
+  const legal = resolveLegalLinks(legalPages, branding);
   // A dedicated e-mail logo wins; an unusable one (e.g. WebP) falls back to the shop logo.
   const logo =
     (await loadEmailLogo(ctx, header.logoAssetId, branding.logoHeight, header.logoHeight)) ??
@@ -230,9 +233,9 @@ export async function shopVariables(
       }),
       primaryColor: branding.brandColor,
       accentColor: branding.brandColor,
-      imprintUrl: branding.imprintUrl ?? null,
-      privacyUrl: branding.privacyUrl ?? null,
-      termsUrl: branding.termsUrl ?? null,
+      imprintUrl: absoluteLegalUrl(legal.imprint, ctx.appUrl, locale),
+      privacyUrl: absoluteLegalUrl(legal.privacy, ctx.appUrl, locale),
+      termsUrl: absoluteLegalUrl(legal.terms, ctx.appUrl, locale),
       organizerName: organizer.legalName ?? general.shopName,
       organizerAddress: address || null,
       organizerEmail: organizer.email ?? null,

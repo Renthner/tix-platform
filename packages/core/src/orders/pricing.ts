@@ -1,4 +1,5 @@
 import { bankAccounts, events, fees, taxRates, venues } from '@tix/db';
+import { isDemoMode } from '../demo/mode';
 import {
   ONLINE_PAYMENT_METHODS,
   effectiveMinimumTotal,
@@ -523,7 +524,9 @@ export async function paymentAvailabilityForEvents(
     bankReason = 'TOO_CLOSE_TO_EVENT';
   }
   let paypalReason: PaymentMethodOption['reason'] | null = null;
-  if (rows.some((e) => e.paypalEnabled === false)) paypalReason = 'EVENT_DISABLED';
+  // Demo mode never offers PayPal (no PayPal API call from a public demo).
+  if (isDemoMode()) paypalReason = 'DISABLED';
+  else if (rows.some((e) => e.paypalEnabled === false)) paypalReason = 'EVENT_DISABLED';
   else if (!paypal.enabled && !rows.every((e) => e.paypalEnabled === true))
     paypalReason = 'DISABLED';
   else if (!paypal.clientId || !credentials?.clientSecret) paypalReason = 'NOT_CONFIGURED';

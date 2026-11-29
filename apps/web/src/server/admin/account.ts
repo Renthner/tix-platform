@@ -28,6 +28,7 @@ import { getLocale } from 'next-intl/server';
 import { revalidatePath } from 'next/cache';
 import type { SecurityState } from '@/lib/security-state';
 import { currentAdminTokenHash, requireAdmin } from '@/server/auth';
+import { demoRestricted } from '@/server/demo';
 import { getCore } from '@/server/core';
 import { readCustomerSessionToken } from '@/server/customer-session';
 import { clientIp, enforceRateLimit } from '@/server/http';
@@ -39,6 +40,8 @@ async function account() {
   const ip = await clientIp();
   return {
     session,
+    // Public demo: the shared demo login must stay as it is (name, password, factors, sessions).
+    demo: demoRestricted(session),
     actor: { userId: session.userId, ipAddress: ip === '0.0.0.0' ? null : ip },
   };
 }
@@ -78,7 +81,8 @@ export async function updateProfileAction(
   _prev: SecurityState,
   fd: FormData,
 ): Promise<SecurityState> {
-  const { actor } = await account();
+  const { actor, demo } = await account();
+  if (demo) return fail('DEMO_MODE');
   const name = str(fd, 'displayName').trim();
   if (name === '' || name.length > 120) return fail('VALIDATION');
   const result = await guarded(async () => {
@@ -93,7 +97,8 @@ export async function changePasswordAction(
   _prev: SecurityState,
   fd: FormData,
 ): Promise<SecurityState> {
-  const { actor } = await account();
+  const { actor, demo } = await account();
+  if (demo) return fail('DEMO_MODE');
   const next = str(fd, 'newPassword');
   if (next !== str(fd, 'confirmPassword')) return fail('MISMATCH');
   if (str(fd, 'currentPassword') === '' || next === '') return fail('VALIDATION');
@@ -111,7 +116,8 @@ export async function changePasswordAction(
 }
 
 export async function startTwoFactorSetupAction(): Promise<SecurityState> {
-  const { actor } = await account();
+  const { actor, demo } = await account();
+  if (demo) return fail('DEMO_MODE');
   return guarded(async () => ok({ setup: await beginTotpSetup(getCore(), actor) }));
 }
 
@@ -119,7 +125,8 @@ export async function confirmTwoFactorAction(
   _prev: SecurityState,
   fd: FormData,
 ): Promise<SecurityState> {
-  const { actor } = await account();
+  const { actor, demo } = await account();
+  if (demo) return fail('DEMO_MODE');
   if (await limited(actor.userId)) return fail('RATE_LIMITED');
   return guarded(async () => {
     const { recoveryCodes } = await confirmTotpSetup(
@@ -137,7 +144,8 @@ export async function disableTwoFactorAction(
   _prev: SecurityState,
   fd: FormData,
 ): Promise<SecurityState> {
-  const { actor } = await account();
+  const { actor, demo } = await account();
+  if (demo) return fail('DEMO_MODE');
   if (await limited(actor.userId)) return fail('RATE_LIMITED');
   const result = await guarded(async () => {
     await disableTotp(getCore(), actor, str(fd, 'password'), str(fd, 'code'));
@@ -151,7 +159,8 @@ export async function regenerateRecoveryCodesAction(
   _prev: SecurityState,
   fd: FormData,
 ): Promise<SecurityState> {
-  const { actor } = await account();
+  const { actor, demo } = await account();
+  if (demo) return fail('DEMO_MODE');
   if (await limited(actor.userId)) return fail('RATE_LIMITED');
   return guarded(async () => {
     const { recoveryCodes } = await regenerateRecoveryCodes(
@@ -193,7 +202,8 @@ export async function signOutOtherSessionsAction(
   _prev: SecurityState,
   _fd: FormData,
 ): Promise<SecurityState> {
-  const { actor } = await account();
+  const { actor, demo } = await account();
+  if (demo) return fail('DEMO_MODE');
   if (await limited(actor.userId)) return fail('RATE_LIMITED');
   const bind = await currentAdminTokenHash();
   if (!bind) return fail('GENERIC');
@@ -236,7 +246,8 @@ export type PasskeyProofOptions =
 export async function passkeyProofOptionsAction(
   purpose: 'add-passkey' | 'recovery-codes',
 ): Promise<PasskeyProofOptions> {
-  const { actor } = await account();
+  const { actor, demo } = await account();
+  if (demo) return { ok: false, state: fail('DEMO_MODE') };
   if (purpose !== 'add-passkey' && purpose !== 'recovery-codes') {
     return { ok: false, state: fail('VALIDATION') };
   }
@@ -256,7 +267,8 @@ export async function regenerateRecoveryCodesWithPasskeyAction(
   password: string,
   proof: unknown,
 ): Promise<SecurityState> {
-  const { actor } = await account();
+  const { actor, demo } = await account();
+  if (demo) return fail('DEMO_MODE');
   const parsed = parseProof(proof);
   if (typeof password !== 'string' || password === '' || password.length > 1024 || !parsed) {
     return fail('VALIDATION');
@@ -281,7 +293,8 @@ export async function beginPasskeyRegistrationAction(
   password: string,
   proof?: unknown,
 ): Promise<PasskeyBeginResult> {
-  const { actor } = await account();
+  const { actor, demo } = await account();
+  if (demo) return { ok: false, state: fail('DEMO_MODE') };
   if (typeof password !== 'string' || password === '' || password.length > 1024) {
     return { ok: false, state: fail('VALIDATION') };
   }
@@ -305,7 +318,8 @@ export async function finishPasskeyRegistrationAction(
   response: unknown,
   name: string,
 ): Promise<SecurityState> {
-  const { actor } = await account();
+  const { actor, demo } = await account();
+  if (demo) return fail('DEMO_MODE');
   const bind = await currentAdminTokenHash();
   if (!bind) return fail('GENERIC');
   const result = await guarded(async () => {
@@ -326,7 +340,8 @@ export async function renamePasskeyAction(
   _prev: SecurityState,
   fd: FormData,
 ): Promise<SecurityState> {
-  const { actor } = await account();
+  const { actor, demo } = await account();
+  if (demo) return fail('DEMO_MODE');
   const name = str(fd, 'name').trim();
   if (name === '' || name.length > 80) return fail('VALIDATION');
   const result = await guarded(async () => {
@@ -341,7 +356,8 @@ export async function removePasskeyAction(
   _prev: SecurityState,
   fd: FormData,
 ): Promise<SecurityState> {
-  const { actor } = await account();
+  const { actor, demo } = await account();
+  if (demo) return fail('DEMO_MODE');
   if (str(fd, 'password') === '') return fail('VALIDATION');
   if (await limited(actor.userId)) return fail('RATE_LIMITED');
   const result = await guarded(async () => {

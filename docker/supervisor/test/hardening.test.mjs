@@ -145,6 +145,13 @@ test('children only get the secrets they need', () => {
   }
   // demo-orders creates orders (key ring, storage) and signs links for e-mails (session secret).
   const demo = childEnv(env, settings, 'demo-orders');
+  // Demo mode variables (TIX_DEMO_*) reach every child unchanged (web banner, worker mail catcher).
+  const demoEnv = { ...env, TIX_DEMO_MODE: '1', TIX_DEMO_ADMIN_EMAIL: 'm@demo.example.org' };
+  for (const role of ['web', 'worker', 'demo-seed']) {
+    const c = childEnv(demoEnv, settings, role);
+    assert.equal(c.TIX_DEMO_MODE, '1', role);
+    assert.equal(c.TIX_DEMO_ADMIN_EMAIL, 'm@demo.example.org', role);
+  }
   assert.ok(demo.APP_ENCRYPTION_KEYS && demo.DATABASE_URL && demo.REDIS_URL);
   assert.equal(demo.SESSION_SECRET, env.SESSION_SECRET);
   assert.equal(demo.S3_SECRET_ACCESS_KEY, 'sk');
@@ -181,7 +188,7 @@ test('demo-orders: one-off command with arguments and the persisted session secr
   const dist = path.join(appDir, 'worker', 'dist');
   mkdirSync(dist, { recursive: true });
   const report = `process.stdout.write(JSON.stringify({ args: process.argv.slice(2), session: process.env.SESSION_SECRET ?? null, keys: Boolean(process.env.APP_ENCRYPTION_KEYS) })); process.exit(3);`;
-  for (const name of ['demo-orders', 'create-admin']) {
+  for (const name of ['demo-orders', 'demo-seed', 'create-admin']) {
     writeFileSync(path.join(dist, `${name}.mjs`), report);
   }
 
@@ -197,6 +204,14 @@ test('demo-orders: one-off command with arguments and the persisted session secr
   // the same secret the serving container persisted / reads from the data volume
   assert.equal(seen.session, readFileSync(path.join(secretsDir, 'session_secret'), 'utf8').trim());
 
+  // demo-seed: the same contract (arguments, key ring, persisted session secret)
+  const seedRun = await runSupervisor(['demo-seed', '--yes-create-demo-data'], appDir, secretsDir);
+  assert.equal(seedRun.code, 3, seedRun.err);
+  const seeded = JSON.parse(seedRun.out);
+  assert.deepEqual(seeded.args, ['--yes-create-demo-data']);
+  assert.equal(seeded.keys, true);
+  assert.equal(seeded.session, seen.session);
+
   // create-admin stays a one-off without the session secret
   const admin = await runSupervisor(['create-admin', '--email', 'a@example.org'], appDir, tmp());
   assert.equal(admin.code, 3, admin.err);
@@ -204,7 +219,7 @@ test('demo-orders: one-off command with arguments and the persisted session secr
 
   const unknown = await runSupervisor(['bogus'], appDir, tmp());
   assert.equal(unknown.code, 1);
-  assert.match(unknown.err, /create-admin, demo-orders, keygen/);
+  assert.match(unknown.err, /create-admin, demo-orders, demo-seed, keygen/);
 });
 
 test('proxy knobs: defaults and validation', () => {

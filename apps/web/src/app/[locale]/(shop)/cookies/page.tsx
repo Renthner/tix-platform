@@ -1,6 +1,7 @@
-import { getSetting } from '@tix/core';
+import { getLegalLinks } from '@tix/core';
 import type { Metadata } from 'next';
 import { getTranslations } from 'next-intl/server';
+import { Link } from '@/i18n/navigation';
 import { resolveLocale } from '@/i18n/locale';
 import { COOKIE_INVENTORY, type CookieInfo } from '@/lib/cookie-inventory';
 import { getCore } from '@/server/core';
@@ -12,11 +13,12 @@ export async function generateMetadata(): Promise<Metadata> {
 
 export default async function CookiesPage({ params }: { params: Promise<{ locale: string }> }) {
   await resolveLocale(params);
-  const [t, tLayout, branding] = await Promise.all([
+  const [t, tLayout, legal] = await Promise.all([
     getTranslations('shop.cookies'),
     getTranslations('shop.layout'),
-    getSetting(getCore(), 'branding'),
+    getLegalLinks(getCore()),
   ]);
+  const privacy = legal.privacy;
 
   const table = (cookies: readonly CookieInfo[], testId: string) => (
     <div className="overflow-x-auto rounded-lg border">
@@ -63,12 +65,18 @@ export default async function CookiesPage({ params }: { params: Promise<{ locale
       <section className="space-y-2">
         <h2 className="text-lg font-semibold">{t('ipHeading')}</h2>
         <p>{t('ip')}</p>
-        {branding.privacyUrl && (
+        {privacy && (
           <p>
             {t('privacy')}{' '}
-            <a href={branding.privacyUrl} className="underline underline-offset-2" rel="noopener">
-              {tLayout('privacy')}
-            </a>
+            {privacy.internal ? (
+              <Link href={privacy.href} className="underline underline-offset-2">
+                {tLayout('privacy')}
+              </Link>
+            ) : (
+              <a href={privacy.href} className="underline underline-offset-2" rel="noopener">
+                {tLayout('privacy')}
+              </a>
+            )}
           </p>
         )}
       </section>

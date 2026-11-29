@@ -1,0 +1,34 @@
+# TIX Platform - public demo kit: Caddy behind a Cloudflare Tunnel (docs/operations/DEMO.md,
+# "Raspberry Pi + Cloudflare Tunnel"). Plain HTTP, no certificates: Cloudflare terminates TLS and
+# cloudflared brings the requests here through an outbound tunnel.
+{
+	auto_https off
+	servers {
+		# Only cloudflared (DEMO_TUNNEL_TRUSTED, docker-compose.tunnel.yml) may name the visitor.
+		# Requests from anywhere else (e.g. curl on the server through the loopback port) keep their
+		# own address, whatever headers they send.
+		trusted_proxies static {$DEMO_TUNNEL_TRUSTED}
+		# Cloudflare's single-address header (X-Forwarded-For keeps whatever the visitor sent).
+		client_ip_headers CF-Connecting-IP
+	}
+}
+
+:80 {
+	encode zstd gzip
+	# Search engines stay out (the demo also sets noindex itself).
+	header X-Robots-Tag "noindex, nofollow"
+	reverse_proxy tix:8080 {
+		# Exactly one address for TIX (TRUSTED_PROXIES=private_ranges trusts Caddy): the visitor from
+		# CF-Connecting-IP for cloudflared, otherwise the peer.
+		header_up X-Forwarded-For {client_ip}
+		# Visitors always arrive over HTTPS at Cloudflare (keep "Always Use HTTPS" on).
+		header_up X-Forwarded-Proto https
+		header_up -CF-Connecting-IP
+	}
+	# While reset-demo.sh recreates the application, Caddy cannot reach it.
+	handle_errors {
+		@down expression `{err.status_code} in [502, 503, 504]`
+		header @down Retry-After 60
+		respond @down "The demo is being reset - please try again in a minute. / Die Demo wird gerade zurückgesetzt - bitte versuch es in einer Minute noch einmal." 503
+	}
+}

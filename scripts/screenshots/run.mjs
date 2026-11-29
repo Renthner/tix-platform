@@ -1,8 +1,8 @@
 #!/usr/bin/env node
 // Documentation screenshots: builds the image of the CURRENT code, starts an isolated throwaway
 // stack (compose project `tix-shots`, port 18120), fills it with the fictional "Lindenhafen" demo
-// (seed-demo.ts + the image's demo-orders command + scanner check-ins), captures the pictures in
-// docs/img (capture.mjs) and removes the stack, its volumes and the image again.
+// (the image's `demo-seed` command – the same code a public demo server uses), captures the
+// pictures in docs/img (capture.mjs) and removes the stack, its volumes and the image again.
 //
 //   node scripts/screenshots/run.mjs [name ...]   (names = capture only these, e.g. shop-event)
 //   SHOTS_SKIP_BUILD=1  reuse the image tix-shots/tix:local
@@ -13,15 +13,14 @@
 // carries `-p tix-shots`, explicit `-f` files and `--env-file`, from a temporary directory outside
 // the repository. It never reads the repository's .env.
 import { spawnSync } from 'node:child_process';
-import { randomBytes, randomUUID } from 'node:crypto';
+import { randomBytes } from 'node:crypto';
 import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { createServer } from 'node:net';
 import { tmpdir } from 'node:os';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { chromium } from '@playwright/test';
-import { renderArtwork } from './art.mjs';
-import { capture, login } from './capture.mjs';
+import { capture } from './capture.mjs';
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), '../..');
 const PROJECT = 'tix-shots';
@@ -188,122 +187,10 @@ function seed(stack, phase, extra = {}) {
         REDIS_URL: stack.redisUrl,
         APP_ENCRYPTION_KEYS: stack.secrets.encryptionKeys,
         SHOTS_PHASE: phase,
-        SHOTS_UPDATE_REPOSITORY: githubRepository(),
         ...extra,
       },
     },
   );
-}
-
-/** Uploads one image through the admin media API (same-origin request of the signed-in page). */
-async function upload(page, file, kind, name) {
-  const res = await page.request.post(`${BASE}/api/admin/media`, {
-    headers: { origin: BASE },
-    multipart: {
-      kind,
-      altText: name,
-      file: {
-        name,
-        mimeType: file.endsWith('.png') ? 'image/png' : 'image/jpeg',
-        buffer: readFileSync(file),
-      },
-    },
-  });
-  if (!res.ok()) throw new Error(`upload ${name}: HTTP ${res.status()} ${await res.text()}`);
-  return (await res.json()).asset.id;
-}
-
-/** Waits until the worker has issued the tickets of every paid order (count stable). */
-async function waitForTickets(stack) {
-  let last = -1;
-  for (let i = 0; i < 90; i += 1) {
-    const missing = Number(
-      psql(
-        stack,
-        `SELECT count(*) FROM order_items oi JOIN orders o ON o.id = oi.order_id
-         WHERE o.status = 'PAID' AND oi.status = 'CONFIRMED'
-           AND NOT EXISTS (SELECT 1 FROM tickets t WHERE t.order_item_id = oi.id)`,
-      ),
-    );
-    if (missing === 0) return;
-    if (missing !== last) log(`waiting for the worker: ${missing} ticket(s) still to issue`);
-    last = missing;
-    await sleep(2_000);
-  }
-  throw new Error('tickets were not issued in time');
-}
-
-/** Pairs two door devices for tonight's show and checks in a part of its audience. */
-async function checkIns(page, stack) {
-  const eventId = psql(stack, `SELECT id FROM events WHERE slug = 'starcatchers-1'`);
-  const entrance = (code) =>
-    psql(
-      stack,
-      `SELECT x.id FROM seat_map_entrances x JOIN events e ON e.seat_map_id = x.seat_map_id
-       WHERE e.id = '${eventId}' AND x.code = '${code}'`,
-    ) || null;
-  const doors = {
-    'Door West': entrance('A'),
-    'Door East': entrance('B'),
-    'Box office tablet': null,
-  };
-  const devices = [];
-  for (const [name, entranceId] of Object.entries(doors)) {
-    const code = await page.request.post(`${BASE}/api/admin/scanners/pairing`, {
-      headers: { origin: BASE, 'content-type': 'application/json' },
-      data: { label: name, assignments: [{ eventId, entranceId, allowCheckOut: true }] },
-    });
-    if (!code.ok()) throw new Error(`pairing code: HTTP ${code.status()} ${await code.text()}`);
-    const paired = await page.request.post(`${BASE}/api/scanner/v1/pair`, {
-      headers: { 'content-type': 'application/json' },
-      data: {
-        code: (await code.json()).code,
-        deviceName: name,
-        platform: 'android',
-        appVersion: VERSION,
-        deviceModel: name === 'Box office tablet' ? 'Tablet 11"' : 'Phone 6.1"',
-      },
-    });
-    if (!paired.ok()) throw new Error(`pair: HTTP ${paired.status()} ${await paired.text()}`);
-    const { token } = await paired.json();
-    devices.push(token);
-    // One delta sync, as the app does right after pairing (admin shows "last sync").
-    await page.request.get(`${BASE}/api/scanner/v1/sync?eventId=${eventId}`, {
-      headers: { authorization: `Bearer ${token}`, 'x-scanner-app-version': VERSION },
-    });
-  }
-  const tickets = psql(
-    stack,
-    `SELECT t.id FROM tickets t JOIN order_items oi ON oi.id = t.order_item_id
-     WHERE oi.event_id = '${eventId}' AND t.status = 'VALID' ORDER BY t.id`,
-  )
-    .split('\n')
-    .filter(Boolean);
-  const share = Math.floor(tickets.length * 0.62);
-  const scan = async (token, ticketId, action = 'CHECK_IN') => {
-    const res = await page.request.post(`${BASE}/api/scanner/v1/scan`, {
-      headers: {
-        authorization: `Bearer ${token}`,
-        'content-type': 'application/json',
-        'x-scanner-app-version': VERSION,
-      },
-      data: {
-        clientScanId: randomUUID(),
-        eventId,
-        action,
-        source: 'MANUAL',
-        ticketId,
-        scannedAt: new Date().toISOString(),
-      },
-    });
-    if (!res.ok()) throw new Error(`scan: HTTP ${res.status()} ${await res.text()}`);
-  };
-  for (let i = 0; i < share; i += 1) await scan(devices[i % 3 === 2 ? 1 : 0], tickets[i]);
-  // A few re-entries and a duplicate at the other door make the log realistic.
-  for (let i = 0; i < 3; i += 1) await scan(devices[2], tickets[i], 'CHECK_OUT');
-  await scan(devices[1], tickets[5]);
-  await scan(devices[0], tickets[0]);
-  log(`check-in: ${share} of ${tickets.length} tickets scanned`);
 }
 
 async function main() {
@@ -340,56 +227,31 @@ async function main() {
       { stdio: ['ignore', 'ignore', 'inherit'] },
     );
 
-    browser = await chromium.launch();
-    const adminContext = await browser.newContext({ baseURL: BASE, locale: 'en-GB' });
-    const admin = await adminContext.newPage();
-    await login(admin, stack.secrets);
-
-    log('artwork + uploads');
-    const art = await renderArtwork(browser, join(dir, 'art'));
-    const assets = {
-      logo: await upload(admin, art.logo, 'LOGO', 'lindenhafen-live-logo.png'),
-      favicon: await upload(admin, art.favicon, 'LOGO', 'lindenhafen-live-icon.png'),
-      covers: {},
-    };
-    for (const [name, file] of Object.entries(art.covers)) {
-      assets.covers[name] = await upload(admin, file, 'EVENT_IMAGE', `${name}.jpg`);
-    }
-    writeFileSync(join(dir, 'assets.json'), JSON.stringify(assets));
-
-    log('seeding the demo');
-    seed(stack, 'base', { SHOTS_ASSETS: join(dir, 'assets.json') });
-
-    log('demo orders');
-    const demoOrders = (args) =>
-      compose(
-        stack,
-        ['run', '--rm', '-T', 'tix', 'demo-orders', '--yes-create-demo-data', ...args],
-        {
-          stdio: ['ignore', 'ignore', 'inherit'],
-        },
-      );
-    // A mixed batch over all events (multi-event, box office …), then per event, so the plans
-    // look busy (each run takes at most 40 % of the free capacity).
-    demoOrders(['--count', '90', '--seed', '20261129']);
-    for (const [slug, count, seed] of [
-      ['starcatchers-1', 60, 7],
-      ['neon-harbour-night', 25, 8],
-      ['starcatchers-1', 150, 9],
-      ['starcatchers-2', 90, 10],
-      ['jazz-on-the-quay', 70, 11],
-      ['captain-gull', 50, 12],
-      ['starcatchers-3', 60, 13],
-    ]) {
-      demoOrders(['--events', slug, '--count', String(count), '--seed', String(seed)]);
-    }
-    await waitForTickets(stack);
-    await checkIns(admin, stack);
-    seed(stack, 'history');
-    await adminContext.close();
+    log('seeding the demo (image command demo-seed)');
+    const repository = githubRepository();
+    compose(
+      stack,
+      [
+        'run',
+        '--rm',
+        '-T',
+        'tix',
+        'demo-seed',
+        '--yes-create-demo-data',
+        '--seed',
+        '20261129',
+        // Scanner address as phones on the venue network would use it; app updates from the
+        // releases of this checkout's GitHub remote (the admin shows the update source).
+        '--scanner-url',
+        'https://tickets.lindenhafen.example',
+        ...(repository ? ['--update-repository', repository] : []),
+      ],
+      { stdio: ['ignore', 'inherit', 'inherit'] },
+    );
     // Settings caches of the app expire after 10 s.
     await sleep(12_000);
 
+    browser = await chromium.launch();
     log('capturing');
     const state = { base: BASE, ...stack.secrets, only };
     await capture(browser, state, {

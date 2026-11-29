@@ -13,7 +13,8 @@
     "emailHint": "An diese Adresse schicken wir deine Bestätigung und deine Tickets.",
     "phone": "Telefon",
     "note": "Nachricht an den Veranstalter",
-    "phoneHint": "Bitte gib eine gültige Telefonnummer an (Ziffern, Leerzeichen und + ( ) / - .)."
+    "phoneHint": "Bitte gib eine gültige Telefonnummer an (Ziffern, Leerzeichen und + ( ) / - .).",
+    "demoEmailHint": "Öffentliche Demo: Nimm eine ausgedachte E-Mail-Adresse – alle Demo-Bestellungen sind für alle Besucher:innen sichtbar."
   },
   "address": {
     "title": "Rechnungsadresse",

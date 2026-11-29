@@ -5,6 +5,7 @@
 //   migrate | seed    run the database step once and exit
 //   create-admin ...  create/reset an administrator (arguments go to the CLI)
 //   demo-orders ...   DEMO/TEST installations only: create realistic orders (arguments go to the CLI)
+//   demo-seed ...     DEMO installations only: the complete fictional demo in an empty installation
 //   keygen            print a fresh APP_ENCRYPTION_KEYS value
 //   healthcheck       exit 0 when the container is healthy (used by HEALTHCHECK)
 import { spawn } from 'node:child_process';
@@ -78,6 +79,7 @@ const entries = {
   seed: { file: 'worker/dist/seed.mjs', cwd: 'worker' },
   'create-admin': { file: 'worker/dist/create-admin.mjs', cwd: 'worker' },
   'demo-orders': { file: 'worker/dist/demo-orders.mjs', cwd: 'worker' },
+  'demo-seed': { file: 'worker/dist/demo-seed.mjs', cwd: 'worker' },
   worker: { file: 'worker/dist/index.mjs', cwd: 'worker' },
   realtime: { file: 'realtime/dist/index.mjs', cwd: 'realtime' },
   web: { file: 'web/apps/web/server.js', cwd: 'web' },
@@ -100,17 +102,20 @@ async function main() {
     case 'migrate':
     case 'seed':
     case 'create-admin':
-    case 'demo-orders': {
-      // demo-orders signs order / holder links that end up in e-mails: it needs the persisted
-      // SESSION_SECRET of the installation (same /data volume), so it is not resolved as a one-off.
-      const { env, errors, notes, settings } = resolve({ oneOff: command !== 'demo-orders' });
+    case 'demo-orders':
+    case 'demo-seed': {
+      // demo-orders / demo-seed sign order / holder links that end up in e-mails: they need the
+      // persisted SESSION_SECRET of the installation (same /data volume), so they are not resolved
+      // as a one-off.
+      const demoCommand = command === 'demo-orders' || command === 'demo-seed';
+      const { env, errors, notes, settings } = resolve({ oneOff: !demoCommand });
       if (errors.length) fail(errors);
       const code = await new Promise((resolve) => {
         // Inherit stdio: interactive prompts and exit codes pass straight through.
         const args = [
           '--enable-source-maps',
           entryPath(command),
-          ...(command === 'create-admin' || command === 'demo-orders' ? rest : []),
+          ...(command === 'create-admin' || demoCommand ? rest : []),
         ];
         const child = spawn(process.execPath, args, {
           env: childEnv(env, settings, command),
@@ -129,7 +134,7 @@ async function main() {
 
     default:
       fail([
-        `unknown command "${command}" (serve, migrate, seed, create-admin, demo-orders, keygen, healthcheck)`,
+        `unknown command "${command}" (serve, migrate, seed, create-admin, demo-orders, demo-seed, keygen, healthcheck)`,
       ]);
   }
 }

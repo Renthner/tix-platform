@@ -129,6 +129,8 @@
     <string name="settings_announce_no_engine">Auf diesem Handy ist keine Sprachausgabe installiert: im App-Store eine installieren (z. B. „Sprachdienste von Google“).</string>
     <string name="settings_announce_no_language">Die Sprachausgabe hat keine Stimme für diese Sprache: in den Handy-Einstellungen unter „Sprachausgabe“ installieren.</string>
     <string name="settings_version">Version %1$s (%2$d)</string>
+    <string name="settings_source_code">Quellcode (AGPL-3.0)</string>
+    <string name="settings_license">Lizenz: AGPL-3.0-only</string>
     <string name="settings_check_update">Nach Update suchen</string>
     <string name="settings_update_checking">Prüfe ...</string>
     <string name="settings_update_current">Die App ist aktuell.</string>

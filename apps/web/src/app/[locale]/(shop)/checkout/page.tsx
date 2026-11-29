@@ -4,6 +4,7 @@ import {
   customerAccountsOffered,
   extendCartForCheckout,
   getCheckoutOptions,
+  getLegalLinks,
   getSetting,
   type CheckoutQuote,
   type PaymentMethodOption,
@@ -20,6 +21,7 @@ import { Link, redirect } from '@/i18n/navigation';
 import { resolveLocale } from '@/i18n/locale';
 import { getCore } from '@/server/core';
 import { getCustomerSession } from '@/server/customer-session';
+import { demoMode } from '@/server/demo';
 import { readSessionId } from '@/server/session';
 
 export const dynamic = 'force-dynamic';
@@ -53,18 +55,20 @@ export default async function CheckoutPage({ params }: { params: Promise<{ local
   }
 
   const eventIds = options.quotes.BANK_TRANSFER.events.map((e) => e.eventId);
-  const [t, checkout, accounts, branding, customer, cartEvents, graceSeconds] = await Promise.all([
-    getTranslations('checkout'),
-    getSetting(core, 'checkout'),
-    getSetting(core, 'customerAccounts'),
-    getSetting(core, 'branding'),
-    getCustomerSession(),
-    core.db
-      .select({ customerAccountsEnabled: events.customerAccountsEnabled })
-      .from(events)
-      .where(inArray(events.id, eventIds)),
-    cartGraceSeconds(core, sid),
-  ]);
+  const [t, checkout, accounts, legalLinks, customer, cartEvents, graceSeconds] = await Promise.all(
+    [
+      getTranslations('checkout'),
+      getSetting(core, 'checkout'),
+      getSetting(core, 'customerAccounts'),
+      getLegalLinks(core),
+      getCustomerSession(),
+      core.db
+        .select({ customerAccountsEnabled: events.customerAccountsEnabled })
+        .from(events)
+        .where(inArray(events.id, eventIds)),
+      cartGraceSeconds(core, sid),
+    ],
+  );
   // Sign-in / registration can be hidden per event; guests can then always order.
   const accountsOffered = customerAccountsOffered(accounts, cartEvents);
 
@@ -99,14 +103,15 @@ export default async function CheckoutPage({ params }: { params: Promise<{ local
       <DraftCartNotice />
       <CheckoutForm
         locale={locale}
+        demoNotice={demoMode().enabled}
         quotes={options.quotes}
         methods={options.methods}
         expiresAt={expiresAt}
         requireTerms={checkout.requireTermsAcceptance}
         requirePhone={checkout.requirePhone}
         requireAddress={checkout.requireBillingAddress}
-        termsUrl={branding.termsUrl ?? null}
-        privacyUrl={branding.privacyUrl ?? null}
+        termsLink={legalLinks.terms}
+        privacyLink={legalLinks.privacy}
         accountsEnabled={accountsOffered}
         graceMinutes={Math.round(graceSeconds / 60)}
         customer={

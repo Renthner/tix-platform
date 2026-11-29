@@ -7,6 +7,8 @@ import { pickMessages } from '@/i18n/messages';
 import { passkeysAvailable } from '@tix/core';
 import { getAdminSession, readPendingAdminLogin } from '@/server/auth';
 import { getCore } from '@/server/core';
+import { demoMode } from '@/server/demo';
+import { DemoBanner } from '@/components/demo-banner';
 import { LoginForm } from './login-form';
 
 export async function generateMetadata() {
@@ -26,24 +28,31 @@ export default async function AdminLoginPage({
   const t = await getTranslations('admin.login');
   const { notice } = await searchParams;
   const pending = await readPendingAdminLogin();
+  const demo = demoMode();
   return (
-    <main className="flex min-h-dvh items-center justify-center bg-muted/40 p-4">
-      <Card className="w-full max-w-sm">
-        <CardHeader>
-          <CardTitle as="h1">{t('title')}</CardTitle>
-        </CardHeader>
-        <CardContent>
-          <NextIntlClientProvider
-            messages={await pickMessages(['common', 'admin', 'adminSecurity'])}
-          >
-            <LoginForm
-              initialStep={pending ? 'code' : 'password'}
-              passkeys={passkeysAvailable(getCore())}
-              notice={notice === 'reset' || notice === 'invited' ? notice : null}
-            />
-          </NextIntlClientProvider>
-        </CardContent>
-      </Card>
+    <main className="flex min-h-dvh flex-col bg-muted/40">
+      <DemoBanner variant="admin" />
+      <div className="flex flex-1 items-center justify-center p-4">
+        <Card className="w-full max-w-sm">
+          <CardHeader>
+            <CardTitle as="h1">{t('title')}</CardTitle>
+          </CardHeader>
+          <CardContent>
+            <NextIntlClientProvider
+              messages={await pickMessages(['common', 'admin', 'adminSecurity'])}
+            >
+              <LoginForm
+                initialStep={pending ? 'code' : 'password'}
+                passkeys={passkeysAvailable(getCore())}
+                notice={notice === 'reset' || notice === 'invited' ? notice : null}
+                demo={
+                  demo.enabled ? { email: demo.adminEmail, password: demo.adminPassword } : null
+                }
+              />
+            </NextIntlClientProvider>
+          </CardContent>
+        </Card>
+      </div>
     </main>
   );
 }

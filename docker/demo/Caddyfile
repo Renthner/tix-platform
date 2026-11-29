@@ -1,0 +1,15 @@
+# TIX Platform - public demo kit: Caddy in front of the demo (docs/operations/DEMO.md).
+# DEMO_DOMAIN comes from .env (e.g. demo.example.org -> automatic HTTPS; ":80" = plain HTTP for a
+# local rehearsal).
+{$DEMO_DOMAIN} {
+	encode zstd gzip
+	# Search engines stay out (the demo also sets noindex itself).
+	header X-Robots-Tag "noindex, nofollow"
+	reverse_proxy tix:8080
+	# While reset-demo.sh recreates the application, Caddy cannot reach it.
+	handle_errors {
+		@down expression `{err.status_code} in [502, 503, 504]`
+		header @down Retry-After 60
+		respond @down "The demo is being reset - please try again in a minute. / Die Demo wird gerade zurückgesetzt - bitte versuch es in einer Minute noch einmal." 503
+	}
+}

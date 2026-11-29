@@ -264,7 +264,8 @@
     "protected": "Die neueste geprüfte Sicherung kann nicht gelöscht werden.",
     "twoFactorSetupRequired": "Zum Wiederherstellen ist die Zwei-Faktor-Authentifizierung nötig. Richte sie zuerst in deinem Konto ein.",
     "sourceKeysInvalid": "Der eingegebene Verschlüsselungsschlüssel ist ungültig. Erwartet werden Einträge wie id:base64, getrennt durch Kommas oder Zeilen.",
-    "sourceKeysDisabled": "Die Wiederherstellung mit dem Schlüssel eines anderen Systems ist auf diesem Server deaktiviert. Der Betreiber kann sie mit TIX_ALLOW_FOREIGN_BACKUP_KEYS=1 aktivieren (siehe Backup-Dokumentation)."
+    "sourceKeysDisabled": "Die Wiederherstellung mit dem Schlüssel eines anderen Systems ist auf diesem Server deaktiviert. Der Betreiber kann sie mit TIX_ALLOW_FOREIGN_BACKUP_KEYS=1 aktivieren (siehe Backup-Dokumentation).",
+    "demoMode": "In der öffentlichen Demo nicht verfügbar."
   },
   "dashboardAlert": {
     "title": "Die letzte geplante Sicherung ist fehlgeschlagen",

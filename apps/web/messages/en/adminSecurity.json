@@ -67,7 +67,8 @@
     "PASSKEY_LIMIT": "The maximum number of passkeys is reached. Remove one first.",
     "PASSKEY_EXISTS": "This passkey is already registered.",
     "PASSKEY_NOT_FOUND": "Passkey not found.",
-    "PASSKEYS_UNAVAILABLE": "Passkeys need the public address of this shop to be https:// (or localhost) with a domain name."
+    "PASSKEYS_UNAVAILABLE": "Passkeys need the public address of this shop to be https:// (or localhost) with a domain name.",
+    "DEMO_MODE": "Not available in the public demo: the demo account stays as it is."
   },
   "messages": {
     "invited": "Invitation sent.",

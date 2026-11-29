@@ -13,7 +13,8 @@
     "emailHint": "Your confirmation and tickets are sent to this address.",
     "phone": "Phone",
     "note": "Note for the organiser",
-    "phoneHint": "Please enter a valid phone number (digits, spaces and + ( ) / - .)."
+    "phoneHint": "Please enter a valid phone number (digits, spaces and + ( ) / - .).",
+    "demoEmailHint": "Public demo: use a made-up e-mail address – all demo orders are visible to every visitor."
   },
   "address": {
     "title": "Billing address",

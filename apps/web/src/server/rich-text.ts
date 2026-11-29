@@ -98,6 +98,11 @@ function escapeHtml(text: string): string {
     .replace(/"/g, '&quot;');
 }
 
+/** True for rich-text HTML (the editor always emits block-level root elements). */
+export function isRichTextHtml(value: string): boolean {
+  return /^\s*<(p|h[1-6]|ul|ol|blockquote|hr|div)\b/i.test(value);
+}
+
 export function descriptionToHtml(value: string | null | undefined): string {
   if (!value) return '';
   // The rich-text editor always emits block-level root elements; anything else is legacy
@@ -107,4 +112,22 @@ export function descriptionToHtml(value: string | null | undefined): string {
     .split(/\n{2,}/)
     .map((para) => `<p>${para.replace(/\n/g, '<br>')}</p>`)
     .join('');
+}
+
+/**
+ * Translation panes render rich base texts as HTML: every rich field is passed through
+ * `descriptionToHtml` (sanitised; legacy plain text escaped), whatever path stored it.
+ */
+export function sanitizeTranslationGroups<
+  G extends { items: { fields: { rich: boolean; base: string }[] }[] },
+>(groups: G[]): G[] {
+  return groups.map((group) => ({
+    ...group,
+    items: group.items.map((item) => ({
+      ...item,
+      fields: item.fields.map((field) =>
+        field.rich ? { ...field, base: descriptionToHtml(field.base) } : field,
+      ),
+    })),
+  }));
 }

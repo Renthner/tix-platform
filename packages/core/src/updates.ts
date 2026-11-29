@@ -1,4 +1,5 @@
 import { isValidGithubRepository } from '@tix/shared';
+import { isDemoMode } from './demo/mode';
 import type { CoreContext } from './context';
 import { getSetting } from './settings';
 
@@ -300,7 +301,8 @@ export async function getUpdateStatus(
     checkedAt: null,
   };
   const general = await getSetting(ctx, 'general');
-  if (!general.updateCheckEnabled) return { ...base, status: 'disabled' };
+  // Demo mode: the demo server never contacts GitHub (it is updated by its operator).
+  if (!general.updateCheckEnabled || isDemoMode()) return { ...base, status: 'disabled' };
   const repository = general.updateRepository || input.defaultRepository.trim();
   if (!repository || !isValidGithubRepository(repository)) {
     return { ...base, status: 'unconfigured' };

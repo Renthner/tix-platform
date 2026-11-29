@@ -52,7 +52,11 @@
       "INVALID": "E-mail or password is incorrect.",
       "LOCKED": "Too many failed attempts. The account is temporarily locked.",
       "RATE_LIMITED": "Too many sign-in attempts. Please wait a few minutes."
-    }
+    },
+    "demoTitle": "Public demo access",
+    "demoIntro": "Sign in with this demo account (role: event manager).",
+    "demoEmail": "E-mail",
+    "demoPassword": "Password"
   },
   "messages": {
     "saved": "Changes saved.",
@@ -110,7 +114,8 @@
       "contingentInUse": "Spots of this contingent are sold, reserved or held in carts; it cannot be removed.",
       "contingentCategoryInUse": "Spots of this contingent are sold, reserved or held in carts; its price category cannot be changed.",
       "contingentConflict": "The contingent is being changed by another action right now. Try again in a moment.",
-      "admissionNotSellable": "This event needs at least one contingent with capacity and a price category offered online before it can be published."
+      "admissionNotSellable": "This event needs at least one contingent with capacity and a price category offered online before it can be published.",
+      "demoMode": "Not available in the public demo."
     },
     "email": "Enter a valid e-mail address.",
     "fileRequired": "Please choose a file.",
@@ -228,6 +233,10 @@
           "title": "Organiser details",
           "description": "Name, address and contact e-mail for invoices and the imprint."
         },
+        "legal": {
+          "title": "Imprint and privacy policy",
+          "description": "A public shop needs both: write them as built-in pages (templates help) or link to your own pages."
+        },
         "email": {
           "title": "E-mail delivery",
           "description": "Configure SMTP and send a test e-mail so tickets and confirmations reach your customers."
@@ -330,7 +339,8 @@
         "SVG_INVALID": "A symbol in the file is not a valid SVG.",
         "SVG_EMPTY": "A symbol in the file contains no drawable shapes.",
         "SVG_TOO_LARGE": "A symbol in the file is too large.",
-        "SVG_TOO_COMPLEX": "A symbol in the file is too complex."
+        "SVG_TOO_COMPLEX": "A symbol in the file is too complex.",
+        "DEMO_MODE": "Files with new images cannot be imported in the public demo."
       }
     },
     "plans": {
@@ -615,7 +625,8 @@
           "INVALID_TITLE": "A title is required (max. 200 characters).",
           "NOT_FOUND": "The venue does not exist.",
           "TAX_RATE_NOT_FOUND": "No tax rate is configured.",
-          "VALIDATION_FAILED": "The form is incomplete."
+          "VALIDATION_FAILED": "The form is incomplete.",
+          "DEMO_MODE": "Files with new images cannot be imported in the public demo."
         }
       }
     },
@@ -902,7 +913,8 @@
         "SVG_EMPTY": "A symbol in the file contains no drawable shape.",
         "SVG_TOO_LARGE": "A symbol in the file is too large.",
         "SVG_TOO_COMPLEX": "A symbol in the file is too complex.",
-        "VALIDATION_FAILED": "Please choose a plan."
+        "VALIDATION_FAILED": "Please choose a plan.",
+        "DEMO_MODE": "Files with new images cannot be imported in the public demo."
       }
     },
     "mode": {
@@ -1119,7 +1131,8 @@
       "MEDIA_UNDECODABLE": "The image could not be read. The file may be damaged.",
       "FILE_REQUIRED": "Choose an image file.",
       "KIND_INVALID": "This image type cannot be uploaded here.",
-      "FORBIDDEN": "You are not allowed to upload images."
+      "FORBIDDEN": "You are not allowed to upload images.",
+      "DEMO_MODE": "Uploads are switched off in the public demo – pick an image from the library."
     }
   },
   "richText": {
@@ -1184,7 +1197,7 @@
         "enabled": "Tell super admins about new releases",
         "enabledHint": "At most every 6 hours the server asks the GitHub Releases API for the newest release of your channel (TIX_CHANNEL) and shows a notice on the dashboard. Nothing but the repository name is sent; switch it off to make no outgoing request.",
         "repository": "GitHub repository",
-        "repositoryHint": "owner/name. Leave empty to use the repository this release was built from."
+        "repositoryHint": "owner/name. Leave empty to use the repository this release was built from. Also the target of the \"Source code (AGPL-3.0)\" link in the account menu – if you run a modified version, enter your public fork."
       },
       "defaultEventDurationMinutes": "Calendar entry length (minutes)",
       "defaultEventDurationMinutesHint": "Used for \"Add to calendar\" when an event has no end time."
@@ -1192,9 +1205,6 @@
     "branding": {
       "title": "Branding",
       "description": "Logo, brand colour, colour theme and legal links of the shop.",
-      "imprintUrl": "Imprint URL",
-      "privacyUrl": "Privacy policy URL",
-      "termsUrl": "Terms & conditions URL",
       "footerText": "Footer text",
       "logo": "Logo",
       "logoHint": "Shown in the shop header instead of the shop name. PNG, JPEG or WebP.",
@@ -1434,6 +1444,40 @@
       "registerNumber": "Register number",
       "representatives": "Represented by",
       "representativesHint": "Board members or managing directors, e.g. for the invoice footer."
+    },
+    "legalPages": {
+      "title": "Legal pages",
+      "intro": "Each page is either a built-in page of the shop or a link to a page on your own website. The shop footer, the checkout and the e-mails link to whatever you choose here.",
+      "mode": "Page type",
+      "modes": {
+        "URL": "Link to an external page",
+        "PAGE": "Built-in page"
+      },
+      "url": "Address of the page",
+      "urlHint": "Full https:// address. Leave empty if the shop has no such page.",
+      "publicAddress": "Public address in the shop:",
+      "content": "Text",
+      "fallbackHint": "Languages without their own text show the text of the shop default language.",
+      "insertTemplate": "Insert template ({language})",
+      "replaceTitle": "Replace the current text?",
+      "replaceDescription": "The template replaces the text in {language}. Your changes are only stored when you save.",
+      "replaceConfirm": "Replace text",
+      "pages": {
+        "imprint": {
+          "title": "Imprint",
+          "hint": "Provider information (in Germany required by § 5 DDG).",
+          "templateNote": "The template is filled from Settings → Organiser and is a starting point, not legal advice. Replace every [placeholder] in square brackets and have the text checked before you publish it."
+        },
+        "privacy": {
+          "title": "Privacy policy",
+          "hint": "Information about the personal data the shop processes (Art. 13 GDPR).",
+          "templateNote": "The template describes what this software processes with your current settings (payment methods, customer accounts, waiting list, wallet …). It is a starting point, not legal advice: complete every [placeholder] in square brackets (hosting, e-mail provider, supervisory authority …), remove what does not apply and have it reviewed. Insert it again after changing those settings."
+        },
+        "terms": {
+          "title": "Terms and conditions",
+          "hint": "Linked from the checkbox in the checkout. There is no template: use your own terms."
+        }
+      }
     },
     "invoicing": {
       "title": "Invoices & numbers",
@@ -1675,6 +1719,7 @@
       },
       "general": "General",
       "organizer": "Organiser",
+      "legal": "Legal pages",
       "seo": "SEO & sharing",
       "cookies": "Cookie notice",
       "appearance": "Branding",
@@ -1705,9 +1750,10 @@
     "tabInfo": {
       "general": "Shop name, languages, currency, time zone and defaults for new events.",
       "organizer": "Legal seller details printed on invoices and in e-mail footers.",
+      "legal": "Imprint, privacy policy and terms: built-in pages with templates, or links to your own pages.",
       "seo": "Search engine indexing, page titles, descriptions and the image for shared links.",
       "cookies": "Information bar about the cookies of the shop (all of them strictly necessary).",
-      "appearance": "Logo, brand colour, colour theme, footer and legal links of the shop.",
+      "appearance": "Logo, brand colour, colour theme and footer of the shop.",
       "startPage": "Content of the shop home page while no event is published.",
       "shopLayout": "How the events are arranged on the shop home page.",
       "sponsors": "Sponsor logos rotating next to the shop logo in the header.",
@@ -2109,7 +2155,9 @@
       "label": "Account menu of {name}",
       "account": "My account",
       "language": "Language",
-      "version": "Version v{version}"
+      "version": "Version v{version}",
+      "sourceCode": "Source code (AGPL-3.0)",
+      "license": "Licence: AGPL-3.0-only"
     }
   },
   "hubs": {

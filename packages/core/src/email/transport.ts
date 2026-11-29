@@ -2,6 +2,7 @@ import { createHash } from 'node:crypto';
 import { createTransport, type Transporter } from 'nodemailer';
 import { EndpointNotAllowedError } from '../backup/endpoint-guard';
 import type { CoreContext } from '../context';
+import { demoMode } from '../demo/mode';
 import { assertMailHostAllowed } from '../network/host-guard';
 import { coreLog } from '../log';
 import { getSecretSetting, getSetting } from '../settings';
@@ -46,6 +47,30 @@ let cached: { fingerprint: string; transporter: Transporter } | null = null;
  */
 export async function smtpSender(ctx: CoreContext): Promise<MailSender> {
   const [smtp, general] = await Promise.all([getSetting(ctx, 'smtp'), getSetting(ctx, 'general')]);
+  // Demo mode: every message goes to the mail catcher of the demo stack, whatever Settings ->
+  // E-mail says – a public demo must never deliver real e-mails.
+  const demo = demoMode();
+  if (demo.enabled) {
+    const options = {
+      host: demo.smtpHost,
+      port: demo.smtpPort,
+      secure: false,
+      ignoreTLS: true,
+      pool: true,
+      maxConnections: 3,
+      connectionTimeout: 15_000,
+      greetingTimeout: 10_000,
+      socketTimeout: 30_000,
+    } as const;
+    return {
+      transporter: pooledTransport(options),
+      from: {
+        name: smtp.fromName ?? general.shopName,
+        address: smtp.fromEmail ?? general.supportEmail ?? 'tickets@demo.example.org',
+      },
+      replyTo: smtp.replyTo ?? general.supportEmail,
+    };
+  }
   if (!smtp.host || !smtp.fromEmail) {
     throw new EmailConfigurationError(
       'SMTP is not configured (host and sender address are required)',
@@ -82,17 +107,22 @@ export async function smtpSender(ctx: CoreContext): Promise<MailSender> {
     greetingTimeout: 10_000,
     socketTimeout: 30_000,
   } as const;
+  return {
+    transporter: pooledTransport(options),
+    from: { name: smtp.fromName ?? general.shopName, address: smtp.fromEmail },
+    replyTo: smtp.replyTo ?? general.supportEmail,
+    bcc: smtp.bccAddress,
+  };
+}
+
+/** One pooled transport per configuration (rebuilt when the options change). */
+function pooledTransport(options: Parameters<typeof createTransport>[0]): Transporter {
   const fingerprint = createHash('sha256').update(JSON.stringify(options)).digest('hex');
   if (cached?.fingerprint !== fingerprint) {
     cached?.transporter.close();
     cached = { fingerprint, transporter: createTransport(options) };
   }
-  return {
-    transporter: cached.transporter,
-    from: { name: smtp.fromName ?? general.shopName, address: smtp.fromEmail },
-    replyTo: smtp.replyTo ?? general.supportEmail,
-    bcc: smtp.bccAddress,
-  };
+  return cached.transporter;
 }
 
 /** Closes the pooled SMTP connection (process shutdown). */

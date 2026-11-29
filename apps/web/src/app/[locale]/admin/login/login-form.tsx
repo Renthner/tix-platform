@@ -16,8 +16,11 @@ export function LoginForm({
   initialStep,
   notice,
   passkeys,
+  demo,
 }: {
   initialStep: LoginState['step'];
+  /** Public demo: the published demo account (shown and pre-filled). */
+  demo?: { email: string; password: string } | null;
   /** The public URL allows passkeys: offer "Sign in with passkey". */
   passkeys: boolean;
   notice?: 'reset' | 'invited' | null;
@@ -98,6 +101,20 @@ export function LoginForm({
           <AlertDescription>{ts(`notice.${notice}`)}</AlertDescription>
         </Alert>
       )}
+      {demo && (
+        <Alert data-testid="demo-credentials">
+          <AlertDescription className="space-y-1">
+            <p className="font-medium text-foreground">{t('demoTitle')}</p>
+            <p>{t('demoIntro')}</p>
+            <dl className="grid grid-cols-[auto_1fr] gap-x-3 font-mono text-xs">
+              <dt className="font-sans">{t('demoEmail')}</dt>
+              <dd className="break-all select-all">{demo.email}</dd>
+              <dt className="font-sans">{t('demoPassword')}</dt>
+              <dd className="break-all select-all">{demo.password}</dd>
+            </dl>
+          </AlertDescription>
+        </Alert>
+      )}
       {state.error && (
         <Alert variant="destructive" role="alert">
           <AlertDescription>
@@ -107,11 +124,24 @@ export function LoginForm({
       )}
       <div className="space-y-2">
         <Label htmlFor="email">{t('email')}</Label>
-        <Input id="email" name="email" type="email" autoComplete="username" required />
+        <Input
+          id="email"
+          name="email"
+          type="email"
+          autoComplete="username"
+          defaultValue={demo?.email}
+          required
+        />
       </div>
       <div className="space-y-2">
         <Label htmlFor="password">{t('password')}</Label>
-        <PasswordInput id="password" name="password" autoComplete="current-password" required />
+        <PasswordInput
+          id="password"
+          name="password"
+          autoComplete="current-password"
+          defaultValue={demo?.password}
+          required
+        />
       </div>
       <Button type="submit" className="w-full" disabled={pending}>
         {pending ? t('submitting') : t('submit')}

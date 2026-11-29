@@ -8,6 +8,66 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html) with pre-r
 
 ## [Unreleased]
 
+## [1.0.0-beta.2] - 2026-11-29
+
+No database migration. Licence change: from this version on the project is licensed under AGPL-3.0-only.
+
+### Added
+
+- Legal pages: Settings → Legal pages offers imprint, privacy policy and terms either as a built-in
+  shop page (rich text per language, `/imprint`, `/privacy`, `/terms`) or as a link to an external
+  page (the former URL fields of the branding settings keep working). "Insert template" fills an
+  EN / DE imprint (§ 5 DDG) and a GDPR privacy policy from the organiser data and the enabled
+  features. Footer, checkout checkbox, cookie page, sitemap and e-mail footer links follow; the
+  first-steps checklist asks for imprint and privacy policy. The demo seed creates both pages from
+  `TIX_DEMO_OPERATOR_*` variables.
+
+- Public demo server: image command `demo-seed` creates the complete fictional "Lindenhafen Live"
+  demo in an empty installation (artwork rendered with sharp, venues, seating plan, events with EN
+  and DE texts relative to today, orders over the last weeks, tickets, scanner devices and
+  check-ins); the README screenshot tooling uses the same code (`packages/core/src/demo`).
+- Demo mode (`TIX_DEMO_MODE=1`): banner in shop and admin with the reset schedule, the published
+  demo login (role event manager) on `/admin/login`, server-side blocks (own account changes,
+  uploads, event cancellation assistant, user management, backups, APK upload, metrics token,
+  infrastructure settings), every e-mail to a mail catcher, no PayPal / bank sync / external
+  backups / update check, no account lock of the demo login.
+- Demo kit `docker/demo` (compose override with Mailpit, Caddy and memory limits, `reset-demo.sh`,
+  systemd timer every 6 hours) and the guide docs/operations/DEMO.md for Oracle Cloud Always Free
+  (Ampere A1). The reset only removes volumes it created (kit-folder label) and checks that the
+  seed really started from empty data.
+- Demo kit variant Cloudflare Tunnel (e.g. a Raspberry Pi 4 at home, no port forwarding, no
+  public IP): `docker-compose.tunnel.yml` + `Caddyfile.tunnel`, switched on via `COMPOSE_FILE` /
+  `COMPOSE_PROFILES=cloudflared` / `TUNNEL_TOKEN` in `.env`. Caddy serves plain HTTP on loopback
+  only and takes the visitor address from `CF-Connecting-IP` only from the pinned cloudflared
+  container (fixed address on its own network); cloudflared keeps running during a reset, which no
+  longer waits for it. `reset-demo.sh` checks demo mode in the effective compose configuration.
+  Raspberry Pi sizes in `env.demo.example`, guide section "Raspberry Pi + Cloudflare Tunnel" in
+  DEMO.md, smoke test `scripts/e2e/run-demo-tunnel.mjs`.
+- Demo mode hardening: the address-wide sign-in limits skip the published demo login (the
+  per-client limits stay), no password reset links for it, symbol creation (also by plan / event
+  import), deleting library images and symbols and the postponement assistant are refused for the
+  demo admin, the checkout asks for a made-up e-mail address.
+- Shop footer: subtle "Powered by TIX Platform" line on every shop page (always shown), linking to
+  the source code repository of the installation (update repository setting, else the release's
+  repository, else the project repository).
+
+### Changed
+
+- Licence changed from PolyForm Shield 1.0.0 to AGPL-3.0-only (GNU Affero General Public License
+  v3.0 only); releases up to 1.0.0-beta.1 remain available under PolyForm Shield. Package
+  metadata, image labels (`org.opencontainers.image.licenses`), README and contributing guide
+  follow; the image now ships the `LICENSE` file.
+- AGPL source-code link: the admin account menu and the check-in app's settings link to the
+  source code (the update repository setting, else the repository the release was built from).
+  Release images carry that repository as `TIX_UPDATE_REPOSITORY` again, which also restores the
+  default repository of the update check.
+
+### Fixed
+
+- Venue descriptions: HTML is sanitised when a venue is saved, and every rich base text shown in
+  the translation panes is sanitised right before rendering (no HTML / CSS injection between
+  admins).
+
 ## [1.0.0-beta.1] - 2026-11-29
 
 First beta: feature-complete and being field-tested. No database migration in this release.
@@ -125,6 +185,7 @@ First beta: feature-complete and being field-tested. No database migration in th
 
 ### Fixed
 
+- Screen-reader announcements: selecting or releasing a seat with the keyboard is no longer overwritten by the echo of the visitor's own change.
 - Adding a seat never shortens the cart timer any more, and seat locks always follow the cart
   expiry (also across several tabs and events with different reservation times).
 - A payment grace period of 0 no longer marks the cart as being in checkout.

@@ -14,6 +14,7 @@ Schritt abhakt, sobald er erledigt ist. Die Installation des Servers selbst besc
 | Schritt der Checkliste              | Wo im Admin-Bereich                                             | In dieser Anleitung                                    |
 | ----------------------------------- | --------------------------------------------------------------- | ------------------------------------------------------ |
 | Veranstalterdaten                   | **Einstellungen → Veranstalter**                                | [Schritt 2](#2-veranstalterdaten-und-branding)         |
+| Impressum und Datenschutzerklärung  | **Einstellungen → Rechtliche Seiten**                           | [Schritt 2](#2-veranstalterdaten-und-branding)         |
 | E-Mail-Versand                      | **Einstellungen → E-Mail (SMTP)**                               | [Schritt 3](#3-e-mail-versand)                         |
 | Zahlungsart                         | **Einstellungen → PayPal** / **Vorkasse**, **Bank & Klärfälle** | [Schritt 4](#4-zahlungsarten)                          |
 | Server-Adresse für die Check-in-App | **Einstellungen → Scanner-App**                                 | [Schritt 5](#5-sicherheit-backups-und-scanner-adresse) |
@@ -37,9 +38,17 @@ bevor du Veranstaltungen anlegst.
 1. **Einstellungen → Veranstalter**: rechtlicher Name, Anschrift, E-Mail und – falls vorhanden –
    USt-IdNr. oder Steuernummer. Diese Angaben stehen auf Rechnungen und im Fuß der E-Mails.
 2. **Einstellungen → Branding**: Logo und Favicon hochladen, Markenfarbe wählen und festlegen, ob
-   Besucher zwischen hellem und dunklem Farbschema wechseln dürfen. Trage die Links zu Impressum,
-   Datenschutz und AGB ein – die Kasse verlinkt die AGB, wenn deren Zustimmung verlangt ist.
-3. Optional: **Einstellungen → Startseite**, **Veranstaltungsliste**, **Sponsoren** und
+   Besucher zwischen hellem und dunklem Farbschema wechseln dürfen.
+3. **Einstellungen → Rechtliche Seiten**: Ein öffentlicher Shop braucht Impressum und
+   Datenschutzerklärung (die Checkliste „Erste Schritte“ erinnert daran). Wähle je Seite
+   (Impressum, Datenschutz, AGB) eine **eingebaute Seite** oder einen **Link auf eine externe
+   Seite**. Eine eingebaute Seite schreibst du im Texteditor je Sprache (Sprachen ohne Text zeigen
+   den Text der Standardsprache); **Vorlage einfügen** füllt einen Starttext aus deinen
+   Veranstalterdaten und den eingeschalteten Funktionen. Die Vorlagen sind ein Ausgangspunkt und
+   **keine Rechtsberatung**: ersetze jeden `[Platzhalter]` und lass den Text prüfen. Fußzeile,
+   Checkbox in der Kasse, Cookie-Seite und E-Mail-Fuß verlinken auf deine Auswahl; eingebaute
+   Seiten liegen unter `/imprint`, `/privacy` und `/terms`.
+4. Optional: **Einstellungen → Startseite**, **Veranstaltungsliste**, **Sponsoren** und
    **Saalplan-Farben** ändern das Aussehen des Shops.
 
 ## 3. E-Mail-Versand

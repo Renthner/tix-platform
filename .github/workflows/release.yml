@@ -261,7 +261,7 @@ jobs:
           # The source label links the package to this repository (package page, visibility, permissions).
           labels: |
             org.opencontainers.image.version=${{ needs.verify.outputs.version }}
-            org.opencontainers.image.licenses=PolyForm-Shield-1.0.0
+            org.opencontainers.image.licenses=AGPL-3.0-only
             org.opencontainers.image.source=${{ github.server_url }}/${{ github.repository }}
 
       - name: Build and push by digest
@@ -273,6 +273,9 @@ jobs:
           target: app
           platforms: ${{ matrix.platform }}
           labels: ${{ steps.meta.outputs.labels }}
+          # Built-in repository: default of the update check and the admin's AGPL source-code link.
+          build-args: |
+            TIX_UPDATE_REPOSITORY=${{ github.repository }}
           provenance: mode=max
           sbom: true
           outputs: type=image,name=${{ steps.name.outputs.repo }},push-by-digest=true,name-canonical=true,push=true
@@ -336,7 +339,7 @@ jobs:
           # shellcheck disable=SC2046
           docker buildx imagetools create \
             --annotation "index:org.opencontainers.image.version=$VERSION" \
-            --annotation "index:org.opencontainers.image.licenses=PolyForm-Shield-1.0.0" \
+            --annotation "index:org.opencontainers.image.licenses=AGPL-3.0-only" \
             --annotation "index:org.opencontainers.image.source=$GITHUB_SERVER_URL/$GITHUB_REPOSITORY" \
             -t "$REPO:$VERSION" $(printf "$REPO@sha256:%s " *)
           digest=$(docker buildx imagetools inspect "$REPO:$VERSION" --format '{{json .Manifest}}' | jq -r .digest)

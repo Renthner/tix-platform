@@ -48,6 +48,7 @@ RUN pnpm --filter @tix/worker build \
 #   /app/supervisor entrypoint, proxy, env contract  /app/fonts          Noto Sans for PDFs
 #   /data           the only volume (secrets, file storage)
 FROM ${NODE_IMAGE} AS app
+LABEL org.opencontainers.image.licenses="AGPL-3.0-only"
 ENV NODE_ENV=production \
     NEXT_TELEMETRY_DISABLED=1 \
     PORT=8080 \
@@ -81,6 +82,12 @@ COPY --from=build /repo/packages/db/migrations ./migrations
 COPY --from=build /repo/packages/core/assets/fonts ./fonts
 COPY docker/supervisor/supervisor.mjs docker/supervisor/env.mjs docker/supervisor/proxy.mjs docker/supervisor/children.mjs docker/supervisor/pool.mjs docker/supervisor/sizing.mjs ./supervisor/
 COPY scripts/release/VERSION ./VERSION
+COPY LICENSE ./LICENSE
+# GitHub `owner/repo` the release is built from (CI passes $GITHUB_REPOSITORY): default of the update
+# check and the "Source code (AGPL-3.0)" link in the admin. Empty in local builds. Declared late so a
+# changed value does not invalidate the cached layers above.
+ARG TIX_UPDATE_REPOSITORY=
+ENV TIX_UPDATE_REPOSITORY=${TIX_UPDATE_REPOSITORY}
 # Only /data and Next's runtime cache are writable; the server bundles stay root-owned.
 RUN mkdir -p /data/secrets /data/storage /app/web/apps/web/.next/cache \
  && chown -R node:node /data /app/web/apps/web/.next/cache

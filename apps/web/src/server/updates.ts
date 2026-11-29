@@ -42,3 +42,24 @@ export async function loadUpdateNotice(): Promise<UpdateNotice | null> {
     return null;
   }
 }
+
+/**
+ * Public source code of this installation (AGPL-3.0 § 13): the update repository setting (an
+ * operator running a modified version enters their fork), else the repository the release was
+ * built from (`TIX_UPDATE_REPOSITORY`, baked into the image by CI). Null when neither is known.
+ */
+export function sourceCodeUrl(updateRepository: string | undefined): string | null {
+  const repository = effectiveUpdateRepository(
+    updateRepository,
+    process.env.TIX_UPDATE_REPOSITORY ?? '',
+  );
+  return repository ? `https://github.com/${repository}` : null;
+}
+
+/** The project's own repository: target of the shop footer credit when no source URL is known. */
+export const PROJECT_REPOSITORY_URL = 'https://github.com/Renthner/tix-platform';
+
+/** Link target of the "Powered by" credit in the shop footer (never null). */
+export function shopCreditUrl(updateRepository: string | undefined): string {
+  return sourceCodeUrl(updateRepository) ?? PROJECT_REPOSITORY_URL;
+}

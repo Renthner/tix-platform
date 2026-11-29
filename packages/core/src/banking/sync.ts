@@ -1,4 +1,5 @@
 import { bankConnections } from '@tix/db';
+import { isDemoMode } from '../demo/mode';
 import { POLLING_BANK_ADAPTERS, type BankSyncTrigger } from '@tix/shared';
 import { and, eq, inArray, isNotNull, lte, sql } from 'drizzle-orm';
 import { DomainError, type CoreContext } from '../context';
@@ -77,6 +78,8 @@ export async function runBankSync(
   data: BankSyncJobData,
   deps: BankSyncDeps = {},
 ): Promise<BankSyncOutcome> {
+  // Demo mode: no bank (FinTS / finAPI / IMAP) is ever contacted.
+  if (isDemoMode()) return { status: 'SKIPPED', reason: 'INACTIVE' };
   const loaded = await loadConnection(ctx, data.connectionId);
   if (!loaded) return { status: 'SKIPPED', reason: 'NOT_FOUND' };
   const { connection, account } = loaded;

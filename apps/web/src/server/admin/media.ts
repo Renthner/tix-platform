@@ -11,6 +11,7 @@ import { revalidatePath } from 'next/cache';
 import { z } from 'zod';
 import type { ActionState } from '@/lib/action-state';
 import { requireAdmin } from '@/server/auth';
+import { demoRestricted } from '@/server/demo';
 import { getCore } from '@/server/core';
 import { audit } from './audit';
 import { fieldError, formError, success, text, zodFieldErrors } from './form';
@@ -41,6 +42,8 @@ export async function renameMediaAction(
 /** Deletes one unused asset (re-checked and locked inside the core transaction). */
 export async function deleteMediaAction(assetId: string, _prev: ActionState): Promise<ActionState> {
   const session = await requireAdmin(['EVENT_MANAGER']);
+  // Public demo: the library images and symbols stay for every visitor.
+  if (demoRestricted(session)) return formError('demoMode');
   const core = getCore();
   try {
     const result = await tryDeleteMediaAsset(core, assetId, async (tx, asset) => {
@@ -66,6 +69,8 @@ export async function bulkDeleteMediaAction(
   _prev: ActionState,
 ): Promise<ActionState> {
   const session = await requireAdmin(['EVENT_MANAGER']);
+  // Public demo: the library images and symbols stay for every visitor.
+  if (demoRestricted(session)) return formError('demoMode');
   const ids = z.array(idSchema).max(500).safeParse(assetIds);
   if (!ids.success || ids.data.length === 0) return formError('generic');
   const result = await deleteMediaAssets(getCore(), ids.data, async (tx, asset) => {
@@ -84,6 +89,8 @@ export async function bulkDeleteMediaAction(
 /** Removes storage objects without a catalogue row (leftovers of failed deletions). */
 export async function sweepMediaOrphansAction(_prev: ActionState): Promise<ActionState> {
   const session = await requireAdmin(['EVENT_MANAGER']);
+  // Public demo: the library images and symbols stay for every visitor.
+  if (demoRestricted(session)) return formError('demoMode');
   const core = getCore();
   const result = await sweepOrphanMediaObjects(core);
   await audit(core.db, session, 'media.sweep', 'media_asset', null, { ...result });

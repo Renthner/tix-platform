@@ -120,6 +120,8 @@ const NO_HIGHLIGHT: ReadonlySet<string> = new Set();
  * the availability is refetched once the tab is visible again.
  */
 const MAX_BUFFERED_DELTAS = 2_000;
+/** A realtime change this soon after the visitor's own action on that seat is its echo (not announced). */
+const OWN_ECHO_WINDOW_MS = 3_000;
 
 /** Seats that break a selection rule after "Continue to cart" (server check). */
 interface RuleViolation {
@@ -255,8 +257,14 @@ export function SeatSelection({
   /** Visitor's own seat actions: buffered deltas that arrived before them are outdated. */
   const deltaSeq = useRef(0);
   const ownActionSeq = useRef(new Map<string, number>());
+  /** When the visitor last acted on a seat: the broadcast echo of that action is not announced. */
+  const ownActionAt = useRef(new Map<string, number>());
   const markOwnAction = useCallback((ids: readonly string[]) => {
-    for (const id of ids) ownActionSeq.current.set(id, deltaSeq.current);
+    const now = Date.now();
+    for (const id of ids) {
+      ownActionSeq.current.set(id, deltaSeq.current);
+      ownActionAt.current.set(id, now);
+    }
   }, []);
 
   // Initial load: on failure show an inline error and retry with backoff (or on button click).
@@ -582,6 +590,9 @@ export function SeatSelection({
     const unavailable = isSeatUnavailable(seat);
     if (unavailable === watched.unavailable) return;
     watched.unavailable = unavailable;
+    // The echo of the visitor's own select/release would replace "… released." / "… selected."
+    // (the action is announced by itself) with a second, misleading message.
+    if (Date.now() - (ownActionAt.current.get(watched.id) ?? 0) < OWN_ECHO_WINDOW_MS) return;
     announce(
       t(unavailable ? 'announce.nowUnavailable' : 'announce.nowAvailable', {
         seat: seatName(seat),
