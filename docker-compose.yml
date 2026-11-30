@@ -85,7 +85,7 @@ services:
   # Local development keeps the password (REDIS_URL in docker/dev.env.example carries it) and the full
   # settings of docker/redis/redis.conf.
   redis:
-    image: redis:8.10-alpine
+    image: redis:8.12-alpine
     # >= 8.4 is required for aof-load-corrupt-tail-max-size. Never lower the tag of a volume that ran.
     restart: unless-stopped
     security_opt:
