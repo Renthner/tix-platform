@@ -17,6 +17,22 @@ export function isPublicMediaKind(kind: MediaAssetKind): boolean {
   return PUBLIC_MEDIA_KINDS.includes(kind);
 }
 
+/**
+ * 3D hall models (binary glTF) are delivered to anyone like a public image (the shop's 3D seat
+ * view fetches them), but they are not images: no variants, no image picker, no PDFs / e-mails.
+ * Deliberately NOT part of `PUBLIC_MEDIA_KINDS` (which means "public raster image").
+ */
+export const MODEL_MEDIA_KINDS: readonly MediaAssetKind[] = ['VENUE_MODEL'];
+
+export function isModelMediaKind(kind: MediaAssetKind): boolean {
+  return MODEL_MEDIA_KINDS.includes(kind);
+}
+
+/** Whether `/api/media/<id>` serves the asset without an admin session. */
+export function isPubliclyServedMediaKind(kind: MediaAssetKind): boolean {
+  return isPublicMediaKind(kind) || isModelMediaKind(kind);
+}
+
 /** Where a picked image is used: `public` = delivered to anyone (shop), `private` = admin / generators only. */
 export type MediaVisibility = 'public' | 'private';
 
@@ -26,7 +42,8 @@ export type MediaVisibility = 'public' | 'private';
  * field); private contexts accept any image (documents are never images to pick).
  */
 export function isMediaKindAllowed(kind: MediaAssetKind, visibility: MediaVisibility): boolean {
-  if (kind === 'DOCUMENT') return false;
+  // Documents and 3D models are never "images to pick" (models have their own picker).
+  if (kind === 'DOCUMENT' || isModelMediaKind(kind)) return false;
   return visibility === 'public' ? isPublicMediaKind(kind) : true;
 }
 
@@ -39,6 +56,11 @@ export function mediaKindsFor(visibility: MediaVisibility): MediaAssetKind[] {
 export const MEDIA_MAX_BYTES = 10 * 1024 * 1024;
 export const MEDIA_MAX_DIMENSION = 12_000;
 export const MEDIA_MAX_PIXELS = 80_000_000;
+/** 3D hall model (binary glTF 2.0): own size limit, no image dimensions. */
+export const MODEL_MAX_BYTES = 64 * 1024 * 1024;
+export const MODEL_MIME = 'model/gltf-binary';
+/** Largest accepted upload of any kind (the route pre-checks against it before the kind is known). */
+export const MEDIA_UPLOAD_MAX_BYTES = Math.max(MEDIA_MAX_BYTES, MODEL_MAX_BYTES);
 export const MEDIA_ACCEPTED_MIME = ['image/png', 'image/jpeg', 'image/webp'] as const;
 
 /**

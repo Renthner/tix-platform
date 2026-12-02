@@ -140,6 +140,25 @@
     "remaining": "{count, plural, =0 {sold out} one {# spot left} other {# spots left}}",
     "keyboardHelp": "Seating plan. Use the arrow keys to move between seats; at the edge of a block they continue into the neighbouring block in that direction. Home and End jump to the ends of a row, Control plus Home or End to the first or last seat of the plan, Page Up and Page Down change the block. Enter or Space selects or releases a seat (or opens a standing area), Escape leaves the plan. Alternatively choose the list instead of the plan."
   },
+  "view3d": {
+    "hallButton": "3D view of the hall",
+    "seatButton": "View from this seat",
+    "seatAria": "View from the seat: {item}",
+    "titleSeat": "View from {seat}",
+    "titleHall": "The hall in 3D",
+    "help": "A rough impression of the hall. Drag to look around, move with the middle or right mouse button or two fingers, scroll or pinch to zoom, double-click to go to a spot, or use the arrow keys / WASD and plus / minus.",
+    "fromSeat": "From the seat",
+    "overview": "Whole hall",
+    "loading": "Loading the 3D view…",
+    "loadingPercent": "Loading the 3D view… {percent} %",
+    "noWebgl": "Your browser or device cannot show the 3D view. You can still choose your seats on the plan.",
+    "loadFailed": "The 3D view could not be loaded. You can still choose your seats on the plan.",
+    "contextLost": "The 3D view was interrupted by your device. Close it and open it again.",
+    "canvasLabel": "3D view of the hall. Drag to rotate, middle or right button to move, scroll to zoom, WASD or arrow keys to walk, Home to reset.",
+    "controlsHint": "Left: rotate · Middle/Right: move · Wheel: zoom · Double-click: go there",
+    "dismissHint": "Hide hint",
+    "hint": "Not to scale. The real view may differ slightly."
+  },
   "share": {
     "button": "Share",
     "copied": "Link copied to the clipboard.",

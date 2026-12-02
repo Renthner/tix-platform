@@ -20,6 +20,8 @@ const DEFAULT_FILL: Partial<Record<SeatMapElementType, string>> = {
   SHAPE: '#e2e8f0',
   EXIT: '#16a34a',
   FACILITY: '#0ea5e9',
+  STAIRS: '#e2e8f0',
+  PROP_3D: '#f1f5f9',
 };
 
 /** Default outline per element type (admins override via `style.stroke`). */
@@ -29,6 +31,8 @@ const DEFAULT_STROKE: Partial<Record<SeatMapElementType, string>> = {
   SHAPE: '#94a3b8',
   LINE: '#64748b',
   IMAGE: '#94a3b8',
+  STAIRS: '#475569',
+  PROP_3D: '#64748b',
 };
 
 /** Neutral text / symbol colour on the plan background. */
@@ -146,7 +150,11 @@ export function elementLayout(element: {
   const fontSize = style.fontSize ?? (type === 'STAGE' ? 22 : isPoint && type !== 'TEXT' ? 12 : 14);
   const bold = style.fontWeight ? style.fontWeight === 'bold' : type === 'STAGE';
   const center = elementCenter(g);
-  const label = element.label?.trim() ? element.label.trim() : null;
+  const label = element.label?.trim()
+    ? element.label.trim()
+    : type === 'PROP_3D' && style.prop3d?.label
+      ? style.prop3d.label
+      : null;
   const contentRotation = g.type === 'point' && type === 'TEXT' ? g.rotation : 0;
   const base = {
     fill: shapeFill,
@@ -166,6 +174,17 @@ export function elementLayout(element: {
   const symbolSize = style.symbolSize ?? defaultSymbolSize(g);
   const hasSymbol = Boolean(style.symbolId);
   const gap = fontSize * 0.35;
+  const shiftLabel = (t: { cx: number; cy: number }) => {
+    if (!style.labelOffset) return t;
+    const o = planOffset(g, style.labelOffset);
+    return { cx: t.cx + o.x, cy: t.cy + o.y };
+  };
+  /** The symbol sits above the label as one group: a label offset moves both. */
+  const shiftSymbol = (sym: { cx: number; cy: number; size: number }) => {
+    if (!style.labelOffset || !label) return sym;
+    const o = planOffset(g, style.labelOffset);
+    return { ...sym, cx: sym.cx + o.x, cy: sym.cy + o.y };
+  };
 
   // Point markers (exit sign / facility) without a symbol: badge + label below.
   if (isPoint && !hasSymbol && (type === 'EXIT' || type === 'FACILITY')) {
@@ -192,7 +211,9 @@ export function elementLayout(element: {
       label: showLabel ? label : null,
       symbol: null,
       marker,
-      text: showLabel ? { cx: center.x, cy: center.y + height / 2 + gap + fontSize / 2 } : null,
+      text: showLabel
+        ? shiftLabel({ cx: center.x, cy: center.y + height / 2 + gap + fontSize / 2 })
+        : null,
     };
   }
 
@@ -201,26 +222,147 @@ export function elementLayout(element: {
     return {
       ...base,
       label,
-      symbol: hasSymbol ? { cx: center.x, cy: center.y, size: symbolSize } : null,
+      symbol: hasSymbol ? shiftSymbol({ cx: center.x, cy: center.y, size: symbolSize }) : null,
       marker: null,
       text: label
-        ? { cx: center.x, cy: center.y + (hasSymbol ? symbolSize / 2 + gap + fontSize / 2 : 0) }
+        ? shiftLabel({
+            cx: center.x,
+            cy: center.y + (hasSymbol ? symbolSize / 2 + gap + fontSize / 2 : 0),
+          })
         : null,
     };
   }
 
-  // Shapes and text: symbol and label stacked and centred as one group.
-  const total =
-    (hasSymbol ? symbolSize : 0) + (hasSymbol && label ? gap : 0) + (label ? fontSize : 0);
+  // Shapes and text: symbol and label stacked and centred as one group. Without a manual
+  // offset the label shrinks so it never sticks out of the element.
+  const fs =
+    label && type !== 'TEXT' && !isLine && !style.labelOffset
+      ? fitLabelFontSize(g, label, fontSize, bold, hasSymbol ? symbolSize + gap : 0)
+      : fontSize;
+  const total = (hasSymbol ? symbolSize : 0) + (hasSymbol && label ? gap : 0) + (label ? fs : 0);
   const top = center.y - total / 2;
+  const fitGap = hasSymbol ? symbolSize + gap : 0;
   return {
     ...base,
+    fontSize: fs,
     label,
-    symbol: hasSymbol ? { cx: center.x, cy: top + symbolSize / 2, size: symbolSize } : null,
-    marker: null,
-    text: label
-      ? { cx: center.x, cy: top + (hasSymbol ? symbolSize + gap : 0) + fontSize / 2 }
+    symbol: hasSymbol
+      ? shiftSymbol({ cx: center.x, cy: top + symbolSize / 2, size: symbolSize })
       : null,
+    marker: null,
+    text: label ? shiftLabel({ cx: center.x, cy: top + fitGap + fs / 2 }) : null,
+  };
+}
+
+/** Average glyph width relative to the font size (estimate; SVG/Konva have no shared metrics). */
+const GLYPH_WIDTH = 0.58;
+const GLYPH_WIDTH_BOLD = 0.64;
+const MIN_FIT_FONT_SIZE = 6;
+
+/** Usable text box (width/height) inside a shape; null = no bounds known. */
+function textBox(g: ElementGeometry): { w: number; h: number } | null {
+  switch (g.type) {
+    case 'rect':
+      return { w: g.width * 0.94, h: g.height * 0.94 };
+    case 'ellipse':
+      // Largest axis-parallel rectangle inside the ellipse is 2·rx/√2 × 2·ry/√2.
+      return { w: g.rx * Math.SQRT2 * 0.94, h: g.ry * Math.SQRT2 * 0.94 };
+    case 'polygon': {
+      // Bounding box, reduced for the slanted edges.
+      const b = pointsBounds(g.points);
+      return { w: (b.maxX - b.minX) * 0.85, h: (b.maxY - b.minY) * 0.85 };
+    }
+    default:
+      return null;
+  }
+}
+
+/** Font size that keeps `label` inside the element (never larger than `fontSize`). */
+function fitLabelFontSize(
+  g: ElementGeometry,
+  label: string,
+  fontSize: number,
+  bold: boolean,
+  reservedHeight: number,
+): number {
+  const box = textBox(g);
+  if (!box) return fontSize;
+  const glyph = bold ? GLYPH_WIDTH_BOLD : GLYPH_WIDTH;
+  const byWidth = box.w / Math.max(1, [...label].length * glyph);
+  const byHeight = Math.max(0, box.h - reservedHeight);
+  const fit = Math.min(fontSize, byWidth, byHeight > 0 ? byHeight : fontSize);
+  return Math.max(MIN_FIT_FONT_SIZE, Math.round(fit * 10) / 10);
+}
+
+/** Rotation (deg) the label offset follows: rectangles / ellipses rotate it with the element. */
+function offsetRotation(g: ElementGeometry): number {
+  return g.type === 'rect' || g.type === 'ellipse' ? g.rotation : 0;
+}
+
+/** Offset in plan units from the element-local label shift. */
+function planOffset(g: ElementGeometry, off: { x: number; y: number }): { x: number; y: number } {
+  const rad = (offsetRotation(g) * Math.PI) / 180;
+  return {
+    x: off.x * Math.cos(rad) - off.y * Math.sin(rad),
+    y: off.x * Math.sin(rad) + off.y * Math.cos(rad),
+  };
+}
+
+/**
+ * Where the label drag handle sits in the plan (the label centre; content rotation of free
+ * text elements applied). Null when the element draws no label.
+ */
+export function elementLabelHandlePoint(element: {
+  type: SeatMapElementType;
+  geometry: ElementGeometry;
+  label: string | null;
+  style: ElementStyle;
+}): Point | null {
+  const layout = elementLayout(element);
+  if (!layout.text || !layout.center) return null;
+  return rotateAround(
+    { x: layout.text.cx, y: layout.text.cy },
+    layout.center,
+    layout.contentRotation,
+  );
+}
+
+/**
+ * Label offset (element-local, as stored in `style.labelOffset`) that puts the label centre at
+ * the plan point `p`; inverse of `elementLabelHandlePoint`.
+ */
+export function elementLabelOffsetFor(
+  element: {
+    type: SeatMapElementType;
+    geometry: ElementGeometry;
+    label: string | null;
+    style: ElementStyle;
+  },
+  p: Point,
+): { x: number; y: number } {
+  const { labelOffset: _drop, ...style } = element.style;
+  void _drop;
+  const base = elementLayout({ ...element, style });
+  if (!base.text || !base.center) return { x: 0, y: 0 };
+  const local = rotateAround(p, base.center, -base.contentRotation);
+  const d = { x: local.x - base.text.cx, y: local.y - base.text.cy };
+  const inv = planOffset(
+    element.geometry.type === 'rect' || element.geometry.type === 'ellipse'
+      ? { ...element.geometry, rotation: -element.geometry.rotation }
+      : element.geometry,
+    d,
+  );
+  return { x: Math.round(inv.x * 10) / 10, y: Math.round(inv.y * 10) / 10 };
+}
+
+function rotateAround(p: Point, c: Point, deg: number): Point {
+  if (!deg) return p;
+  const rad = (deg * Math.PI) / 180;
+  const dx = p.x - c.x;
+  const dy = p.y - c.y;
+  return {
+    x: c.x + dx * Math.cos(rad) - dy * Math.sin(rad),
+    y: c.y + dx * Math.sin(rad) + dy * Math.cos(rad),
   };
 }
 

@@ -220,6 +220,20 @@ export const seatMapDocumentSchema = z
           message: 'Unknown section',
         });
       }
+      if (e.type === 'STAIRS' && e.geometry.type !== 'rect') {
+        ctx.addIssue({
+          code: 'custom',
+          path: ['elements', i, 'geometry'],
+          message: 'Stairs need a rectangle',
+        });
+      }
+      if (e.type === 'PROP_3D' && e.geometry.type !== 'rect') {
+        ctx.addIssue({
+          code: 'custom',
+          path: ['elements', i, 'geometry'],
+          message: '3D objects need a rectangle',
+        });
+      }
       if (e.type === 'IMAGE' && !e.assetId) {
         ctx.addIssue({
           code: 'custom',

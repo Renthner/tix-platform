@@ -11,6 +11,8 @@ import type {
 import {
   ROW_LABEL_OFFSET,
   elementLayout,
+  prop3dIconPaths,
+  stairsLayout,
   entranceLayout,
   polygonCentroid,
   rowLabelAnchors,
@@ -210,12 +212,16 @@ export const ElementLayer = memo(function ElementLayer({
   return (
     <g className="pointer-events-none select-none">
       {elements
+        // Elements flagged "hidden in the 2D shop plan" only exist for the 3D view.
+        .filter((element) => !element.style.hiddenInShop2d)
         .toSorted((a, b) => a.zIndex - b.zIndex)
         .map((element) => {
           const shape = shapeProps(element.geometry);
           const layout = elementLayout(element);
           const Tag = shape?.tag;
           const symbolId = element.style.symbolId;
+          const stairs =
+            element.type === 'STAIRS' ? stairsLayout(element.geometry, element.style) : null;
           return (
             <g key={element.id} opacity={element.style.opacity ?? 1}>
               {Tag && shape && (
@@ -224,6 +230,30 @@ export const ElementLayer = memo(function ElementLayer({
                   fill={layout.fill ?? 'none'}
                   stroke={layout.stroke ?? 'none'}
                   strokeWidth={layout.strokeWidth}
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                />
+              )}
+              {element.type === 'PROP_3D' && (
+                <path
+                  d={prop3dIconPaths(element.geometry)
+                    .map((pts) => `M${pts.map((p) => `${p.x} ${p.y}`).join('L')}`)
+                    .join('')}
+                  fill="none"
+                  stroke={layout.stroke ?? 'none'}
+                  strokeWidth={1}
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                />
+              )}
+              {stairs && (
+                <path
+                  d={[...stairs.stepLines, stairs.arrow.shaft, stairs.arrow.head]
+                    .map((pts) => `M${pts.map((p) => `${p.x} ${p.y}`).join('L')}`)
+                    .join('')}
+                  fill="none"
+                  stroke={layout.stroke ?? 'none'}
+                  strokeWidth={Math.max(1, layout.strokeWidth * 0.7)}
                   strokeLinecap="round"
                   strokeLinejoin="round"
                 />

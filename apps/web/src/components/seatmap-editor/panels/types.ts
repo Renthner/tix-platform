@@ -12,6 +12,7 @@ export interface PanelProps {
   planCategories?: boolean;
   categories: { id: string; name: string; color: string }[];
   symbols: EditorSymbol[];
+  view3dScale?: { scaleX: number; scaleY: number };
   apply: Apply;
   select: (selection: Selection) => void;
 }

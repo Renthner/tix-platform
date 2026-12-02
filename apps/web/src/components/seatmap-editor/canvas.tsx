@@ -59,6 +59,16 @@ import {
   type Tool,
   type View,
 } from './model';
+import { HereMenu, entityLabel, useEntityNames } from './layers-panel';
+import {
+  DEFAULT_VIEW_FILTER,
+  compareHitCandidates,
+  cycleCandidate,
+  elementPickable,
+  elementVisible,
+  structurePickable,
+  type ViewFilter,
+} from './pick';
 import { SeatIndex } from './seat-index';
 import type { EditorSymbol } from './types';
 
@@ -97,6 +107,8 @@ interface CanvasProps {
   imagesVersion: number;
   /** Suffix shown after block names that are hidden on the public seating chart. */
   hiddenNameSuffix: string;
+  /** Visibility / lock state of 3D objects and single elements. */
+  filter?: ViewFilter;
 }
 
 type Interaction =
@@ -110,12 +122,16 @@ type Interaction =
       moved: boolean;
       hit: { kind: EntityKind; id: string } | null;
       collapseOnClick: boolean;
+      /** Plain click on an already selected, stacked element: cycle to the next one under it. */
+      cycle: { kind: EntityKind; id: string }[] | null;
     }
   | { type: 'rect'; start: Point };
 
 const RECT_TOOLS: ReadonlySet<Tool> = new Set([
   'section-rect',
   'stage',
+  'stairs',
+  'prop3d',
   'shape-rect',
   'shape-ellipse',
 ]);
@@ -141,6 +157,8 @@ export const EditorCanvas = forwardRef<CanvasHandle, CanvasProps>(
       imagesVersion,
       hiddenNameSuffix,
     } = props;
+    const filter = props.filter ?? DEFAULT_VIEW_FILTER;
+    const names = useEntityNames();
     const containerRef = useRef<HTMLDivElement>(null);
     const stageRef = useRef<Konva.Stage>(null);
     const [size, setSize] = useState({ width: 0, height: 0 });
@@ -153,6 +171,12 @@ export const EditorCanvas = forwardRef<CanvasHandle, CanvasProps>(
     const [spaceDown, setSpaceDown] = useState(false);
     const [panning, setPanning] = useState(false);
     const fitted = useRef(false);
+    const lastClick = useRef<{ t: number; x: number; y: number } | null>(null);
+    const [here, setHere] = useState<{
+      x: number;
+      y: number;
+      items: { kind: EntityKind; id: string; text: string }[];
+    } | null>(null);
 
     const settings = doc.settings;
     const radius = settings.seatRadius;
@@ -308,20 +332,40 @@ export const EditorCanvas = forwardRef<CanvasHandle, CanvasProps>(
     );
 
     // ── Hit testing ───────────────────────────────────────────────────────────
-    const hitTest = useCallback(
-      (p: Point): { kind: EntityKind; id: string } | null => {
+    /**
+     * Everything under the point, best first: a seat, entrances, elements (smaller before larger,
+     * 3D objects last; hidden / locked ones skipped), rows, blocks.
+     */
+    const hitCandidates = useCallback(
+      (p: Point): { kind: EntityKind; id: string }[] => {
+        const out: { kind: EntityKind; id: string }[] = [];
         const tolerance = 4 / view.scale;
-        const seat = index.nearest(p, radius + tolerance);
-        if (seat) return { kind: 'seats', id: seat };
-        for (let i = doc.entrances.length - 1; i >= 0; i -= 1) {
-          const e = doc.entrances[i]!;
-          if (distance(p, e) <= Math.max(10, radius * 1.8) + tolerance)
-            return { kind: 'entrances', id: e.id };
+        const structure = structurePickable(filter);
+        if (structure) {
+          const seat = index.nearest(p, radius + tolerance);
+          if (seat) out.push({ kind: 'seats', id: seat });
+          for (let i = doc.entrances.length - 1; i >= 0; i -= 1) {
+            const e = doc.entrances[i]!;
+            if (distance(p, e) <= Math.max(10, radius * 1.8) + tolerance)
+              out.push({ kind: 'entrances', id: e.id });
+          }
         }
-        const elements = doc.elements.toSorted((a, b) => b.zIndex - a.zIndex);
-        for (const e of elements) {
-          if (elementContains(e.geometry, p, tolerance * 2)) return { kind: 'elements', id: e.id };
-        }
+        const elements = doc.elements
+          .filter(
+            (e) => elementPickable(e, filter) && elementContains(e.geometry, p, tolerance * 2),
+          )
+          .map((e) => {
+            const b = elementBounds(e.geometry);
+            return {
+              id: e.id,
+              type: e.type,
+              zIndex: e.zIndex,
+              area: b ? (b.maxX - b.minX) * (b.maxY - b.minY) : 0,
+            };
+          })
+          .sort(compareHitCandidates);
+        for (const e of elements) out.push({ kind: 'elements', id: e.id });
+        if (!structure) return out;
         for (const r of doc.rows) {
           const curve = r.geometry.curve;
           const anchors = rowLabelPoints(r.geometry, radius, rowEnds.get(r.id));
@@ -330,16 +374,20 @@ export const EditorCanvas = forwardRef<CanvasHandle, CanvasProps>(
             distance(p, anchors.end) <= radius * 1.4 ||
             distanceToPolyline(p, sampleCurve(curve)) <= Math.max(radius * 0.5, tolerance)
           ) {
-            return { kind: 'rows', id: r.id };
+            out.push({ kind: 'rows', id: r.id });
           }
         }
         for (let i = doc.sections.length - 1; i >= 0; i -= 1) {
           const s = doc.sections[i]!;
-          if (sectionContains(s.geometry, p)) return { kind: 'sections', id: s.id };
+          if (sectionContains(s.geometry, p)) out.push({ kind: 'sections', id: s.id });
         }
-        return null;
+        return out;
       },
-      [doc, index, radius, rowEnds, view.scale],
+      [doc, index, radius, rowEnds, view.scale, filter],
+    );
+    const hitTest = useCallback(
+      (p: Point): { kind: EntityKind; id: string } | null => hitCandidates(p)[0] ?? null,
+      [hitCandidates],
     );
 
     // ── Pointer handling ──────────────────────────────────────────────────────
@@ -357,7 +405,18 @@ export const EditorCanvas = forwardRef<CanvasHandle, CanvasProps>(
       const p = pointer();
       if (!p) return;
       const button = e.evt.button;
-      if (button === 2) return;
+      setHere(null);
+      if (button === 2) {
+        // Right click in the select tool: list everything under the cursor.
+        if (tool === 'select') {
+          const items = hitCandidates(p.world).map((c) => ({
+            ...c,
+            text: entityLabel(doc, c.kind, c.id, names.typeName, names.kindName),
+          }));
+          if (items.length > 0) setHere({ x: p.screen.x + 4, y: p.screen.y + 4, items });
+        }
+        return;
+      }
       if (button === 1 || spaceDown || tool === 'hand') {
         e.evt.preventDefault();
         interaction.current = {
@@ -373,8 +432,33 @@ export const EditorCanvas = forwardRef<CanvasHandle, CanvasProps>(
       const snapped = snapPoint(p.world, settings);
 
       if (tool === 'select') {
-        const hit = hitTest(p.world);
+        const cands = hitCandidates(p.world);
+        const keyOf = (c: { kind: EntityKind; id: string }) => `${c.kind}:${c.id}`;
+        const selectedHere = cands.find((c) => selection[c.kind].has(c.id)) ?? null;
         const shift = e.evt.shiftKey;
+        const prev = lastClick.current;
+        lastClick.current = { t: e.evt.timeStamp, x: p.screen.x, y: p.screen.y };
+        let hit = cands[0] ?? null;
+        let cycle: typeof cands | null = null;
+        if (hit && cands.length > 1 && !shift) {
+          const sameSpot =
+            prev !== null &&
+            Math.hypot(prev.x - p.screen.x, prev.y - p.screen.y) <= 4 &&
+            e.evt.timeStamp - prev.t > 300 &&
+            e.evt.timeStamp - prev.t < 3000;
+          if (e.evt.altKey) {
+            // Alt+click: the next element below the selected one.
+            const nextKey = cycleCandidate(
+              cands.map(keyOf),
+              selectedHere ? keyOf(selectedHere) : null,
+            );
+            hit = cands.find((c) => keyOf(c) === nextKey) ?? hit;
+          } else if (sameSpot && selectedHere) {
+            // Repeated click on the same spot: a click (no drag) steps to the next element.
+            hit = selectedHere;
+            cycle = cands;
+          }
+        }
         if (!hit) {
           if (!shift) onSelect(EMPTY_SELECTION);
           interaction.current = { type: 'marquee', start: p.world, additive: shift };
@@ -393,6 +477,7 @@ export const EditorCanvas = forwardRef<CanvasHandle, CanvasProps>(
               moved: false,
               hit,
               collapseOnClick: false,
+              cycle: null,
             };
           }
           return;
@@ -406,6 +491,7 @@ export const EditorCanvas = forwardRef<CanvasHandle, CanvasProps>(
           moved: false,
           hit,
           collapseOnClick: alreadySelected,
+          cycle,
         };
         return;
       }
@@ -517,10 +603,15 @@ export const EditorCanvas = forwardRef<CanvasHandle, CanvasProps>(
           const bounds = { minX: r.x, minY: r.y, maxX: r.x + r.width, maxY: r.y + r.height };
           const picked: Selection = {
             ...EMPTY_SELECTION,
-            seats: new Set(index.inRect(bounds.minX, bounds.minY, bounds.maxX, bounds.maxY)),
+            seats: new Set(
+              structurePickable(filter)
+                ? index.inRect(bounds.minX, bounds.minY, bounds.maxX, bounds.maxY)
+                : [],
+            ),
             elements: new Set(
               doc.elements
                 .filter((el) => {
+                  if (!elementPickable(el, filter)) return false;
                   const b = elementBounds(el.geometry);
                   return (
                     b &&
@@ -530,7 +621,9 @@ export const EditorCanvas = forwardRef<CanvasHandle, CanvasProps>(
                 .map((el) => el.id),
             ),
             entrances: new Set(
-              doc.entrances.filter((en) => pointInBounds(en, bounds)).map((en) => en.id),
+              doc.entrances
+                .filter((en) => structurePickable(filter) && pointInBounds(en, bounds))
+                .map((en) => en.id),
             ),
           };
           onSelect(current.additive ? mergeSelection(selection, picked) : picked);
@@ -541,6 +634,11 @@ export const EditorCanvas = forwardRef<CanvasHandle, CanvasProps>(
           setDrag(null);
           if (current.moved && moved && (moved.dx !== 0 || moved.dy !== 0)) {
             onApply((d) => translateEntities(d, current.set, moved.dx, moved.dy));
+          } else if (!current.moved && current.cycle && current.hit && !shiftKey) {
+            const keyOf = (c: { kind: EntityKind; id: string }) => `${c.kind}:${c.id}`;
+            const nextKey = cycleCandidate(current.cycle.map(keyOf), keyOf(current.hit));
+            const next = current.cycle.find((c) => keyOf(c) === nextKey) ?? current.hit;
+            onSelect(selectOnly(next.kind, [next.id]));
           } else if (!current.moved && current.collapseOnClick && current.hit && !shiftKey) {
             onSelect(selectOnly(current.hit.kind, [current.hit.id]));
           }
@@ -570,7 +668,14 @@ export const EditorCanvas = forwardRef<CanvasHandle, CanvasProps>(
           } else {
             onCreate({
               kind: 'element',
-              elementType: tool === 'stage' ? 'STAGE' : 'SHAPE',
+              elementType:
+                tool === 'stage'
+                  ? 'STAGE'
+                  : tool === 'stairs'
+                    ? 'STAIRS'
+                    : tool === 'prop3d'
+                      ? 'PROP_3D'
+                      : 'SHAPE',
               geometry: { type: 'rect', ...r, rotation: 0, cornerRadius: 0 },
             });
           }
@@ -651,8 +756,11 @@ export const EditorCanvas = forwardRef<CanvasHandle, CanvasProps>(
           : 'crosshair';
 
     const sortedElements = useMemo(
-      () => doc.elements.toSorted((a, b) => a.zIndex - b.zIndex),
-      [doc.elements],
+      () =>
+        doc.elements
+          .filter((e) => elementVisible(e, filter))
+          .toSorted((a, b) => a.zIndex - b.zIndex),
+      [doc.elements, filter],
     );
 
     return (
@@ -665,6 +773,16 @@ export const EditorCanvas = forwardRef<CanvasHandle, CanvasProps>(
         onContextMenu={(e) => e.preventDefault()}
         onMouseLeave={() => props.onPointerWorld?.(null)}
       >
+        {here && (
+          <HereMenu
+            x={here.x}
+            y={here.y}
+            items={here.items}
+            selection={selection}
+            onPick={(kind, id) => onSelect(selectOnly(kind, [id]))}
+            onClose={() => setHere(null)}
+          />
+        )}
         {size.width > 0 && (
           <Stage
             ref={stageRef}

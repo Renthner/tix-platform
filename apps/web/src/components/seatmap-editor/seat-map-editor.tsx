@@ -1,6 +1,12 @@
 'use client';
 
-import { seatMapDocumentSchema, type Point, type SeatMapSaveError } from '@tix/shared';
+import {
+  defaultProp3dStyle,
+  defaultStairsStyle,
+  seatMapDocumentSchema,
+  type Point,
+  type SeatMapSaveError,
+} from '@tix/shared';
 import { useTranslations } from 'next-intl';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { toast } from 'sonner';
@@ -38,6 +44,14 @@ import {
 } from './model';
 import { useUnsavedChangesGuard } from '@/components/admin/unsaved-changes';
 import { EditLocaleSwitcher } from '@/components/admin/edit-locale-switcher';
+import { LayersPanel } from './layers-panel';
+import {
+  DEFAULT_VIEW_FILTER,
+  elementPickable,
+  structurePickable,
+  tabTarget,
+  type ViewFilter,
+} from './pick';
 import { PlanTranslationPanel } from './plan-translations';
 import { PropertiesPanel } from './properties-panel';
 import { useEditorState } from './state';
@@ -84,6 +98,25 @@ function restoreFromSaved(doc: Doc, saved: Doc, seatIds: ReadonlySet<string>): D
   };
 }
 
+/** Persisted part of the view filter (per browser); per-element eye / lock are session only. */
+const FILTER_STORAGE_KEY = 'tix.seatEditor.viewFilter';
+type StoredFilter = Pick<ViewFilter, 'show3d' | 'lock3d' | 'showHiddenInShop'>;
+
+function loadStoredFilter(): Partial<StoredFilter> {
+  try {
+    const raw = window.localStorage.getItem(FILTER_STORAGE_KEY);
+    const v = raw ? (JSON.parse(raw) as Record<string, unknown>) : {};
+    const out: Partial<StoredFilter> = {};
+    // `only3d` is a temporary focus mode and never restored (it would hide the plan unexpectedly).
+    for (const key of ['show3d', 'lock3d', 'showHiddenInShop'] as const) {
+      if (typeof v[key] === 'boolean') out[key] = v[key];
+    }
+    return out;
+  } catch {
+    return {};
+  }
+}
+
 const isTypingTarget = (target: EventTarget | null) =>
   target instanceof HTMLElement &&
   (target.isContentEditable || ['INPUT', 'TEXTAREA', 'SELECT'].includes(target.tagName));
@@ -113,6 +146,58 @@ export function SeatMapEditor(props: SeatMapEditorProps) {
   const [saving, setSaving] = useState(false);
   const [pointer, setPointer] = useState<Point | null>(null);
   const canvasRef = useRef<CanvasHandle>(null);
+  const [filter, setFilter] = useState<ViewFilter>(DEFAULT_VIEW_FILTER);
+  // Restore the stored switches after hydration (localStorage is not available on the server).
+  useEffect(() => {
+    setFilter((f) => ({ ...f, ...loadStoredFilter() }));
+  }, []);
+  const updateFilter = useCallback((patch: Partial<ViewFilter>) => {
+    setFilter((f) => {
+      const next = { ...f, ...patch };
+      try {
+        const stored: StoredFilter = {
+          show3d: next.show3d,
+          lock3d: next.lock3d,
+          showHiddenInShop: next.showHiddenInShop,
+        };
+        window.localStorage.setItem(FILTER_STORAGE_KEY, JSON.stringify(stored));
+      } catch {
+        // Storage blocked: the switches still apply for this page view.
+      }
+      return next;
+    });
+  }, []);
+
+  // Hiding / locking an element or switching to "only 3D" must not leave invisible items selected
+  // (delete / nudge / drag would act on them). Ticking "Hide in shop plan" on a selected element
+  // counts too: the key changes with the hidden flag of the selected elements.
+  const hiddenSelectionKey = [...selection.elements]
+    .filter((id) => doc.elements.find((e) => e.id === id)?.style.hiddenInShop2d)
+    .join(',');
+  useEffect(() => {
+    const keep = (kind: EntityKind, ids: ReadonlySet<string>) => {
+      if (kind === 'elements') {
+        return new Set(
+          [...ids].filter((id) => {
+            const el = doc.elements.find((e) => e.id === id);
+            return !el || elementPickable(el, filter);
+          }),
+        );
+      }
+      return structurePickable(filter) ? ids : new Set<string>();
+    };
+    let changed = false;
+    const next = { ...selection } as Record<EntityKind, ReadonlySet<string>>;
+    for (const kind of ENTITY_KINDS) {
+      const kept = keep(kind, selection[kind]);
+      if (kept.size !== selection[kind].size) {
+        next[kind] = kept;
+        changed = true;
+      }
+    }
+    if (changed) select(next);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [filter, hiddenSelectionKey]);
 
   const dirty = doc !== state.saved;
   // Event plans assign the event's price categories, master plans their own plan categories.
@@ -245,7 +330,16 @@ export function SeatMapEditor(props: SeatMapEditorProps) {
             setPending({ kind: 'label', request, variant: type });
             return;
           }
-          const element = newElement(type, request.geometry, doc);
+          const element = newElement(
+            type,
+            request.geometry,
+            doc,
+            type === 'STAIRS'
+              ? { style: defaultStairsStyle() }
+              : type === 'PROP_3D'
+                ? { style: defaultProp3dStyle() }
+                : {},
+          );
           apply(
             (d) => ({ ...d, elements: [...d.elements, element] }),
             undefined,
@@ -286,6 +380,33 @@ export function SeatMapEditor(props: SeatMapEditorProps) {
         if (selectionCount(selection) === 0) return;
         e.preventDefault();
         apply((d) => deleteSelection(d, selection), undefined, EMPTY_SELECTION);
+      } else if (e.key === 'Tab' && !mod && !e.altKey && tool === 'select' && !translating) {
+        // Tab / Shift+Tab step through the selectable elements; at either end the browser's
+        // normal focus order continues (no keyboard trap).
+        const target = e.target;
+        const inEditor =
+          target === document.body ||
+          (target instanceof Node && !!editorRoot.current?.contains(target));
+        if (
+          !inEditor ||
+          (target instanceof HTMLElement && target.closest('aside, nav, header, footer'))
+        )
+          return;
+        const ids = doc.elements
+          .filter((el) => elementPickable(el, filter))
+          .toSorted((a, b) => a.zIndex - b.zIndex)
+          .map((el) => el.id);
+        const current =
+          selection.elements.size === 1 && selectionCount(selection) === 1
+            ? [...selection.elements][0]!
+            : null;
+        const next = tabTarget(ids, current, e.shiftKey ? -1 : 1);
+        if (next) {
+          e.preventDefault();
+          select(selectOnly('elements', [next]));
+        } else if (current) {
+          select(EMPTY_SELECTION);
+        }
       } else if (e.key === 'Escape') {
         if (canvasRef.current?.cancel()) return;
         if (tool !== 'select') setTool('select');
@@ -316,7 +437,7 @@ export function SeatMapEditor(props: SeatMapEditorProps) {
     };
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
-  }, [modalOpen, dispatch, save, select, apply, selection, doc, tool]);
+  }, [modalOpen, dispatch, save, select, apply, selection, doc, tool, filter, translating]);
 
   const focusIssue = (issue: IssueItem) => {
     const [collection, index] = issue.path;
@@ -383,6 +504,7 @@ export function SeatMapEditor(props: SeatMapEditorProps) {
             symbols={symbolMap}
             imagesVersion={imagesVersion}
             hiddenNameSuffix={t('canvas.hiddenName')}
+            filter={filter}
           />
         </div>
         <aside
@@ -397,6 +519,15 @@ export function SeatMapEditor(props: SeatMapEditorProps) {
               baseLocale={props.translation.baseLocale}
             />
           ) : (
+            <LayersPanel
+              doc={doc}
+              selection={selection}
+              filter={filter}
+              onFilter={updateFilter}
+              onSelect={select}
+            />
+          )}
+          {!(translating && props.translation) && (
             <PropertiesPanel
               doc={doc}
               selection={selection}
@@ -404,6 +535,7 @@ export function SeatMapEditor(props: SeatMapEditorProps) {
               planCategories={!isEventMap}
               categories={categories}
               symbols={props.symbols}
+              view3dScale={props.view3dScale}
               apply={apply}
               select={select}
             />

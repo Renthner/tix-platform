@@ -28,6 +28,7 @@ export type CustomerTokenPurpose = (typeof CUSTOMER_TOKEN_PURPOSES)[number];
 export const MEDIA_ASSET_KINDS = values(
   'EVENT_IMAGE',
   'VENUE_BACKGROUND',
+  'VENUE_MODEL',
   'TICKET_BACKGROUND',
   'LOGO',
   'WALLET_IMAGE',
@@ -63,6 +64,8 @@ export const SEAT_MAP_ELEMENT_TYPES = values(
   'IMAGE',
   'EXIT',
   'FACILITY',
+  'STAIRS',
+  'PROP_3D',
 );
 export type SeatMapElementType = (typeof SEAT_MAP_ELEMENT_TYPES)[number];
 

@@ -8,6 +8,37 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html) with pre-r
 
 ## [Unreleased]
 
+## [1.0.0-beta.5] - 2026-12-02
+
+Database migrations 0048, 0049, 0050 (3D seat view, stairs element, 3D object element). They add columns, enum values and triggers only and run automatically on start.
+
+### Added
+
+- **3D seat view.** A seating plan can have a 3D scene: a hall model, a chair model and 3D objects, all as binary glTF (`.glb`). In the shop, visitors open **View from this seat** (a first-person view from the seat) or the **whole hall** mode. Navigation: mouse (left drag rotates, middle or right drag moves, wheel zooms, double-click goes to a spot), touch (drag, two fingers, pinch) and keyboard (arrow keys / WASD, plus / minus, Home). The default field of view depends on the distance to the look target (farther seats start narrower) and is configurable. The view is switched per event (event tab "Sales settings", default off) and only appears when the plan has a hall model.
+- **3D editor** for plans (venue plan page, button "3D view"): hall model with unit scale and placement, mapping of plan coordinates into the hall per block, **calibration from reference seats** (least squares with the remaining error shown), eye height, fixed look target, chair model with scale, height offset, extra rotation and optional tint, props, field-of-view settings and a live preview (whole hall / from a chosen seat).
+- **Model library:** 3D models (media kind `VENUE_MODEL`) are listed with a rendered GLB preview and can be downloaded for editing and uploaded again. Upload accepts GLB only, at most 64 MiB, and is validated on the server.
+- New seat-plan elements **Stairs** (`STAIRS`: steps, tread colour, base height, number of steps, optional handrails) and **3D object** (`PROP_3D`: model, footprint, base height, scale, turn) that are placed and rotated in the 2D editor and appear in the 3D view.
+- Per element **Hide in 2D shop plan**: the element stays in the editor and the 3D view but is not drawn in the shop's plan.
+- **Movable element labels:** the label can be shifted with a handle on the canvas; the symbol moves with it. "Reset label position" restores the default.
+- Editor panel **Elements and visibility**: show or lock 3D objects, show only 3D objects, show elements hidden in the shop, an element list with search, click again on the same spot or Alt+click to select the element underneath, right-click lists everything under the cursor, Tab / Shift+Tab select the next / previous element.
+- **Plan export as ZIP with the 3D models** (`plan.tixplan.json`, `models/*.glb`, `README.txt`; plan file format version 4). The export dialog has an "Include 3D models" option; without it (or without models) a plain `.tixplan.json` is written. Import accepts ZIP and JSON of versions 1 to 4. See [docs/guides/SEAT-VIEW-3D.md](docs/guides/SEAT-VIEW-3D.md).
+
+### Changed
+
+- Element labels are fitted automatically to the element; with a label offset the text is not shrunk.
+- Plan export always writes the newest file format version (4). **Older versions cannot import new plan files** (including plain JSON exports); update the target installation first.
+
+### Security
+
+- Model uploads: GLB only, at most 64 MiB, structurally validated (header, chunk table, size of the JSON chunk); models with external URIs or required extensions are rejected, so a model is always self-contained.
+- Plan import (ZIP and JSON) is checked before anything is stored: only `plan.tixplan.json`, `README.txt` and `models/*.glb` are accepted (no other names, folders or `..`), at most 400 archive entries, 300 models, 64 MiB per model and 64 MiB of models in total, 40 MiB for the plan JSON. The ZIP reader is built to resist hostile archives: overlapping or oversized entries are rejected before anything is inflated, every entry is decompressed with a hard output limit equal to its declared size, CRC-32 and SHA-256 are verified, and ZIP64, encrypted and multi-disk archives are refused. The request size must be declared up front and is capped; plan uploads and model exports are processed one at a time per server process, with a limit on waiting requests and time limits so a stalled client cannot block them.
+- Public demo mode: model uploads and 3D view changes are switched off; plan imports are limited to 40 MB without new models.
+
+### Upgrade notes
+
+- Plan files with 3D models can reach about 104 MB (ZIP) or 125 MB (JSON with embedded models). If you run your own reverse proxy, raise its body limit: in nginx `client_max_body_size` (70m in general for model uploads, 130m for `/api/admin/seat-maps/import` and `/api/admin/events/*/seat-plan`). Cloudflare (Free / Pro) rejects request bodies above 100 MB. See [docs/operations/INSTALL.md](docs/operations/INSTALL.md).
+- The 3D view is off for existing events until you switch it on per event.
+
 ## [1.0.0-beta.4] - 2026-11-29
 
 No database migration.
@@ -894,7 +925,7 @@ ETIMEDOUT` lines (a ~2 minute wait, then a 504). The built-in proxy opened up to
   reserved. An entry is notified at most once per availability wave (it is re-armed when its wish is
   sold out again, with a configurable pause), is removed once the address bought, and stays on the list
   otherwise. Admin: Settings -> Checkout "Waiting list" (global default on), per-event override and
-  entry list with CSV export, "Notify now" and removal in the event tab "Sales". E-mail templates
+  entry list with CSV export, "Notify now" and removal in the event tab "Sales settings". E-mail templates
   `WAITLIST_CONFIRM`, `WAITLIST_AVAILABLE`, `WAITLIST_REMOVED` (en/de, editable). Privacy: entries are
   deleted by the retention job once the event started (unconfirmed ones after the confirmation period),
   with the customer erasure, via the unsubscribe link and admin removal; they are part of the GDPR

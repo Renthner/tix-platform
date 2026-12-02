@@ -33,6 +33,9 @@ const KNOWN_ERRORS = new Set([
   'SEATMAP_FILE_INVALID',
   'SEATMAP_VERSION_UNSUPPORTED',
   'SEATMAP_FILE_TOO_LARGE',
+  'SEATMAP_MODEL_INVALID',
+  'SEATMAP_ARCHIVE_INVALID',
+  'SEATMAP_ARCHIVE_TOO_LARGE',
   'MEDIA_UNSUPPORTED_TYPE',
   'MEDIA_TOO_LARGE',
   'MEDIA_DIMENSIONS',
@@ -186,7 +189,7 @@ export function SeatPlanReplace({
           <Input
             id="replaceFile"
             type="file"
-            accept=".json,application/json"
+            accept=".zip,.json,application/zip,application/json"
             disabled={busy}
             onChange={(e) => void onPick(e.target.files?.[0] ?? null)}
           />

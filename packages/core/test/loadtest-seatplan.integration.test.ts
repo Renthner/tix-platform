@@ -67,6 +67,7 @@ describe('load test seat plan (validation)', () => {
         uuid: randomUUID,
         symbolIds: new Map(),
         imageIds: new Map(),
+        modelIds: new Map(),
         backgroundAssetId: null,
       });
       expect(seatMapDocumentSchema.safeParse(doc).success).toBe(true);

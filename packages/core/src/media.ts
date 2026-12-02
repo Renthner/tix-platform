@@ -1,16 +1,20 @@
 import { createHash, randomBytes } from 'node:crypto';
 import { assertDemoUploadAllowed } from './demo/mode';
-import { mediaAssets, type Executor } from '@tix/db';
+import { mediaAssets, withTransaction, type Executor } from '@tix/db';
 import {
   MEDIA_ACCEPTED_MIME,
   MEDIA_MAX_BYTES,
   MEDIA_MAX_DIMENSION,
   MEDIA_MAX_PIXELS,
+  MODEL_MAX_BYTES,
+  MODEL_MIME,
+  isModelMediaKind,
   isPublicMediaKind,
   type MediaAssetKind,
 } from '@tix/shared';
-import { and, asc, eq, or } from 'drizzle-orm';
+import { and, asc, eq, or, sql } from 'drizzle-orm';
 import { DomainError, requireCapability, type CoreContext } from './context';
+import { GLB_REJECTION_MESSAGE, checkGlbOnce, sha256Once } from './media-glb';
 import { enqueueMediaVariants, normaliseUpload } from './media-variants';
 
 /**
@@ -135,8 +139,21 @@ export async function uploadMediaAsset(
   ctx: CoreContext,
   input: UploadMediaInput,
 ): Promise<MediaAssetRow> {
+  return (await uploadMediaAssetDetailed(ctx, input)).row;
+}
+
+/**
+ * Like `uploadMediaAsset`; `inserted` tells whether THIS call created the catalogue row (false:
+ * an existing asset with the same content was reused, or a concurrent identical upload won).
+ * Callers that clean up after a failure must only remove assets they inserted themselves.
+ */
+export async function uploadMediaAssetDetailed(
+  ctx: CoreContext,
+  input: UploadMediaInput,
+): Promise<{ row: MediaAssetRow; inserted: boolean }> {
   const { bytes } = input;
   if (bytes.byteLength === 0) throw new DomainError('MEDIA_EMPTY', 'The file is empty', 422);
+  if (isModelMediaKind(input.kind)) return uploadModelAsset(ctx, input);
   if (bytes.byteLength > MEDIA_MAX_BYTES) {
     throw new DomainError('MEDIA_TOO_LARGE', 'The image is too large (max 10 MB)', 413);
   }
@@ -162,7 +179,7 @@ export async function uploadMediaAsset(
   const altText = input.altText?.trim().slice(0, 300) || null;
 
   const existing = await findMediaAssetByHash(ctx.db, input.kind, sha256);
-  if (existing) return existing;
+  if (existing) return { row: existing, inserted: false };
   // Public demo: no new files from visitors (re-importing an exported demo image is fine above).
   await assertDemoUploadAllowed(ctx.db, input.userId);
 
@@ -197,12 +214,76 @@ export async function uploadMediaAsset(
     // Conversion happens in the worker. A failed enqueue never fails the upload: the periodic
     // backfill picks the asset up (it keeps `variants_processed_at` NULL meanwhile).
     if (isPublicMediaKind(row.kind) && !master.animated) await enqueueMediaVariants(ctx, row.id);
-    return row;
+    return { row, inserted: true };
   }
   // Lost a race with a concurrent identical upload: reuse the winner.
   const winner = await findMediaAssetByHash(ctx.db, input.kind, sha256);
   if (!winner) throw new Error('Media asset insert conflicted but no row was found');
-  return winner;
+  return { row: winner, inserted: false };
+}
+
+/**
+ * 3D hall model (GLB): validated structurally, stored as is. No image decoding, no variants
+ * (`variantsProcessedAt` is set at insert so the backfill never picks it up).
+ */
+async function uploadModelAsset(
+  ctx: CoreContext,
+  input: UploadMediaInput,
+): Promise<{ row: MediaAssetRow; inserted: boolean }> {
+  const { bytes } = input;
+  if (bytes.byteLength > MODEL_MAX_BYTES) {
+    throw new DomainError('MEDIA_TOO_LARGE', 'The model is too large (max 64 MB)', 413);
+  }
+  const storage = requireCapability(ctx, 'storage');
+  const sha256 = sha256Once(bytes);
+  // Fast path: an identical model exists (also allowed in the public demo, e.g. re-importing an
+  // exported plan); it was validated when it was stored.
+  const known = await findMediaAssetByHash(ctx.db, input.kind, sha256);
+  if (known) return { row: known, inserted: false };
+  // Public demo: no new files from visitors (refused before any parsing work).
+  await assertDemoUploadAllowed(ctx.db, input.userId);
+  const check = checkGlbOnce(bytes);
+  if (!check.ok) {
+    throw new DomainError('MEDIA_UNSUPPORTED_TYPE', GLB_REJECTION_MESSAGE[check.reason], 422, {
+      reason: check.reason,
+    });
+  }
+
+  const year = new Date().getUTCFullYear();
+  const objectKey = `media/${input.kind.toLowerCase()}/${year}/${sha256}-${randomBytes(4).toString('hex')}.glb`;
+  // Concurrent uploads of the same model take turns (advisory lock on kind + hash, released at
+  // commit): exactly one of them inserts, the others reuse its row, so `inserted` is reliable.
+  const result = await withTransaction(ctx.db, async (tx) => {
+    await tx.execute(
+      sql`SELECT pg_advisory_xact_lock(hashtextextended(${`media-model:${input.kind}:${sha256}`}, 0))`,
+    );
+    const winner = await findMediaAssetByHash(tx, input.kind, sha256);
+    if (winner) return { row: winner, inserted: false };
+    await storage.put('assets', objectKey, bytes, MODEL_MIME);
+    const now = new Date();
+    const [row] = await tx
+      .insert(mediaAssets)
+      .values({
+        kind: input.kind,
+        bucket: 'assets',
+        objectKey,
+        fileName: safeFileName(input.fileName, 'glb'),
+        mimeType: MODEL_MIME,
+        sizeBytes: bytes.byteLength,
+        sha256,
+        masterSha256: sha256,
+        width: null,
+        height: null,
+        altText: input.altText?.trim().slice(0, 300) || null,
+        uploadedByUserId: input.userId,
+        variantsProcessedAt: now,
+        masterNormalisedAt: now,
+      })
+      .returning();
+    if (!row) throw new Error('Media asset insert returned no row');
+    return { row, inserted: true };
+  });
+  return result;
 }
 
 /**
@@ -226,6 +307,16 @@ export async function findMediaAssetByHash(
     .orderBy(asc(mediaAssets.createdAt))
     .limit(1);
   return row;
+}
+
+/** Streams an asset's stored bytes (no full buffering); `size` is the catalogue size. */
+export async function streamMediaAsset(
+  ctx: CoreContext,
+  asset: Pick<MediaAssetRow, 'bucket' | 'objectKey' | 'mimeType' | 'sizeBytes'>,
+): Promise<{ stream: ReadableStream<Uint8Array>; mimeType: string; size: number }> {
+  const storage = requireCapability(ctx, 'storage');
+  const object = await storage.getStream(asset.bucket as 'assets' | 'documents', asset.objectKey);
+  return { stream: object.stream, mimeType: asset.mimeType, size: asset.sizeBytes };
 }
 
 export async function getMediaAsset(ctx: CoreContext, id: string): Promise<MediaAssetRow | null> {

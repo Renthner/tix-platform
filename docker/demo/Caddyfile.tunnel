@@ -17,6 +17,16 @@
 	encode zstd gzip
 	# Search engines stay out (the demo also sets noindex itself).
 	header X-Robots-Tag "noindex, nofollow"
+	# Media uploads (images 10 MB, 3D hall models 64 MB); Caddy's default allows any size.
+	@upload path /api/admin/media
+	request_body @upload {
+		max_size 70MB
+	}
+	# Plan files (.tixplan.json / .tixplan.zip): the demo takes plans without 3D models only.
+	@planfile path /api/admin/seat-maps/import /api/admin/events/*/seat-plan
+	request_body @planfile {
+		max_size 45MB
+	}
 	reverse_proxy tix:8080 {
 		# Exactly one address for TIX (TRUSTED_PROXIES=private_ranges trusts Caddy): the visitor from
 		# CF-Connecting-IP for cloudflared, otherwise the peer.

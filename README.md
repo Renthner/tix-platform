@@ -26,7 +26,7 @@ offline-capable check-in app. On your own server, without platform fees.
 
 </div>
 
-> **Status:** beta pre-release (`1.0.0-beta.4`) – feature-complete and being field-tested, not yet
+> **Status:** beta pre-release (`1.0.0-beta.5`) – feature-complete and being field-tested, not yet
 > declared stable. Take a backup before every update and read the [CHANGELOG](CHANGELOG.md); update
 > with the release's update script ([install guide](docs/operations/INSTALL.md#updating-and-backups)).
 
@@ -52,6 +52,8 @@ offline-capable check-in app. On your own server, without platform fees.
   keyboard operation and a list view as alternative to the plan.
 - **Best available** booking, orphan-seat rule, wheelchair spaces with companion seats, blocked
   seats for technology or press.
+- **3D seat view:** a hall model, chair model and 3D objects (glTF) let visitors preview the view
+  from their seat, see [3D seat view](docs/guides/SEAT-VIEW-3D.md).
 - **Admission events** without a seating plan: contingents (floor, lounge, …) in a simple ticket
   list, venue optional.
 - One cart for several events, tariffs (reduced, child, …) chosen per seat, discount codes,
@@ -196,7 +198,7 @@ troubleshooting is [docs/operations/INSTALL.md](docs/operations/INSTALL.md).
 
 ```bash
 # 1. Download the two files of the release
-export TIX_VERSION=1.0.0-beta.4
+export TIX_VERSION=1.0.0-beta.5
 mkdir tix && cd tix
 curl -fLO https://github.com/Renthner/tix-platform/releases/download/v$TIX_VERSION/docker-compose.yml
 curl -fLO https://github.com/Renthner/tix-platform/releases/download/v$TIX_VERSION/env.example

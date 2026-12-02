@@ -93,6 +93,7 @@ export default async function EventSalesPage({
               bankTransferDisableDaysBeforeEvent: event.bankTransferDisableDaysBeforeEvent,
               customerAccountsEnabled: event.customerAccountsEnabled,
               seoNoindex: event.seoNoindex,
+              seatView3dEnabled: event.seatView3dEnabled,
               waitlistEnabled: event.waitlistEnabled,
               waitlistTrigger: event.waitlistTrigger,
               selfServiceEnabled: event.selfServiceEnabled,

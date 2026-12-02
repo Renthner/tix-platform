@@ -112,13 +112,37 @@ freigeben** sie für einen Verkauf am Schalter wählbar.
 
 ## Export und Import
 
-- **Exportieren** an einem Master-Plan lädt eine `.tixplan.json`-Datei mit Blöcken, Reihen,
-  Plätzen, Elementen, Eingängen, eigenen Symbolen und Hintergrundbild herunter. Preiskategorien
-  werden als Name und Farbe exportiert.
+- **Exportieren** an einem Master-Plan lädt eine Plandatei mit Blöcken, Reihen, Plätzen,
+  Elementen, Eingängen, eigenen Symbolen und Hintergrundbild herunter. Preiskategorien werden als
+  Name und Farbe exportiert. Der Export-Dialog hat die Option **3D-Modelle einbeziehen**
+  (standardmäßig an). Damit ist der Download ein **ZIP-Archiv** (`<Name>.tixplan.zip`,
+  Dateiversion 4) mit `plan.tixplan.json`, je einer normalen `.glb`-Datei pro Modell in `models/`
+  (Name `<Hash>-<Name>.glb`; so kannst du ein Modell herausnehmen, in einem glTF-Editor
+  bearbeiten und wieder hochladen) und einer `README.txt`. Ohne die Option oder wenn der Plan
+  keine Modelle nutzt, erhältst du eine kleine `.tixplan.json`-Datei; die Modelle müssen nach
+  dem Import neu gewählt werden.
+- **Import** akzeptiert ein ZIP-Archiv (am Inhalt erkannt, nicht am Namen), eine einfache
+  JSON-Datei und ältere Dateien mit Base64-eingebetteten Modellen (Version 3). Das Archiv wird
+  geprüft, bevor etwas gespeichert wird: Nur `plan.tixplan.json` und `models/*.glb` sind erlaubt
+  (keine anderen Namen, Ordner oder `..`), jedes Modell muss zu seinem SHA-256 im Plan passen und
+  ein gültiges GLB sein, außerdem gelten die Grenzen: höchstens 400 Archiv-Einträge, 300 Modelle,
+  64 MB je Modell und **64 MB Modelle insgesamt**, 40 MB für das Plan-JSON, Kompressionsfaktor
+  höchstens 200:1 bei großen Einträgen; der Upload selbst ist höchstens etwa 125 MB (JSON mit
+  Base64-Modellen) bzw. 104 MiB (ZIP) groß. Jeder Plan-Upload wird pro Serverprozess nacheinander
+  verarbeitet. Die öffentliche Demo nimmt nur Pläne bis 40 MB ohne neue Modelle an. Bei
+  Cloudflare (Free / Pro) werden Anfragen über 100 MB dort abgelehnt.
 - **Saalplan importieren** auf der Seite einer Spielstätte legt die Datei als neuen Master-Plan
   an; bestehende Pläne bleiben unverändert.
 - Eine ganze Veranstaltung (Einstellungen, Plan, Preise …) lässt sich zwischen Installationen
   übertragen – siehe [EVENT-TRANSFER.de.md](EVENT-TRANSFER.de.md).
+
+## 3D-Platzansicht
+
+Ein Plan kann eine 3D-Szene tragen (Saalmodell, Stuhlmodell, Treppen und 3D-Objekte), damit
+Besucher vorab die Aussicht von ihrem Platz ansehen können. Treppen und 3D-Objekte werden in diesem
+Editor platziert; Modelle vorbereiten und alles einrichten steht in der
+[3D-Platzansicht](SEAT-VIEW-3D.de.md). Jedes Element lässt sich mit **Im 2D-Shop-Plan ausblenden**
+im 2D-Plan des Shops verbergen.
 
 ## Symbolbibliothek
 

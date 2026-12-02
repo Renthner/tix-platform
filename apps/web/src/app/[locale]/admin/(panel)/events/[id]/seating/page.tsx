@@ -1,7 +1,7 @@
 import { listContingents } from '@tix/core';
 import { orderItems, priceCategories, seatMaps, tickets, venues } from '@tix/db';
 import { asc, count, eq } from 'drizzle-orm';
-import { PencilRuler } from 'lucide-react';
+import { Box, PencilRuler } from 'lucide-react';
 import { getTranslations } from 'next-intl/server';
 import { notFound } from 'next/navigation';
 import { Alert, AlertDescription } from '@/components/ui/alert';
@@ -188,11 +188,18 @@ export default async function EventSeatingPage({
           <CardDescription>{t('description')}</CardDescription>
         </CardHeader>
         <CardContent className="space-y-6">
-          <Button asChild>
-            <Link href={`/admin/seat-maps/${event.seatMapId}`}>
-              <PencilRuler /> {t('openEditor')}
-            </Link>
-          </Button>
+          <div className="flex flex-wrap gap-2">
+            <Button asChild>
+              <Link href={`/admin/seat-maps/${event.seatMapId}`}>
+                <PencilRuler /> {t('openEditor')}
+              </Link>
+            </Button>
+            <Button asChild variant="outline">
+              <Link href={`/admin/seat-maps/${event.seatMapId}/view3d`}>
+                <Box /> {t('open3d')}
+              </Link>
+            </Button>
+          </div>
           {(summary.seatsWithoutCategory > 0 || summary.standingWithoutCategory > 0) && (
             <Alert variant="destructive">
               <AlertDescription>

@@ -1,9 +1,22 @@
 'use client';
 
-import { type DocElement, type DocEntrance } from '@tix/shared';
+import {
+  STAIRS_DEFAULT_RISE_METRES,
+  elementLabelHandlePoint,
+  footprintFitPx,
+  resolveProp3dStyle,
+  type DocElement,
+  type DocEntrance,
+  type Prop3dStyle,
+  type StairsStyle,
+} from '@tix/shared';
 import { useTranslations } from 'next-intl';
+import { useEffect, useState } from 'react';
+import { toast } from 'sonner';
+import { ModelPicker } from '@/components/admin/model-picker';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
+import { glbBounds } from '../glb-bounds';
 import { collectMoveSet, deleteSelection, patchEntity, translateEntities } from '../doc-ops';
 import { ColorField, NumberField, PanelSection, SwitchField, TextField } from '../fields';
 import { EMPTY_SELECTION, selectOnly } from '../model';
@@ -17,9 +30,14 @@ export function ElementPanel({
   apply,
   select,
   symbols,
+  view3dScale,
 }: PanelProps & { element: DocElement }) {
   const t = useTranslations('editor');
+  const [modelName, setModelName] = useState<string | null>(null);
+  const [fitting, setFitting] = useState(false);
   const id = element.id;
+  // The remembered file name belongs to one element (and one model).
+  useEffect(() => setModelName(null), [id]);
   const set = (patch: Partial<DocElement>, key: string) =>
     apply((d) => patchEntity(d, 'elements', id, patch), `element:${id}:${key}`);
   const setStyle = (patch: Partial<DocElement['style']>, key: string) =>
@@ -35,7 +53,45 @@ export function ElementPanel({
     );
   const tableSeats =
     element.type === 'TABLE' ? doc.seats.filter((s) => s.tableElementId === id) : [];
+  const labelPoint = elementLabelHandlePoint(element);
+  const labelOffset = element.style.labelOffset;
   const supportsSymbol = element.type !== 'IMAGE' && g.type !== 'path';
+  const stairs: StairsStyle = element.style.stairs ?? { riseMetres: STAIRS_DEFAULT_RISE_METRES };
+  const setStairs = (patch: Partial<StairsStyle>, key: string) =>
+    setStyle({ stairs: { ...stairs, ...patch } }, `stairs:${key}`);
+  const prop3d = resolveProp3dStyle(element.style);
+  const setProp3d = (patch: Partial<Prop3dStyle>, key: string) =>
+    setStyle({ prop3d: { ...prop3d, ...patch } }, `prop3d:${key}`);
+  const fitFootprint = async () => {
+    if (!prop3d.modelAssetId || g.type !== 'rect') return;
+    setFitting(true);
+    try {
+      const size = await glbBounds(prop3d.modelAssetId);
+      const fit = footprintFitPx(
+        {
+          planToWorld: {
+            default: {
+              scaleX: view3dScale?.scaleX ?? 0.01,
+              scaleY: view3dScale?.scaleY ?? 0.01,
+              rotation: 0,
+              offsetX: 0,
+              offsetZ: 0,
+              floorY: 0,
+            },
+            sections: [],
+          },
+        },
+        size.x,
+        size.z,
+        prop3d.scale,
+      );
+      set({ geometry: { ...g, ...fit } }, 'fit');
+    } catch {
+      toast.error(t('errors.modelFitFailed'));
+    } finally {
+      setFitting(false);
+    }
+  };
   return (
     <>
       <PanelSection title={t('panel.element')}>
@@ -78,7 +134,108 @@ export function ElementPanel({
           onChange={(v) => v !== null && set({ zIndex: v }, 'z')}
         />
       </PanelSection>
-      {supportsSymbol && (
+      {element.type === 'PROP_3D' && (
+        <PanelSection title={t('panel.prop3d')}>
+          <ModelPicker
+            label={t('fields.prop3dModel')}
+            value={prop3d.modelAssetId}
+            fileName={modelName}
+            onChange={(modelAssetId, name) => {
+              setModelName(name);
+              setProp3d({ modelAssetId }, 'model');
+            }}
+          />
+          <Button
+            variant="outline"
+            size="sm"
+            className="w-full"
+            disabled={!prop3d.modelAssetId || fitting || g.type !== 'rect'}
+            onClick={() => void fitFootprint()}
+          >
+            {t('actions.fitFootprint')}
+          </Button>
+          <p className="text-xs text-muted-foreground">{t('hints.prop3dFootprint')}</p>
+          <NumberField
+            label={t('fields.prop3dBase')}
+            hint={t('hints.prop3dBase')}
+            value={prop3d.baseMetres}
+            min={-100}
+            max={1000}
+            step={0.01}
+            onChange={(v) => v !== null && setProp3d({ baseMetres: v }, 'base')}
+          />
+          <NumberField
+            label={t('fields.prop3dScale')}
+            hint={t('hints.prop3dScale')}
+            value={prop3d.scale}
+            min={0.001}
+            max={1000}
+            step={0.01}
+            onChange={(v) => v !== null && v > 0 && setProp3d({ scale: v }, 'scale')}
+          />
+          <NumberField
+            label={t('fields.prop3dYaw')}
+            hint={t('hints.prop3dYaw')}
+            value={prop3d.yawOffsetDeg}
+            min={-360}
+            max={360}
+            onChange={(v) => v !== null && setProp3d({ yawOffsetDeg: v }, 'yaw')}
+          />
+        </PanelSection>
+      )}
+      {element.type === 'STAIRS' && (
+        <PanelSection title={t('panel.stairs')}>
+          <NumberField
+            label={t('fields.stairsRise')}
+            hint={t('hints.stairsRise')}
+            value={stairs.riseMetres}
+            min={0.01}
+            max={20}
+            step={0.01}
+            onChange={(v) => v !== null && v > 0 && setStairs({ riseMetres: v }, 'rise')}
+          />
+          <NumberField
+            label={t('fields.stairsBase')}
+            hint={t('hints.stairsBase')}
+            value={stairs.baseMetres ?? null}
+            min={0}
+            max={20}
+            step={0.01}
+            allowEmpty
+            onChange={(v) => setStairs({ baseMetres: v && v > 0 ? v : undefined }, 'base')}
+          />
+          <NumberField
+            label={t('fields.stairsStepCount')}
+            hint={t('hints.stairsStepCount')}
+            value={stairs.stepCount ?? null}
+            min={1}
+            max={200}
+            integer
+            allowEmpty
+            onChange={(v) => setStairs({ stepCount: v ?? undefined }, 'steps')}
+          />
+          <SwitchField
+            label={t('fields.stairsHandrails')}
+            checked={stairs.handrails === true}
+            onChange={(v) => setStairs({ handrails: v ? true : undefined }, 'rails')}
+          />
+          <ColorField
+            label={t('fields.stairsColor')}
+            value={stairs.color3d ?? null}
+            allowEmpty
+            emptyLabel={t('options.automatic')}
+            onChange={(v) => setStairs({ color3d: v ?? undefined }, 'color')}
+          />
+          <ColorField
+            label={t('fields.stairsTreadColor')}
+            value={stairs.treadColor3d ?? null}
+            allowEmpty
+            emptyLabel={t('options.automatic')}
+            onChange={(v) => setStairs({ treadColor3d: v ?? undefined }, 'treadColor')}
+          />
+        </PanelSection>
+      )}
+      {supportsSymbol && element.type !== 'STAIRS' && (
         <PanelSection title={t('panel.symbol')}>
           <SymbolPicker
             label={t('fields.symbol')}
@@ -121,6 +278,12 @@ export function ElementPanel({
         </PanelSection>
       )}
       <PanelSection title={t('panel.style')}>
+        <SwitchField
+          label={t('fields.hiddenInShop2d')}
+          hint={t('hints.hiddenInShop2d')}
+          checked={element.style.hiddenInShop2d === true}
+          onChange={(v) => setStyle({ hiddenInShop2d: v ? true : undefined }, 'hidden2d')}
+        />
         <ColorField
           label={t('fields.fill')}
           value={element.style.fill ?? null}
@@ -165,6 +328,41 @@ export function ElementPanel({
           checked={element.style.fontWeight === 'bold'}
           onChange={(v) => setStyle({ fontWeight: v ? 'bold' : undefined }, 'bold')}
         />
+        {labelPoint && (
+          <>
+            <div className="grid grid-cols-2 gap-2">
+              <NumberField
+                label={t('fields.labelOffsetX')}
+                value={labelOffset?.x ?? 0}
+                min={-100_000}
+                max={100_000}
+                onChange={(v) =>
+                  v !== null && setStyle({ labelOffset: { x: v, y: labelOffset?.y ?? 0 } }, 'lox')
+                }
+              />
+              <NumberField
+                label={t('fields.labelOffsetY')}
+                value={labelOffset?.y ?? 0}
+                min={-100_000}
+                max={100_000}
+                onChange={(v) =>
+                  v !== null && setStyle({ labelOffset: { x: labelOffset?.x ?? 0, y: v } }, 'loy')
+                }
+              />
+            </div>
+            <p className="text-xs text-muted-foreground">{t('hints.labelOffset')}</p>
+            {labelOffset && (
+              <Button
+                variant="outline"
+                size="sm"
+                className="w-full"
+                onClick={() => setStyle({ labelOffset: undefined }, 'lo-reset')}
+              >
+                {t('actions.resetLabelPosition')}
+              </Button>
+            )}
+          </>
+        )}
       </PanelSection>
       <PanelSection title={t('panel.actions')}>
         {tableSeats.length > 0 && (

@@ -34,6 +34,7 @@ export type MediaUsageType =
   | 'VENUE_IMAGE'
   | 'SEAT_MAP_BACKGROUND'
   | 'SEAT_MAP_IMAGE'
+  | 'SEAT_MAP_3D'
   | 'TICKET_TEMPLATE_BACKGROUND'
   | 'TICKET_TEMPLATE_IMAGE'
   | 'WALLET_DESIGN'
@@ -75,6 +76,10 @@ async function usedIdsSql(db: Executor): Promise<SQL> {
       sql`SELECT ${sql.identifier(column)}::text AS id FROM ${sql.identifier(table)} WHERE ${sql.identifier(column)} IS NOT NULL`,
   );
   parts.push(
+    // 3D view config of a seat map (hall model + prop models are referenced by id inside the JSON).
+    sql`SELECT m[1] FROM seat_maps sm, regexp_matches(sm.view_3d::text, ${UUID_RE}, 'g') AS m WHERE sm.view_3d IS NOT NULL`,
+    // 3D objects of a plan (PROP_3D elements) reference their model inside the element style.
+    sql`SELECT m[1] FROM seat_map_elements e, regexp_matches(e.style::text, ${UUID_RE}, 'g') AS m WHERE e.type = 'PROP_3D'`,
     sql`SELECT m[1] FROM ticket_templates t, regexp_matches(t.layout::text, ${UUID_RE}, 'g') AS m`,
     sql`SELECT m[1] FROM system_settings s, regexp_matches(s.value::text, ${UUID_RE}, 'g') AS m WHERE s.value IS NOT NULL`,
     sql`SELECT m[1] FROM email_templates e, regexp_matches(e.body_html, ${UUID_RE}, 'g') AS m`,
@@ -162,6 +167,8 @@ async function usagesBatch(
     walletRows,
     emailRows,
     settingRows,
+    view3dRows,
+    propRows,
     columns,
   ] = await Promise.all([
     rows<{ id: string; title: string; asset: string }>(
@@ -219,6 +226,16 @@ async function usagesBatch(
     rows<{ key: string; value: string }>(
       db,
       sql`SELECT key, value::text AS value FROM system_settings WHERE value IS NOT NULL`,
+    ),
+    rows<{ id: string; name: string; view3d: string }>(
+      db,
+      sql`SELECT id, name, view_3d::text AS view3d FROM seat_maps WHERE view_3d IS NOT NULL`,
+    ),
+    rows<{ id: string; name: string; style: string }>(
+      db,
+      sql`SELECT DISTINCT m.id, m.name, e.style::text AS style
+          FROM seat_map_elements e JOIN seat_maps m ON m.id = e.seat_map_id
+          WHERE e.type = 'PROP_3D'`,
     ),
     referencingColumns(db),
   ]);
@@ -286,6 +303,24 @@ async function usagesBatch(
   for (const r of settingRows) {
     for (const id of mentioned(r.value))
       add(id, { type: 'SETTING', label: r.key, detail: r.key, href: settingsHref(r.key) });
+  }
+  for (const r of view3dRows) {
+    for (const id of mentioned(r.view3d))
+      add(id, {
+        type: 'SEAT_MAP_3D',
+        label: r.name,
+        detail: null,
+        href: `/admin/seat-maps/${r.id}`,
+      });
+  }
+  for (const r of propRows) {
+    for (const id of mentioned(r.style))
+      add(id, {
+        type: 'SEAT_MAP_3D',
+        label: r.name,
+        detail: null,
+        href: `/admin/seat-maps/${r.id}`,
+      });
   }
   // Unknown (future) foreign key columns: still counted, shown as table.column.
   for (const { table, column } of columns) {

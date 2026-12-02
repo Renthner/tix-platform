@@ -383,8 +383,8 @@ describe.skipIf(!adminUrl || !redisUrl)('payment hardening (integration)', () =>
     it('keeps phone and address of a registered account', async () => {
       const stored = {
         street: 'Alte Strasse 1',
-        postalCode: '65462',
-        city: 'Ginsheim',
+        postalCode: '12345',
+        city: 'Musterstadt',
         country: 'DE',
       };
       await handle.db.insert(customers).values({

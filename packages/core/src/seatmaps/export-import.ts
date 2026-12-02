@@ -14,9 +14,13 @@ import {
   SEAT_MAP_FILE_MAX_BYTES,
   SEAT_MAP_FILE_MIN_VERSION,
   SEAT_MAP_FILE_VERSION,
+  SEAT_MAP_FILE_VERSION_BASE64_MODELS,
+  seatView3dSchema,
   cleanTranslations,
   planToDocument,
   seatMapDocumentSchema,
+  type PlanSeatView3d,
+  type SeatView3d,
   seatMapFileSchema,
   type MediaAssetKind,
   type PlanImage,
@@ -24,11 +28,21 @@ import {
 } from '@tix/shared';
 import { and, count, eq, inArray, isNull } from 'drizzle-orm';
 import { DomainError, requireCapability, type CoreContext } from '../context';
-import { findMediaAssetByHash, getMediaAsset, loadMediaBytes, uploadMediaAsset } from '../media';
+import { getMediaAsset, loadMediaBytes, uploadMediaAssetDetailed } from '../media';
 import { deleteMediaAsset } from '../media-admin';
 import { assertDemoUploadAllowed } from '../demo/mode';
 import { sanitizeSvg } from '../symbols';
 import { SaveAbort, applySeatMapDocument, getSeatMapMeta, loadSeatMapDocument } from './document';
+import { getSeatMapView3d } from './view3d';
+import {
+  PlanModelExporter,
+  attachModelBytes,
+  carryModelBytes,
+  checkPlanModels,
+  pinPlanAssets,
+  uploadPlanModels,
+} from './export-models';
+import { isZipBytes, readPlanArchive } from './export-archive';
 
 /**
  * Seat plan export / import (`*.tixplan.json`, see `seatMapFileSchema`).
@@ -69,8 +83,36 @@ export async function exportImage(ctx: CoreContext, assetId: string): Promise<Pl
 export async function exportSeatMap(
   ctx: CoreContext,
   seatMapId: string,
-  options: { appVersion?: string } = {},
+  options: {
+    appVersion?: string;
+    /** Embed the GLB models as base64 (legacy file version 3). Default: off. */
+    includeModels?: boolean;
+  } = {},
 ): Promise<SeatMapFile> {
+  return (
+    await buildSeatMapExport(ctx, seatMapId, options, options.includeModels ? 'base64' : null)
+  ).file;
+}
+
+/**
+ * Export with the GLB models as separate files: the plan file (version 4, models referenced by
+ * `models/<name>.glb`) plus the model bytes for the ZIP (`planArchiveStream`). Without models in
+ * the plan `modelFiles` is empty and `file` is an ordinary plain-JSON export.
+ */
+export async function exportSeatMapArchive(
+  ctx: CoreContext,
+  seatMapId: string,
+  options: { appVersion?: string } = {},
+): Promise<{ file: SeatMapFile; modelFiles: Map<string, Uint8Array> }> {
+  return buildSeatMapExport(ctx, seatMapId, options, 'files');
+}
+
+async function buildSeatMapExport(
+  ctx: CoreContext,
+  seatMapId: string,
+  options: { appVersion?: string },
+  models: 'base64' | 'files' | null,
+): Promise<{ file: SeatMapFile; modelFiles: Map<string, Uint8Array> }> {
   requireCapability(ctx, 'storage');
   const meta = await getSeatMapMeta(ctx.db, seatMapId);
   const doc: Doc | null = await loadSeatMapDocument(ctx.db, seatMapId);
@@ -185,9 +227,27 @@ export async function exportSeatMap(
   const background = doc.backgroundAssetId ? await exportImage(ctx, doc.backgroundAssetId) : null;
 
   const k = (id: string | null) => (id ? (keyOf.get(id) ?? null) : null);
+  // 3D models: every distinct GLB once, referenced by key (view, chair, props, 3D objects).
+  const exporter = models ? new PlanModelExporter(ctx, models) : null;
+  const view3d = await exportView3d(ctx, seatMapId, keyOf, exporter);
+  const elementModelKey = new Map<string, string | null>();
+  if (exporter) {
+    for (const e of elements) {
+      if (e.type === 'PROP_3D' && e.style.prop3d?.modelAssetId) {
+        elementModelKey.set(e.id, await exporter.keyOf(e.style.prop3d.modelAssetId));
+      }
+    }
+  }
   const file = {
     format: SEAT_MAP_FILE_FORMAT,
-    version: SEAT_MAP_FILE_VERSION,
+    // Files without models stay readable by installations that predate version 3.
+    // Always the current version: elements and style keys of newer features (stairs, 3D objects,
+    // label offsets, the 3D view …) would be misread by older installations, which therefore
+    // answer "version not supported" instead of a confusing "invalid file".
+    version:
+      models === 'base64' && exporter?.models.length
+        ? SEAT_MAP_FILE_VERSION_BASE64_MODELS
+        : SEAT_MAP_FILE_VERSION,
     exportedAt: new Date().toISOString(),
     source: { appVersion: options.appVersion ?? 'unknown' },
     plan: {
@@ -218,7 +278,20 @@ export async function exportSeatMap(
           id: keyOf.get(e.id)!,
           sectionId: k(e.sectionId),
           imageKey: assetId ? (imageKey.get(assetId) ?? null) : null,
-          style: symbol ? { ...style, symbolId: symbol } : style,
+          style: {
+            ...style,
+            // Asset ids are never exported; with models the object points at an embedded model.
+            ...(style.prop3d
+              ? {
+                  prop3d: {
+                    ...style.prop3d,
+                    modelAssetId: null,
+                    ...(elementModelKey.get(e.id) ? { modelKey: elementModelKey.get(e.id) } : {}),
+                  },
+                }
+              : {}),
+            ...(symbol ? { symbolId: symbol } : {}),
+          },
         };
       }),
       seats: seatList.map(({ priceCategoryId, ...s }) => ({
@@ -249,19 +322,113 @@ export async function exportSeatMap(
     })),
     images,
     background,
+    ...(view3d ? { view3d } : {}),
+    ...(exporter?.models.length ? { models: exporter.models } : {}),
   };
-  return seatMapFileSchema.parse(file);
+  return {
+    file: seatMapFileSchema.parse(file),
+    modelFiles: exporter?.files ?? new Map<string, Uint8Array>(),
+  };
 }
 
-/** Parses and validates the text of an uploaded plan file. */
+/**
+ * 3D scene of the plan for the file: sections by plan key, no asset ids (assets are not portable
+ * between installations); with an exporter the models are referenced by key instead.
+ */
+async function exportView3d(
+  ctx: CoreContext,
+  seatMapId: string,
+  keyOf: ReadonlyMap<string, string>,
+  exporter: PlanModelExporter | null,
+): Promise<PlanSeatView3d | null> {
+  const view = await getSeatMapView3d(ctx, seatMapId);
+  if (!view) return null;
+  const modelKey = exporter ? await exporter.keyOf(view.modelAssetId) : null;
+  const chairModelKey = exporter ? await exporter.keyOf(view.seatStyle.chairModelAssetId) : null;
+  const props: PlanSeatView3d['props'] = [];
+  for (const p of view.props) {
+    const propKey = exporter && p.kind === 'model' ? await exporter.keyOf(p.assetId) : null;
+    props.push({ ...p, assetId: null, ...(propKey ? { modelKey: propKey } : {}) });
+  }
+  return {
+    ...view,
+    ...(modelKey ? { modelKey } : {}),
+    modelAssetId: null,
+    seatStyle: {
+      ...view.seatStyle,
+      chairModelAssetId: null,
+      ...(chairModelKey ? { chairModelKey } : {}),
+    },
+    planToWorld: {
+      ...view.planToWorld,
+      sections: view.planToWorld.sections.flatMap((s) => {
+        const key = keyOf.get(s.sectionId);
+        return key ? [{ ...s, sectionId: key }] : [];
+      }),
+    },
+    props,
+  };
+}
+
+/**
+ * Scene of a file for the database: plan keys → the new section ids (`planToDocument` lists the
+ * sections in file order), model keys → the media asset ids of the stored models (`modelIds`;
+ * a reference that is not in the map stays empty until an admin picks a model).
+ */
+export function importedView3d(
+  file: SeatMapFile,
+  documentSections: readonly { id: string }[],
+  modelIds: ReadonlyMap<string, string>,
+): SeatView3d | null {
+  if (!file.view3d) return null;
+  const view = file.view3d;
+  const ids = new Map(file.plan.sections.map((s, i) => [s.id, documentSections[i]!.id]));
+  const asset = (key: string | null | undefined) => (key ? (modelIds.get(key) ?? null) : null);
+  const { modelKey, seatStyle, props, ...rest } = view;
+  const { chairModelKey, ...style } = seatStyle;
+  const parsed = seatView3dSchema.safeParse({
+    ...rest,
+    modelAssetId: asset(modelKey),
+    seatStyle: { ...style, chairModelAssetId: asset(chairModelKey) },
+    planToWorld: {
+      ...view.planToWorld,
+      sections: view.planToWorld.sections.flatMap((s) => {
+        const sectionId = ids.get(s.sectionId);
+        return sectionId ? [{ ...s, sectionId }] : [];
+      }),
+    },
+    props: props.map(({ modelKey: propKey, ...p }) => ({ ...p, assetId: asset(propKey) })),
+  });
+  if (!parsed.success) {
+    throw new DomainError('SEATMAP_FILE_INVALID', 'The 3D view of the plan file is invalid', 422, {
+      issues: parsed.error.issues
+        .slice(0, 20)
+        .map((i) => ({ path: i.path.join('.'), message: i.message })),
+    });
+  }
+  return parsed.data;
+}
+
+/**
+ * Parses and validates an uploaded plan file: a ZIP archive (detected by its magic bytes, see
+ * `readPlanArchive`) or plain JSON text (versions 1-4; version 3 with base64 models).
+ */
 export function parseSeatMapFile(text: string | Uint8Array): SeatMapFile {
   const size = typeof text === 'string' ? Buffer.byteLength(text) : text.byteLength;
   if (size > SEAT_MAP_FILE_MAX_BYTES) {
     throw new DomainError('SEATMAP_FILE_TOO_LARGE', 'The plan file is too large', 413);
   }
+  const archive = typeof text !== 'string' && isZipBytes(text) ? readPlanArchive(text) : null;
   let raw: unknown;
   try {
-    raw = JSON.parse(typeof text === 'string' ? text : Buffer.from(text).toString('utf8'));
+    // One decode, no intermediate Buffer copy of the (up to 40 MiB) JSON.
+    raw = JSON.parse(
+      archive
+        ? new TextDecoder().decode(archive.json)
+        : typeof text === 'string'
+          ? text
+          : new TextDecoder().decode(text),
+    );
   } catch {
     throw new DomainError('SEATMAP_FILE_INVALID', 'The file is not a seat plan file', 422);
   }
@@ -288,7 +455,49 @@ export function parseSeatMapFile(text: string | Uint8Array): SeatMapFile {
         .map((i) => ({ path: i.path.join('.'), message: i.message })),
     });
   }
-  return parsed.data;
+  const file = parsed.data;
+  // Archive models: attach the bytes of every referenced entry (the JSON must name them all and
+  // the archive may hold nothing else), so hash / size / GLB rules below apply as for base64.
+  const used = new Set<string>();
+  const attached = new Map<string, Uint8Array>();
+  attachModelBytes(file, attached);
+  for (const model of file.models) {
+    if (model.file === undefined) continue;
+    const bytes = archive?.models.get(model.file);
+    if (!archive || !bytes) {
+      throw new DomainError(
+        'SEATMAP_MODEL_INVALID',
+        `The 3D model "${model.key}" is missing`,
+        422,
+        {
+          key: model.key,
+          reason: archive ? 'FILE_MISSING' : 'NEEDS_ARCHIVE',
+        },
+      );
+    }
+    if (used.has(model.file)) {
+      throw new DomainError('SEATMAP_ARCHIVE_INVALID', 'The plan archive is invalid', 422, {
+        reason: 'SHARED_ENTRY',
+      });
+    }
+    used.add(model.file);
+    // `file` stays (the schema wants exactly one of data / file when the plan is re-parsed); the
+    // bytes themselves are kept as bytes next to the model (`attachModelBytes`).
+    attached.set(model.key, bytes);
+  }
+  if (archive && [...archive.models.keys()].some((name) => !used.has(name))) {
+    throw new DomainError(
+      'SEATMAP_ARCHIVE_INVALID',
+      'The plan archive contains unused files',
+      422,
+      {
+        reason: 'UNUSED_ENTRY',
+      },
+    );
+  }
+  // Hash, size and GLB rules of every embedded model (the preview fails like the import would).
+  checkPlanModels(file);
+  return file;
 }
 
 export interface ImportSeatMapResult {
@@ -333,6 +542,7 @@ export function assertPlanStructure(file: SeatMapFile): void {
       uuid: randomUUID,
       symbolIds: new Map(file.symbols.map((s) => [s.key, randomUUID()])),
       imageIds: new Map(file.images.map((i) => [i.key, randomUUID()])),
+      modelIds: new Map(file.models.map((m) => [m.key, randomUUID()])),
       backgroundAssetId: null,
     }),
   );
@@ -357,26 +567,34 @@ export async function uploadEmbeddedImage(
   created: string[],
 ): Promise<string> {
   const bytes = new Uint8Array(Buffer.from(image.dataBase64, 'base64'));
-  const sha256 = createHash('sha256').update(bytes).digest('hex');
-  const existing = await findMediaAssetByHash(ctx.db, kind, sha256);
-  const row = await uploadMediaAsset(ctx, {
+  const { row, inserted } = await uploadMediaAssetDetailed(ctx, {
     kind,
     bytes,
     fileName: image.fileName,
     declaredMime: image.contentType,
     userId,
   });
-  if (!existing) created.push(row.id);
+  if (inserted) created.push(row.id);
   return row.id;
 }
 
-/** Uploads the images and the background of a plan file (kind VENUE_BACKGROUND). */
+/**
+ * Uploads the images and the background of a plan file (kind VENUE_BACKGROUND) and its 3D models
+ * (kind VENUE_MODEL; verified before the first upload, so a bad model stores nothing).
+ */
 export async function uploadPlanImages(
   ctx: CoreContext,
   file: SeatMapFile,
   userId: string | null,
   created: string[],
-): Promise<{ imageIds: Map<string, string>; backgroundAssetId: string | null }> {
+): Promise<{
+  imageIds: Map<string, string>;
+  backgroundAssetId: string | null;
+  /** Model key of the file → VENUE_MODEL media asset id. */
+  modelIds: Map<string, string>;
+}> {
+  // Verify the models first: nothing (images included) is stored for a file with a bad model.
+  checkPlanModels(file);
   const imageIds = new Map<string, string>();
   for (const image of file.images) {
     imageIds.set(
@@ -387,7 +605,8 @@ export async function uploadPlanImages(
   const backgroundAssetId = file.background
     ? await uploadEmbeddedImage(ctx, file.background, 'VENUE_BACKGROUND', userId, created)
     : null;
-  return { imageIds, backgroundAssetId };
+  const modelIds = await uploadPlanModels(ctx, file, userId, created);
+  return { imageIds, backgroundAssetId, modelIds };
 }
 
 /** Imports a plan file as a new master plan of the venue; never touches existing plans. */
@@ -396,7 +615,7 @@ export async function importSeatMap(
   input: { venueId: string; file: unknown; name?: string; userId: string | null },
 ): Promise<ImportSeatMapResult> {
   requireCapability(ctx, 'storage');
-  const file = seatMapFileSchema.parse(input.file);
+  const file = carryModelBytes(input.file, seatMapFileSchema.parse(input.file));
 
   const prepared = prepareSymbols(file.symbols);
   assertPlanStructure(file);
@@ -405,7 +624,7 @@ export async function importSeatMap(
   // import created are removed again when the database transaction fails.
   const created: string[] = [];
   try {
-    const { imageIds, backgroundAssetId } = await uploadPlanImages(
+    const { imageIds, backgroundAssetId, modelIds } = await uploadPlanImages(
       ctx,
       file,
       input.userId,
@@ -419,11 +638,13 @@ export async function importSeatMap(
         .where(eq(venues.id, input.venueId));
       if (!venue) throw new DomainError('NOT_FOUND', 'Venue not found', 404);
 
+      await pinPlanAssets(tx, imageIds.values(), modelIds.values(), backgroundAssetId);
       const symbols = await resolveSymbols(tx, prepared, input.userId);
       const doc = planToDocument(file, {
         uuid: randomUUID,
         symbolIds: symbols.ids,
         imageIds,
+        modelIds,
         backgroundAssetId,
       });
       const name = (input.name ?? file.plan.name).trim().slice(0, 120) || file.plan.name;
@@ -444,6 +665,8 @@ export async function importSeatMap(
           seatMapDocumentSchema.parse({ ...doc, name }),
           input.userId,
         );
+        const view3d = importedView3d(file, doc.sections, modelIds);
+        if (view3d) await tx.update(seatMaps).set({ view3d }).where(eq(seatMaps.id, map!.id));
       } catch (err) {
         if (err instanceof SaveAbort) {
           throw new DomainError('SEATMAP_FILE_INVALID', err.result.error.message, 422, {
@@ -564,6 +787,8 @@ export async function writeEventSeatMap(
     file: SeatMapFile;
     prepared: PreparedSymbol[];
     imageIds: ReadonlyMap<string, string>;
+    /** Model key of the file → media asset id (`uploadPlanImages`). */
+    modelIds: ReadonlyMap<string, string>;
     backgroundAssetId: string | null;
     userId: string | null;
     name: string;
@@ -574,6 +799,12 @@ export async function writeEventSeatMap(
 ): Promise<WriteEventSeatMapResult> {
   const { file } = params;
   const version = params.version ?? 1;
+  await pinPlanAssets(
+    tx,
+    params.imageIds.values(),
+    params.modelIds.values(),
+    params.backgroundAssetId,
+  );
   const symbols = await resolveSymbols(tx, params.prepared, params.userId);
 
   const existing = await tx
@@ -615,6 +846,7 @@ export async function writeEventSeatMap(
     uuid: randomUUID,
     symbolIds: symbols.ids,
     imageIds: params.imageIds,
+    modelIds: params.modelIds,
     backgroundAssetId: params.backgroundAssetId,
   });
   // planToDocument lists the categories in file order: its id → the event's price category.
@@ -654,6 +886,8 @@ export async function writeEventSeatMap(
       params.userId,
       { admissionImport: params.admission === true },
     );
+    const view3d = importedView3d(file, doc.sections, params.modelIds);
+    if (view3d) await tx.update(seatMaps).set({ view3d }).where(eq(seatMaps.id, map!.id));
   } catch (err) {
     if (err instanceof SaveAbort) {
       throw new DomainError('SEATMAP_FILE_INVALID', err.result.error.message, 422, {

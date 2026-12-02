@@ -103,7 +103,12 @@ describe.skipIf(!adminUrl || !redisUrl)('content translations (integration)', ()
       firstName: 'Erika',
       lastName: 'Example',
       phone: '+49 6134 123456',
-      address: { street: 'Hauptstrasse 1', postalCode: '65462', city: 'Ginsheim', country: 'DE' },
+      address: {
+        street: 'Hauptstrasse 1',
+        postalCode: '12345',
+        city: 'Musterstadt',
+        country: 'DE',
+      },
       acceptTerms: true,
       expectedTotalGross: total,
       locale,
@@ -651,7 +656,7 @@ describe.skipIf(!adminUrl || !redisUrl)('content translations (integration)', ()
 
   it('exports plan translations (file version 2), re-imports them and still reads version 1', async () => {
     const file = await exportSeatMap(ctx, mapId);
-    expect(file.version).toBe(2);
+    expect(file.version).toBe(4);
     expect(file.plan.sections[0]!.translations.en!.name).toBe('Stalls');
     expect(file.plan.elements[0]!.translations.en!.label).toBe('Stage');
     expect(file.plan.entrances[0]!.translations.en!.name).toBe('Main entrance');
@@ -683,7 +688,7 @@ describe.skipIf(!adminUrl || !redisUrl)('content translations (integration)', ()
     const importedV1 = await importSeatMap(ctx, { venueId, file: parsed, userId: null });
     const docV1 = await loadSeatMapDocument(handle.db, importedV1.seatMapId);
     expect(docV1!.sections[0]!.translations).toEqual({});
-    expect(() => parseSeatMapFile(JSON.stringify({ ...v1, version: 3 }))).toThrow();
+    expect(() => parseSeatMapFile(JSON.stringify({ ...v1, version: 5 }))).toThrow();
   });
   it('translates global fees and the global waiting room without touching base texts', async () => {
     await saveGlobalTranslations(ctx, {

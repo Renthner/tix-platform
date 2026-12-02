@@ -252,6 +252,7 @@ export async function exportEvent(
       publicSaleStartsAt: iso(e.publicSaleStartsAt),
       saleEndsAt: iso(e.saleEndsAt),
       seoNoindex: e.seoNoindex,
+      seatView3dEnabled: e.seatView3dEnabled,
       waitlistEnabled: e.waitlistEnabled,
       waitlistTrigger: e.waitlistTrigger,
       heroImageKey,
@@ -862,6 +863,7 @@ export async function importEvent(
           file: plan,
           prepared: planSymbols,
           imageIds: planUploads!.imageIds,
+          modelIds: planUploads!.modelIds,
           backgroundAssetId: planUploads!.backgroundAssetId,
           userId: input.userId,
           name: title.slice(0, 120),
@@ -902,6 +904,7 @@ function pickOverrides(src: EventFile['event']) {
   return {
     translations: src.translations,
     seoNoindex: src.seoNoindex,
+    seatView3dEnabled: src.seatView3dEnabled,
     waitlistEnabled: src.waitlistEnabled,
     waitlistTrigger: src.waitlistTrigger,
     maxTicketsPerOrder: src.maxTicketsPerOrder,

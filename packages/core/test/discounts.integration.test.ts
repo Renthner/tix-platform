@@ -108,8 +108,8 @@ describe.skipIf(!adminUrl || !redisUrl)('discount codes (integration)', () => {
       phone: '+49 6134 123456',
       address: {
         street: 'Hauptstrasse 1',
-        postalCode: '65462',
-        city: 'Ginsheim',
+        postalCode: '12345',
+        city: 'Musterstadt',
         country: 'DE',
       },
       acceptTerms: true,

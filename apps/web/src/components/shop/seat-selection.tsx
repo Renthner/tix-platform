@@ -13,6 +13,8 @@ import {
   type SeatDeltaMessage,
 } from '@tix/shared';
 import {
+  Box,
+  Eye,
   List,
   Loader2,
   Map as MapIcon,
@@ -68,6 +70,7 @@ import {
   type SeatStatus,
 } from './seat-chart/seat-chart';
 import { SeatList } from './seat-chart/seat-list';
+import { SeatViewDialog } from './seat-view3d/seat-view-dialog';
 import { SeatStateLegend, SeatSwatch, StandingSwatch } from './seat-chart/seat-legend';
 
 /** Upper bound of standing spots per request (matches the API). */
@@ -151,6 +154,7 @@ export function SeatSelection({
   const tErr = useTranslations('common.errors');
   const tLoad = useTranslations('shop.loadState');
   const tPrice = useTranslations('shop.selectionPrice');
+  const tView = useTranslations('shop.view3d');
   const money = useMoney();
   const router = useRouter();
   const { refresh: refreshCart } = useCart();
@@ -173,6 +177,8 @@ export function SeatSelection({
   const [busy, setBusy] = useState(false);
   const [view, setView] = useState<'plan' | 'list'>('plan');
   const viewToggleRef = useRef<HTMLButtonElement | null>(null);
+  // 3D view dialog (only when the plan has a 3D scene): the seat it opened for, null = hall overview.
+  const [view3d, setView3d] = useState<{ seatId: string | null } | null>(null);
   // Screen reader announcements (polite live region); the counter makes repeated texts re-announce.
   const [announcement, setAnnouncement] = useState({ text: '', n: 0 });
   const announce = useCallback(
@@ -1039,7 +1045,17 @@ export function SeatSelection({
         )}
         {!admission && (
           <>
-            <div className="flex justify-end">
+            <div className="flex flex-wrap justify-end gap-2">
+              {map.view3d && (
+                <Button
+                  variant="outline"
+                  size="sm"
+                  data-testid="seat-view3d-hall"
+                  onClick={() => setView3d({ seatId: null })}
+                >
+                  <Box /> {tView('hallButton')}
+                </Button>
+              )}
               <Button
                 ref={viewToggleRef}
                 variant="outline"
@@ -1106,6 +1122,17 @@ export function SeatSelection({
                     className="rounded-md border bg-muted/50 px-3 py-2 text-sm lg:hidden"
                   >
                     {seatTitle(seat)} · {t(`state.${availability}`)}
+                    {map.view3d && seat.c && (
+                      <Button
+                        size="sm"
+                        variant="outline"
+                        className="ml-2"
+                        data-testid="seat-info-view3d"
+                        onClick={() => setView3d({ seatId: seat.i })}
+                      >
+                        <Eye /> {tView('seatButton')}
+                      </Button>
+                    )}
                   </p>
                 );
               })()}
@@ -1294,6 +1321,18 @@ export function SeatSelection({
                           {money(price, map.currency)}
                         </span>
                       )}
+                      {map.view3d && (
+                        <Button
+                          size="icon"
+                          variant="ghost"
+                          data-testid="seat-view3d-open"
+                          aria-label={tView('seatAria', { item: seatLabel })}
+                          title={tView('seatButton')}
+                          onClick={() => setView3d({ seatId: seat.i })}
+                        >
+                          <Eye className="size-4" aria-hidden />
+                        </Button>
+                      )}
                       <Button
                         size="icon"
                         variant="ghost"
@@ -1371,6 +1410,24 @@ export function SeatSelection({
           </CardContent>
         </Card>
       </aside>
+
+      {map.view3d && (
+        <SeatViewDialog
+          map={map}
+          colors={colors}
+          status={status}
+          statusVersion={statusVersion}
+          open={view3d !== null}
+          onOpenChange={(open) => {
+            if (!open) setView3d(null);
+          }}
+          seatId={view3d?.seatId ?? null}
+          seatTitle={(id) => {
+            const seat = lookups.seats.get(id);
+            return seat ? seatTitle(seat) : '';
+          }}
+        />
+      )}
 
       {selectionCount > 0 && (
         <div

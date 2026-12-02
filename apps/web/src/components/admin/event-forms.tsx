@@ -534,6 +534,8 @@ export interface EventSalesValues {
   customerAccountsEnabled: boolean | null;
   /** true = hidden from search engines. */
   seoNoindex: boolean;
+  /** Public 3D seat view (needs a hall model on the plan). */
+  seatView3dEnabled: boolean;
   /** Waiting list when sold out; null = global setting. */
   waitlistEnabled: boolean | null;
   /** When the banner is offered; null = global setting. */
@@ -956,6 +958,23 @@ export function EventSalesForm({
           </Field>
         </div>
       </section>
+
+      {seated && (
+        <section className="space-y-3">
+          <h3 className="text-sm font-medium">{t('view3d')}</h3>
+          <label className="flex items-start gap-3 rounded-lg border p-4 text-sm">
+            <Switch
+              name="seatView3dEnabled"
+              defaultChecked={initial.seatView3dEnabled}
+              className="mt-0.5"
+            />
+            <span>
+              <span className="font-medium">{t('seatView3dEnabled')}</span>
+              <span className="block text-muted-foreground">{t('seatView3dEnabledHint')}</span>
+            </span>
+          </label>
+        </section>
+      )}
 
       <section className="space-y-3">
         <h3 className="text-sm font-medium">{t('searchEngines')}</h3>

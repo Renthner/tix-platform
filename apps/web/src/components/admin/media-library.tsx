@@ -1,7 +1,7 @@
 'use client';
 
 import type { MediaUsageType } from '@tix/core';
-import { isPublicMediaKind, type MediaAssetKind } from '@tix/shared';
+import { isModelMediaKind, isPubliclyServedMediaKind, type MediaAssetKind } from '@tix/shared';
 import { Check, Copy, Download, ExternalLink, ImageOff, Trash2, Upload } from 'lucide-react';
 import { useFormatter, useTranslations } from 'next-intl';
 import { useRouter } from 'next/navigation';
@@ -24,6 +24,7 @@ import { formatBytes } from '@/lib/bytes';
 import { IDLE, type ActionState } from '@/lib/action-state';
 import { ConfirmAction } from './confirm-action';
 import { EmptyState } from './empty-state';
+import { ModelPreview } from './model-preview';
 import {
   ActionFeedback,
   ActionForm,
@@ -67,19 +68,25 @@ export function MediaGrid({ items }: { items: MediaCard[] }) {
         const used = m.usages.length > 0;
         return (
           <li key={m.id} className="flex flex-col rounded-xl border bg-card">
-            <a
-              href={`/api/media/${m.id}`}
-              target="_blank"
-              rel="noreferrer"
-              className="flex h-40 items-center justify-center overflow-hidden rounded-t-xl bg-muted/40"
-            >
-              <MediaThumb
-                assetId={m.id}
-                variantWidth={640}
-                alt={m.fileName}
-                className="max-h-full max-w-full object-contain"
-              />
-            </a>
+            {isModelMediaKind(m.kind) ? (
+              <div className="h-40 overflow-hidden rounded-t-xl bg-muted/40">
+                <ModelPreview assetId={m.id} name={m.fileName} />
+              </div>
+            ) : (
+              <a
+                href={`/api/media/${m.id}`}
+                target="_blank"
+                rel="noreferrer"
+                className="flex h-40 items-center justify-center overflow-hidden rounded-t-xl bg-muted/40"
+              >
+                <MediaThumb
+                  assetId={m.id}
+                  variantWidth={640}
+                  alt={m.fileName}
+                  className="max-h-full max-w-full object-contain"
+                />
+              </a>
+            )}
             <div className="flex flex-1 flex-col gap-2 p-3 text-sm">
               <span className="font-medium break-all">{m.fileName}</span>
               <div className="flex flex-wrap gap-1 text-xs">
@@ -131,7 +138,7 @@ export function MediaGrid({ items }: { items: MediaCard[] }) {
               <div className="mt-auto flex flex-wrap gap-2 pt-1">
                 <RenameDialog name={m.fileName} action={m.rename} />
                 <CopyButton value={m.id} label={t('copyId')} />
-                {isPublicMediaKind(m.kind) && (
+                {isPubliclyServedMediaKind(m.kind) && (
                   <CopyButton value={`/api/media/${m.id}`} label={t('copyUrl')} />
                 )}
                 <Button asChild size="sm" variant="outline">
@@ -266,7 +273,10 @@ export function MediaUploadForm({
       body.set('kind', kind);
       body.set('file', file);
       try {
-        const res = await fetch('/api/admin/media', { method: 'POST', body });
+        const res = await fetch(`/api/admin/media?kind=${encodeURIComponent(kind)}`, {
+          method: 'POST',
+          body,
+        });
         if (res.ok) ok += 1;
         else {
           const json = (await res.json().catch(() => null)) as {
@@ -316,7 +326,7 @@ export function MediaUploadForm({
             type="file"
             multiple
             required
-            accept="image/png,image/jpeg,image/webp"
+            accept="image/png,image/jpeg,image/webp,.glb,model/gltf-binary"
           />
         </Field>
       </div>

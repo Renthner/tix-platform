@@ -8,6 +8,7 @@ import type {
   SectionGeometry,
   SectionLabel,
 } from '../schemas/seat-map';
+import type { PublicSeatView3d } from './view3d';
 
 /**
  * Public, cacheable representation of an event's seating plan (no availability).
@@ -99,9 +100,9 @@ export interface PublicEntrance {
 /**
  * Version of the PublicSeatMap payload shape. Part of the snapshot cache key – BUMP IT whenever
  * fields are added / changed, otherwise a deploy keeps serving cached snapshots of the old
- * shape for up to an hour. (3: companion seat partners `w`; 4: category `maxPerOrder`; 5: content translations `tr`; 6: category `bestAvailable`.)
+ * shape for up to an hour. (3: companion seat partners `w`; 4: category `maxPerOrder`; 5: content translations `tr`; 6: category `bestAvailable`; 7: optional `view3d`.)
  */
-export const PUBLIC_MAP_FORMAT = 6;
+export const PUBLIC_MAP_FORMAT = 7;
 
 /** Compact seat (thousands per map): short keys keep the payload small. */
 export interface PublicSeat {
@@ -148,6 +149,11 @@ export interface PublicSeatMap {
   seats: PublicSeat[];
   /** Symbols referenced by seats, elements or the map default. */
   symbols: PublicSymbol[];
+  /**
+   * 3D seat view config; present only when the event has the view switched on and the plan has a
+   * hall model. Absent / null = no 3D view.
+   */
+  view3d?: PublicSeatView3d | null;
 }
 
 /** Dynamic availability of one event from the perspective of one cart session. */

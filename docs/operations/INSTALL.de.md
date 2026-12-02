@@ -37,7 +37,7 @@ Die `.env`-Datei enthält nur die wenigen technischen Einstellungen.
 ### 1. Die zwei Dateien herunterladen
 
 ```bash
-export TIX_VERSION=1.0.0-beta.4
+export TIX_VERSION=1.0.0-beta.5
 mkdir tix && cd tix
 curl -fLO https://github.com/Renthner/tix-platform/releases/download/v$TIX_VERSION/docker-compose.yml
 curl -fLO https://github.com/Renthner/tix-platform/releases/download/v$TIX_VERSION/env.example
@@ -171,7 +171,7 @@ Scanner-URL und Backups. Dieselbe Liste mit Erklärungen steht unter
 
 ```bash
 cd tix
-export TIX_VERSION=1.0.0-beta.4
+export TIX_VERSION=1.0.0-beta.5
 curl -fLO https://github.com/Renthner/tix-platform/releases/download/v$TIX_VERSION/tix-update.sh
 chmod +x tix-update.sh        # einmalig; das Skript gehört zu jedem Release
 unset TIX_VERSION
@@ -577,7 +577,19 @@ server {
 
     # ssl_certificate / ssl_certificate_key: von certbot oder deinen eigenen Pfaden
 
-    client_max_body_size 50m;   # Uploads: Bilder, Plan-Hintergründe, APK (eine APK hat etwa 25 MB)
+    client_max_body_size 70m;   # Uploads: Bilder, 3D-Modelle (64 MB), APK (etwa 25 MB)
+
+    # Plandateien mit 3D-Modellen (ZIP bis 104 MiB, JSON mit eingebetteten Modellen bis 125 MiB): nur hier.
+    location ~ ^/api/admin/(seat-maps/import|events/[^/]+/seat-plan)$ {
+        client_max_body_size 130m;
+        proxy_pass http://127.0.0.1:8080;
+        proxy_http_version 1.1;
+        proxy_set_header Host $host;
+        proxy_set_header X-Real-IP $remote_addr;
+        proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
+        proxy_set_header X-Forwarded-Proto $scheme;
+        proxy_read_timeout 300s;
+    }
 
     location / {
         proxy_pass http://127.0.0.1:8080;
@@ -629,8 +641,8 @@ Jeder Proxy funktioniert, wenn er Folgendes tut:
 3. **WebSockets müssen aktiviert sein.** Im Nginx Proxy Manager setze am Proxy-Host den Haken bei
    **Websockets Support**. Ohne ihn aktualisiert sich der Sitzplan nicht live.
 4. Der Proxy muss den ursprünglichen `Host`-Header durchreichen und `X-Forwarded-For` setzen. (NPM tut das
-   standardmäßig.) Setze die maximale Upload-Größe auf mindestens 50 MB, falls der Proxy ein solches
-   Limit hat.
+   standardmäßig.) Setze die maximale Upload-Größe auf mindestens 70 MB (130 MB für `/api/admin/seat-maps/import` und `/api/admin/events/*/seat-plan`, wenn du Plandateien mit 3D-Modellen importieren willst), falls der Proxy ein solches
+   Limit hat. **Cloudflare** (Free und Pro) lehnt Anfragen über 100 MB ab: Plan-Archive mit mehr als etwa 95 MB Inhalt lassen sich darüber nicht importieren (direkte Verbindung nutzen oder Modelle verkleinern).
 5. Im NPM das Zertifikat auf dem Reiter **SSL** anfordern und „Force SSL" ankreuzen.
 
 Läuft der Proxy in Docker auf demselben Server, kannst du auch ein gemeinsames Docker-Netz wie in
@@ -798,7 +810,7 @@ Mehr dazu: [SCANNER.md](../reference/SCANNER.md) und [apps/android/README.md](..
 ```bash
 cd tix
 ./tix-update.sh                 # neuestes Release des Kanals in der .env (TIX_VERSION)
-./tix-update.sh 1.0.0-beta.4  # oder eine exakte Version
+./tix-update.sh 1.0.0-beta.5  # oder eine exakte Version
 ./tix-update.sh stable          # oder ein Kanal: stable, next, alpha, beta, rc, 1, 1.0
 ./tix-update.sh --dry-run       # nur herunterladen und prüfen, nichts ändern
 ```
@@ -863,7 +875,7 @@ Installation sendet. Abschaltbar unter Einstellungen → Allgemein → Updates.
 | `next`         | dem neuesten Release jeder Art, auch Vorabversionen | Tests und Demos; heute die einzige Wahl, weil es noch kein stabiles Release gibt |
 | `stable`       | dem neuesten stabilen Release                       | Produktion (ab 1.0.0)                                                            |
 | `1` oder `1.0` | dem neuesten stabilen Release dieser Linie          | Produktion ohne Überraschungen                                                   |
-| `1.0.0-beta.4` | genau dieser Version                                | Festnageln, Zurückgehen                                                          |
+| `1.0.0-beta.5` | genau dieser Version                                | Festnageln, Zurückgehen                                                          |
 
 Eine frühere Version festzunageln funktioniert nur, solange das Datenbankschema unverändert ist. Hat ein
 neueres Release die Datenbank migriert, wird das Zurückgehen **nicht unterstützt** (siehe „Zurückgehen"
@@ -1038,7 +1050,7 @@ Dienstnamen: `tix`, `postgres`, `redis` (dazu `caddy` / `minio`, wenn du sie erg
 | Log: „another session holds a lock on a table the migration needs"                                                       | Eine lang laufende Transaktion blockiert die Schemaänderung; die Migration versucht es erneut und gibt am Ende auf, ohne etwas zu ändern                                                                                                                                                                                                  | Führe das Update (`docker compose up -d`) erneut aus, wenn im Shop wenig los ist                                                                                                                                                                                                                                                                                                                                                                                              |
 | Der Container startet von selbst neu, `docker inspect` zeigt `OOMKilled`                                                 | Dem Host ist der Speicher ausgegangen                                                                                                                                                                                                                                                                                                     | Speicher freigeben oder RAM aufrüsten; für einen Verein reicht ein Server mit 4 GB RAM locker.                                                                                                                                                                                                                                                                                                                                                                                |
 | Fehler mit `configs.content`, „unknown key" oder „additional property"                                                   | Docker Compose ist älter als 2.23.1                                                                                                                                                                                                                                                                                                       | Docker aus dem offiziellen Repository installieren ([Docker installieren](#docker-installieren)). `docker compose version` muss 2.23.1 oder neuer zeigen.                                                                                                                                                                                                                                                                                                                     |
-| `manifest unknown` / `not found` beim Laden von `...:stable`                                                             | Es gibt noch kein stabiles Release, der Image-Tag `stable` existiert also nicht                                                                                                                                                                                                                                                           | Setze `TIX_VERSION=next` (oder eine exakte Version wie `1.0.0-beta.4`) in der `.env`, dann `docker compose pull && docker compose up -d`.                                                                                                                                                                                                                                                                                                                                     |
+| `manifest unknown` / `not found` beim Laden von `...:stable`                                                             | Es gibt noch kein stabiles Release, der Image-Tag `stable` existiert also nicht                                                                                                                                                                                                                                                           | Setze `TIX_VERSION=next` (oder eine exakte Version wie `1.0.0-beta.5`) in der `.env`, dann `docker compose pull && docker compose up -d`.                                                                                                                                                                                                                                                                                                                                     |
 | Fehler wie `password authentication failed`                                                                              | Das Passwort enthält Sonderzeichen (`@ : / # ? %`), Anführungszeichen, oder wurde nach dem ersten Start geändert                                                                                                                                                                                                                          | Nur Buchstaben und Ziffern, keine Anführungszeichen. Das Datenbank-Passwort wird beim Anlegen des Daten-Volumes festgelegt: `POSTGRES_PASSWORD` später zu ändern braucht `docker compose down -v` bei einer frischen Installation (löscht Daten) oder eine manuelle Passwortänderung in PostgreSQL.                                                                                                                                                                           |
 | Browser zeigt eine Zertifikatswarnung oder kein HTTPS (Caddy wie im Schnellstart)                                        | Caddy konnte kein Zertifikat holen: DNS falsch, Port 80/443 gesperrt oder Let's-Encrypt-Limit                                                                                                                                                                                                                                             | `docker compose logs caddy`. Prüfe, dass die Domain auf diesen Server zeigt, Port 80 und 443 offen sind (auch in der Firewall des Anbieters) und die Caddyfile nur die Domain enthält (kein `https://`). Warte eine Stunde, wenn das Log ein Limit erwähnt.                                                                                                                                                                                                                   |
 | `port is already allocated` / `address already in use` auf Port 80 oder 443                                              | Ein anderer Webserver (apache2, nginx) belegt den Port                                                                                                                                                                                                                                                                                    | Beende ihn (`sudo systemctl disable --now apache2`) oder nimm Variante B/C/D. `sudo ss -ltnp \| grep -E ':80 \|:443 '` zeigt, wer den Port benutzt.                                                                                                                                                                                                                                                                                                                           |

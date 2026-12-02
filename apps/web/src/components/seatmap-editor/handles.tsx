@@ -1,6 +1,12 @@
 'use client';
 
-import type { ElementGeometry, Point, SectionGeometry } from '@tix/shared';
+import {
+  elementLabelHandlePoint,
+  elementLabelOffsetFor,
+  type ElementGeometry,
+  type Point,
+  type SectionGeometry,
+} from '@tix/shared';
 import type Konva from 'konva';
 import { Circle } from 'react-konva';
 import { moveRowHandle, patchEntity } from './doc-ops';
@@ -29,6 +35,8 @@ interface HandleSpec {
   at: Point;
   move: (doc: Doc, p: Point) => Doc;
   color?: string;
+  /** Screen-pixel shift of the drawn handle from `at` (keeps it off the element's grab area). */
+  screenOffset?: Point;
 }
 
 function shapeHandles(
@@ -132,12 +140,26 @@ function handlesFor(
   if (kind === 'elements') {
     const element = doc.elements.find((e) => e.id === id);
     if (!element) return null;
-    return {
-      owner: `element:${id}`,
-      handles: shapeHandles(element.geometry, (d, g) =>
-        patchEntity(d, 'elements', id, { geometry: g as ElementGeometry }),
-      ),
-    };
+    const handles = shapeHandles(element.geometry, (d, g) =>
+      patchEntity(d, 'elements', id, { geometry: g as ElementGeometry }),
+    );
+    // Label: dragging stores a manual offset (style.labelOffset), same maths as the shop.
+    const labelAt = elementLabelHandlePoint(element);
+    if (labelAt) {
+      handles.push({
+        key: 'label',
+        at: labelAt,
+        color: LABEL_HANDLE_COLOR,
+        screenOffset: { x: 0, y: -18 },
+        move: (d, p) => {
+          const current = d.elements.find((e) => e.id === id);
+          if (!current) return d;
+          const labelOffset = elementLabelOffsetFor(current, p);
+          return patchEntity(d, 'elements', id, { style: { ...current.style, labelOffset } });
+        },
+      });
+    }
+    return { owner: `element:${id}`, handles };
   }
   return null;
 }
@@ -151,8 +173,8 @@ export function Handles({ doc, selection, scale, onApply }: HandlesProps) {
         <Circle
           key={`${spec.owner}:${h.key}`}
           name={HANDLE_NAME}
-          x={h.at.x}
-          y={h.at.y}
+          x={h.at.x + (h.screenOffset?.x ?? 0) / scale}
+          y={h.at.y + (h.screenOffset?.y ?? 0) / scale}
           radius={6 / scale}
           fill="#ffffff"
           stroke={h.color ?? COLORS.selection}
@@ -168,8 +190,13 @@ export function Handles({ doc, selection, scale, onApply }: HandlesProps) {
             if (container) container.style.cursor = '';
           }}
           onDragMove={(e: Konva.KonvaEventObject<DragEvent>) => {
-            const p = snapPoint(e.target.position(), doc.settings);
-            e.target.position(p);
+            const raw = e.target.position();
+            const off = {
+              x: (h.screenOffset?.x ?? 0) / scale,
+              y: (h.screenOffset?.y ?? 0) / scale,
+            };
+            const p = snapPoint({ x: raw.x - off.x, y: raw.y - off.y }, doc.settings);
+            e.target.position({ x: p.x + off.x, y: p.y + off.y });
             onApply((d) => h.move(d, p), `handle:${spec.owner}:${h.key}`);
           }}
         />

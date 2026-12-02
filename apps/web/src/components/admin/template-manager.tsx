@@ -1,9 +1,10 @@
 'use client';
 
-import { Copy, Download, LayoutTemplate, Pencil, PencilRuler, Trash2 } from 'lucide-react';
+import { Box, Copy, Download, LayoutTemplate, Pencil, PencilRuler, Trash2 } from 'lucide-react';
 import { useFormatter, useTranslations } from 'next-intl';
 import { useActionState, useEffect, useRef, useState } from 'react';
 import { Button } from '@/components/ui/button';
+import { Checkbox } from '@/components/ui/checkbox';
 import {
   Dialog,
   DialogContent,
@@ -94,7 +95,7 @@ export function TemplateManager({
   );
 }
 
-type RowDialog = 'rename' | 'duplicate' | 'delete';
+type RowDialog = 'rename' | 'export' | 'duplicate' | 'delete';
 
 /**
  * "⋯" menu of a master plan: rename, export, duplicate, delete. The dialogs live outside the menu
@@ -125,9 +126,12 @@ function TemplateRowMenu({ template }: { template: TemplateRow }) {
           <Pencil /> {t('rename')}
         </DropdownMenuItem>
         <DropdownMenuItem asChild>
-          <a href={`/api/admin/seat-maps/${template.id}/export`} download>
-            <Download /> {t('export')}
-          </a>
+          <Link href={`/admin/seat-maps/${template.id}/view3d`}>
+            <Box /> {t('view3d')}
+          </Link>
+        </DropdownMenuItem>
+        <DropdownMenuItem onSelect={() => show('export')}>
+          <Download /> {t('export')}
         </DropdownMenuItem>
         <DropdownMenuItem onSelect={() => show('duplicate')}>
           <Copy /> {t('duplicate')}
@@ -137,6 +141,12 @@ function TemplateRowMenu({ template }: { template: TemplateRow }) {
           <Trash2 /> {t('delete')}
         </DropdownMenuItem>
       </RowActions>
+      <ExportDialog
+        id={template.id}
+        name={template.name}
+        open={dialog === 'export'}
+        onOpenChange={toggle('export')}
+      />
       <RenameDialog
         name={template.name}
         action={template.rename}
@@ -232,6 +242,107 @@ function ConfirmActionDialog({
             <SubmitButton variant={variant}>{confirmLabel}</SubmitButton>
           </DialogFooter>
         </ActionForm>
+      </DialogContent>
+    </Dialog>
+  );
+}
+
+/** Plan export: the 3D models are embedded by default (a much larger file, so it can be switched off). */
+function ExportDialog({
+  id,
+  name,
+  open,
+  onOpenChange,
+}: {
+  id: string;
+  name: string;
+  open: boolean;
+  onOpenChange: (open: boolean) => void;
+}) {
+  const t = useTranslations('admin.venues.plans');
+  const tc = useTranslations('common.actions');
+  const [includeModels, setIncludeModels] = useState(true);
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+
+  /** Fetches the file so that a failed export shows a message instead of downloading an error body. */
+  async function download() {
+    setBusy(true);
+    setError(null);
+    try {
+      const response = await fetch(
+        `/api/admin/seat-maps/${id}/export?includeModels=${includeModels ? 1 : 0}`,
+      );
+      if (!response.ok) {
+        const body = (await response.json().catch(() => null)) as {
+          error?: { code?: string };
+        } | null;
+        const code = body?.error?.code;
+        setError(
+          code === 'SEATMAP_MODELS_TOO_LARGE' || code === 'FORBIDDEN'
+            ? t(`exportErrors.${code}`)
+            : t('exportErrors.GENERIC'),
+        );
+        return;
+      }
+      const blob = await response.blob();
+      const name =
+        /filename="([^"]+)"/.exec(response.headers.get('content-disposition') ?? '')?.[1] ??
+        'seat-plan';
+      const url = URL.createObjectURL(blob);
+      const link = document.createElement('a');
+      link.href = url;
+      link.download = name;
+      document.body.append(link);
+      link.click();
+      link.remove();
+      setTimeout(() => URL.revokeObjectURL(url), 10_000);
+      onOpenChange(false);
+    } catch {
+      setError(t('exportErrors.GENERIC'));
+    } finally {
+      setBusy(false);
+    }
+  }
+  return (
+    <Dialog open={open} onOpenChange={onOpenChange}>
+      <DialogContent>
+        <DialogHeader>
+          <DialogTitle>{t('exportTitle')}</DialogTitle>
+          <DialogDescription>{t('exportDescription', { name })}</DialogDescription>
+        </DialogHeader>
+        <label className="flex items-start gap-2 text-sm">
+          <Checkbox
+            checked={includeModels}
+            onCheckedChange={(v) => setIncludeModels(v === true)}
+            className="mt-0.5"
+            data-testid="seat-plan-export-models"
+          />
+          <span>
+            {t('exportIncludeModels')}
+            <span className="block text-xs text-muted-foreground">
+              {t('exportIncludeModelsHint')}
+            </span>
+          </span>
+        </label>
+        {error && (
+          <p role="alert" className="text-sm text-destructive" data-testid="seat-plan-export-error">
+            {error}
+          </p>
+        )}
+        <DialogFooter>
+          <Button type="button" variant="outline" onClick={() => onOpenChange(false)}>
+            {tc('cancel')}
+          </Button>
+          <Button
+            type="button"
+            onClick={() => void download()}
+            disabled={busy}
+            data-testid="seat-plan-export-download"
+          >
+            <Download /> {t('exportDownload')}
+          </Button>
+        </DialogFooter>
       </DialogContent>
     </Dialog>
   );

@@ -85,6 +85,8 @@ export const events = pgTable(
      * its ticket signing key (old test QR codes stop verifying). Never reset.
      */
     hadTestOrders: boolean('had_test_orders').notNull().default(false),
+    /** Public 3D seat view switched on (needs a hall model on the event's seat map). */
+    seatView3dEnabled: boolean('seat_view_3d_enabled').notNull().default(false),
     /** TRUE = hidden from search engines (noindex, not in the sitemap, no structured data). */
     seoNoindex: boolean('seo_noindex').notNull().default(false),
     /** Waiting list when sold out: NULL = follow the global `waitlist.enabled` setting. */

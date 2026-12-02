@@ -1,5 +1,6 @@
 import {
   events,
+  mediaAssets,
   orderItems,
   priceCategories,
   seatMapCategories,
@@ -16,6 +17,8 @@ import {
 } from '@tix/db';
 import {
   INVENTORY_HOLDING_ITEM_STATUSES,
+  prop3dAssetIds,
+  stripForeignTypeStyle,
   seatMapDocumentSchema,
   type SeatMapDocument,
   type SeatMapSaveError,
@@ -345,6 +348,34 @@ export async function applySeatMapDocument(
     }
   }
 
+  // ── 3D objects: every model must be an existing VENUE_MODEL asset ─────────
+  const modelIds = prop3dAssetIds(doc.elements);
+  if (modelIds.length > 0) {
+    const found = new Map(
+      (
+        await tx
+          .select({ id: mediaAssets.id, kind: mediaAssets.kind })
+          .from(mediaAssets)
+          .where(inArray(mediaAssets.id, modelIds))
+      ).map((r) => [r.id, r.kind]),
+    );
+    const bad = modelIds.filter((id) => found.get(id) !== 'VENUE_MODEL');
+    if (bad.length > 0) {
+      throw new SaveAbort({
+        ok: false,
+        status: 422,
+        error: {
+          code: 'VALIDATION_FAILED',
+          message: 'Some 3D models no longer exist or are not 3D models',
+          issues: bad.map((id) => ({
+            path: ['style', 'prop3d', 'modelAssetId'],
+            message: `Unknown 3D model ${id}`,
+          })),
+        },
+      });
+    }
+  }
+
   const categoryIds = new Set<string>();
   for (const s of doc.seats) if (s.priceCategoryId) categoryIds.add(s.priceCategoryId);
   for (const s of doc.sections) if (s.priceCategoryId) categoryIds.add(s.priceCategoryId);
@@ -637,6 +668,7 @@ export async function applySeatMapDocument(
     seatMapElements,
     doc.elements.map((e) => ({
       ...e,
+      style: stripForeignTypeStyle(e.type, e.style),
       translations: cleanTranslations(e.translations, 'element'),
       seatMapId,
     })),

@@ -13,10 +13,14 @@ import {
 import {
   PUBLIC_MAP_FORMAT,
   localizePublicSeatMap,
+  seatView3dSchema,
   SEAT_FLAG,
   companionPartners,
   computeTicketPrice,
+  stripForeignTypeStyle,
+  type ElementStyle,
   type PublicSeatMap,
+  type PublicSeatView3d,
   type PublicTicketType,
   type SalesChannel,
 } from '@tix/shared';
@@ -78,6 +82,9 @@ interface MapStamp {
   generation: number;
   /** Part of the map but read with the stamp (the passed event row may come from a cache). */
   currency: string;
+  /** Read with the stamp for the same reason (a trigger bumps the generation when it changes). */
+  seatView3dEnabled: boolean;
+  seatingMode: EventRow['seatingMode'];
 }
 
 /** Stamp straight from the database (one indexed lookup, always current). */
@@ -88,6 +95,8 @@ async function readStamp(ctx: Pick<CoreContext, 'db'>, event: EventRow): Promise
       version: seatMaps.version,
       generation: events.publicMapGeneration,
       currency: events.currency,
+      seatView3dEnabled: events.seatView3dEnabled,
+      seatingMode: events.seatingMode,
     })
     .from(events)
     .innerJoin(seatMaps, eq(seatMaps.id, events.seatMapId))
@@ -301,6 +310,30 @@ export async function getSeatMapForChannel(
   return { ...map, ticketTypes: await buildTicketTypeList(ctx.db, types, map.categories, channel) };
 }
 
+/**
+ * The 3D scene config as delivered to the shop: only when the event switched the view on and a hall
+ * model is set. Model props without an asset (cleared in a plan file import) are left out.
+ */
+export function publicView3d(stored: unknown, enabled: boolean): PublicSeatView3d | null {
+  if (!enabled || !stored) return null;
+  const parsed = seatView3dSchema.safeParse(stored);
+  if (!parsed.success || !parsed.data.modelAssetId) return null;
+  const view = parsed.data;
+  return { ...view, props: view.props.filter((p) => p.kind === 'box' || p.assetId !== null) };
+}
+
+/** Element style as published: never another type's keys; no 3D object data without the 3D view. */
+export function publicElementStyle<S extends Pick<ElementStyle, 'stairs' | 'prop3d'>>(
+  type: string,
+  style: S,
+  view3dDelivered: boolean,
+): S {
+  const own = stripForeignTypeStyle(type, style);
+  if (view3dDelivered || !own.prop3d) return own;
+  const { prop3d: _prop3d, ...rest } = own;
+  return rest as S;
+}
+
 async function buildPublicSeatMap(
   ctx: CoreContext,
   event: EventRow,
@@ -361,6 +394,10 @@ async function buildPublicSeatMap(
 
   const categoryById = new Map(categories.map((c) => [c.id, c]));
   const activeSections = new Set(sections.map((s) => s.id));
+  const view3d = publicView3d(
+    map.view3d,
+    stamp.seatView3dEnabled && stamp.seatingMode === 'SEATED',
+  );
   return {
     eventId: event.id,
     version,
@@ -404,15 +441,18 @@ async function buildPublicSeatMap(
         sortOrder: r.sortOrder,
         geometry: r.geometry,
       })),
-    elements: elements.map((e) => ({
-      id: e.id,
-      type: e.type,
-      label: e.label,
-      geometry: e.geometry,
-      style: e.style,
-      zIndex: e.zIndex,
-      tr: e.translations,
-    })),
+    elements: elements
+      // The 3D scene (and its hidden-in-2D objects) is only delivered when the viewer is on.
+      .filter((e) => view3d !== null || !e.style.hiddenInShop2d)
+      .map((e) => ({
+        id: e.id,
+        type: e.type,
+        label: e.label,
+        geometry: e.geometry,
+        style: publicElementStyle(e.type, e.style, view3d !== null),
+        zIndex: e.zIndex,
+        tr: e.translations,
+      })),
     entrances: entrances.map((e) => ({
       id: e.id,
       name: e.name,
@@ -443,6 +483,7 @@ async function buildPublicSeatMap(
           (s.blockReason ? SEAT_FLAG.BLOCKED : 0),
         m: s.symbolId,
       })),
+    view3d,
     symbols: await symbolsByIds(db, [
       ...seatRows.map((s) => s.symbolId).filter((id): id is string => !!id),
       ...elements.map((e) => e.style.symbolId).filter((id): id is string => !!id),

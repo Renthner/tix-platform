@@ -438,6 +438,10 @@ export async function updateEventSalesAction(
     // Accounts can only be hidden per event (they cannot be forced on when disabled globally).
     customerAccountsEnabled: triState(fd, 'customerAccountsEnabled') === false ? false : null,
     seoNoindex: flag(fd, 'seoNoindex'),
+    // The 3D view needs a seating plan; the switch is only shown for seated events.
+    ...(row.event.seatingMode === 'SEATED'
+      ? { seatView3dEnabled: flag(fd, 'seatView3dEnabled') }
+      : {}),
     waitlistEnabled: triState(fd, 'waitlistEnabled'),
     waitlistTrigger: parsed.data.waitlistTrigger === 'inherit' ? null : parsed.data.waitlistTrigger,
     selfServiceEnabled: triState(fd, 'selfServiceMode'),

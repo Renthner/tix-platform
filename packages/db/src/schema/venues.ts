@@ -20,6 +20,7 @@ import type {
   RowGeometry,
   SeatAttributes,
   SeatMapSettingsInput,
+  SeatView3d,
   SectionGeometry,
   SectionLabel,
 } from '@tix/shared';
@@ -131,6 +132,12 @@ export const seatMaps = pgTable(
       onDelete: 'set null',
     }),
     settings: jsonb('settings').$type<SeatMapSettingsInput>().notNull().default({}),
+    /**
+     * Optional 3D seat view scene (hall model asset, plan → world mapping, props), validated by
+     * `seatView3dSchema`. Not part of the editor document: it has its own save path. Changing it
+     * bumps `events.public_map_generation` of the events using this map (trigger).
+     */
+    view3d: jsonb('view_3d').$type<SeatView3d>(),
     /**
      * Incremented on every editor save – clients cache the rendered map by version and
      * reload it when a newer version is broadcast (edits during an ongoing sale).

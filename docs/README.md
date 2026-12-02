@@ -24,6 +24,7 @@ Every document exists in English (`NAME.md`) and German (`NAME.de.md`) side by s
 | --------------------- | --------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------- |
 | First steps           | From a fresh installation to the first published event                                  | [EN](guides/FIRST-STEPS.md) · [DE](guides/FIRST-STEPS.de.md)                     |
 | Seating plans         | Venue editor, wheelchair and companion seats, blocking, export/import, admission events | [EN](guides/SEATING-PLANS.md) · [DE](guides/SEATING-PLANS.de.md)                 |
+| 3D seat view          | Hall and chair models (GLB), calibration, stairs and 3D objects, export/import          | [EN](guides/SEAT-VIEW-3D.md) · [DE](guides/SEAT-VIEW-3D.de.md)                   |
 | Sales                 | Waiting room, access codes, order limits, discount codes, waiting list, cart timer      | [EN](guides/SALES.md) · [DE](guides/SALES.de.md)                                 |
 | Payments              | PayPal, bank transfer, bank reconciliation, clarification cases, dunning, refunds       | [EN](guides/PAYMENTS.md) · [DE](guides/PAYMENTS.de.md)                           |
 | Tickets and e-mails   | Ticket designer, Apple/Google Wallet, e-mail templates, ticket self-service             | [EN](guides/TICKETS-AND-EMAILS.md) · [DE](guides/TICKETS-AND-EMAILS.de.md)       |

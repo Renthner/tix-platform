@@ -117,8 +117,59 @@ export const elementGeometrySchema = z.discriminatedUnion('type', [
 ]);
 export type ElementGeometry = z.infer<typeof elementGeometrySchema>;
 
+/**
+ * Parameters of a STAIRS element (rect geometry: width = stair width, height = run length;
+ * rotation 0 climbs towards the top of the plan, i.e. towards the stage). Used by the 3D seat view.
+ */
+export const stairsStyleSchema = z
+  .object({
+    /** Total height the stairs climb, in metres. */
+    riseMetres: z.number().positive().max(20),
+    /**
+     * Number of treads built below the top surface (the top surface / stage is not built), so
+     * there are stepCount + 1 equal risers; omitted = derived from the rise (about 0.18 m per
+     * riser, the highest tread is the top surface).
+     */
+    stepCount: z.number().int().min(1).max(200).optional(),
+    /** Height of the floor the stairs start from, in metres (e.g. main deck for stairs to a balcony); omitted = hall floor. */
+    baseMetres: z.number().min(0).max(20).optional(),
+    handrails: z.boolean().optional(),
+    /** Colour of the steps in the 3D view (default black). */
+    color3d: hexColorSchema.optional(),
+    /** Colour of the top surface of each step (treads) in the 3D view; omitted = `color3d`. */
+    treadColor3d: hexColorSchema.optional(),
+  })
+  .strict();
+export type StairsStyle = z.infer<typeof stairsStyleSchema>;
+
+/**
+ * Parameters of a PROP_3D element: any 3D object (PA, FOH, instrument, podium …) placed on the plan.
+ * Rect geometry = footprint + rotation. The model's origin sits at the floor centre of the
+ * footprint; its front (glTF +Z) faces plan "up" at rotation 0 (+ `yawOffsetDeg`).
+ */
+export const prop3dStyleSchema = z
+  .object({
+    /** VENUE_MODEL media asset; null = none chosen yet (and always null in portable plan files). */
+    modelAssetId: z.uuid().nullable().default(null),
+    /** Height of the model's origin above the floor, metres. */
+    baseMetres: z.number().min(-100).max(1_000).default(0),
+    /** Uniform scale of the model. */
+    scale: z.number().min(0.001).max(1_000).default(1),
+    /** Extra rotation around the vertical axis on top of the element rotation, degrees. */
+    yawOffsetDeg: z.number().min(-360).max(360).default(0),
+    label: z.string().trim().max(120).optional(),
+  })
+  .strict();
+export type Prop3dStyle = z.infer<typeof prop3dStyleSchema>;
+
 export const elementStyleSchema = z
   .object({
+    /** STAIRS elements only. */
+    stairs: stairsStyleSchema.optional(),
+    /** PROP_3D elements only. */
+    prop3d: prop3dStyleSchema.optional(),
+    /** Do not draw the element in the 2D shop seating chart (editor + 3D view still show it). */
+    hiddenInShop2d: z.boolean().optional(),
     fill: hexColorSchema.optional(),
     stroke: hexColorSchema.optional(),
     strokeWidth: z.number().min(0).max(1_000).optional(),
@@ -134,6 +185,17 @@ export const elementStyleSchema = z
     symbolColor: hexColorSchema.optional(),
     /** Symbol size in canvas units (defaults to a size derived from the element). */
     symbolSize: z.number().positive().max(10_000).optional(),
+    /**
+     * Manual shift of the label in plan units, added to the default label position (rotates with
+     * rectangle / ellipse elements). When set the label is neither auto-shrunk nor clipped.
+     */
+    labelOffset: z
+      .object({
+        x: z.number().min(-100_000).max(100_000),
+        y: z.number().min(-100_000).max(100_000),
+      })
+      .strict()
+      .optional(),
   })
   .strict();
 export type ElementStyle = z.infer<typeof elementStyleSchema>;

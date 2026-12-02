@@ -113,6 +113,8 @@ const eventSettings = z.object({
   publicSaleStartsAt: nullableDate,
   saleEndsAt: nullableDate,
   seoNoindex: z.boolean().default(false),
+  /** 3D seat view switched on (the scene itself travels with the seating plan). */
+  seatView3dEnabled: z.boolean().default(false),
   waitlistEnabled: nullableBool,
   waitlistTrigger: z.enum(WAITLIST_TRIGGERS).nullable().default(null),
   heroImageKey: nullableKey,

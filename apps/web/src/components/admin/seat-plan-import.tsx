@@ -21,12 +21,16 @@ interface Summary {
   categories: { name: string; color: string }[];
   hasBackground: boolean;
   images: number;
+  models: number;
 }
 
 const KNOWN_ERRORS = new Set([
   'SEATMAP_FILE_INVALID',
   'SEATMAP_VERSION_UNSUPPORTED',
   'SEATMAP_FILE_TOO_LARGE',
+  'SEATMAP_MODEL_INVALID',
+  'SEATMAP_ARCHIVE_INVALID',
+  'SEATMAP_ARCHIVE_TOO_LARGE',
   'MEDIA_UNSUPPORTED_TYPE',
   'MEDIA_TOO_LARGE',
   'MEDIA_DIMENSIONS',
@@ -38,7 +42,7 @@ const KNOWN_ERRORS = new Set([
   'DEMO_MODE',
 ]);
 
-/** Upload a `.tixplan.json` file, preview what it contains and import it as a new master plan. */
+/** Upload a `.tixplan.json` / `.tixplan.zip` file, preview what it contains and import it as a new master plan. */
 export function SeatPlanImport({ venueId }: { venueId: string }) {
   const t = useTranslations('admin.venues.import');
   const router = useRouter();
@@ -106,7 +110,7 @@ export function SeatPlanImport({ venueId }: { venueId: string }) {
         <Input
           ref={input}
           type="file"
-          accept=".json,application/json"
+          accept=".zip,.json,application/zip,application/json"
           aria-label={t('file')}
           disabled={busy}
           onChange={(e) => void onPick(e.target.files?.[0] ?? null)}
@@ -126,6 +130,7 @@ export function SeatPlanImport({ venueId }: { venueId: string }) {
             <li>{t('summary.elements', { count: summary.elements })}</li>
             <li>{t('summary.symbols', { count: summary.symbols })}</li>
             <li>{summary.hasBackground ? t('summary.background') : t('summary.noBackground')}</li>
+            {summary.models > 0 && <li>{t('summary.models', { count: summary.models })}</li>}
           </ul>
           {summary.categories.length > 0 && (
             <p className="text-sm text-muted-foreground">

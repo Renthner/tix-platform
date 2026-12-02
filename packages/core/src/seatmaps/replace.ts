@@ -29,6 +29,7 @@ import {
   uploadPlanImages,
   writeEventSeatMap,
 } from './export-import';
+import { carryModelBytes } from './export-models';
 import { forgetSeatMapVersion } from './public';
 
 export type ReplaceSeatPlanSource =
@@ -139,7 +140,7 @@ export async function swapEventSeatPlan(
     let uploads: Awaited<ReturnType<typeof uploadPlanImages>> | null = null;
     if (input.source.kind === 'file') {
       requireCapability(ctx, 'storage');
-      file = seatMapFileSchema.parse(input.source.file);
+      file = carryModelBytes(input.source.file, seatMapFileSchema.parse(input.source.file));
       prepared = prepareSymbols(file.symbols);
       assertPlanStructure(file);
       uploads = await uploadPlanImages(ctx, file, input.userId, created);
@@ -286,6 +287,7 @@ export async function swapEventSeatPlan(
           file: file!,
           prepared,
           imageIds: uploads!.imageIds,
+          modelIds: uploads!.modelIds,
           backgroundAssetId: uploads!.backgroundAssetId,
           userId: input.userId,
           name,

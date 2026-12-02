@@ -10,8 +10,24 @@ import {
   seats,
   type Executor,
 } from '@tix/db';
+import type { SeatView3d } from '@tix/shared';
 import { and, asc, eq, isNull, sql } from 'drizzle-orm';
 import { sequential } from '../sequential';
+
+/** 3D scene config of the copy: section references follow the id map (unknown sections drop out). */
+function cloneView3d(view: SeatView3d | null, ids: ReadonlyMap<string, string>): SeatView3d | null {
+  if (!view) return null;
+  return {
+    ...view,
+    planToWorld: {
+      ...view.planToWorld,
+      sections: view.planToWorld.sections.flatMap((s) => {
+        const sectionId = ids.get(s.sectionId);
+        return sectionId ? [{ ...s, sectionId }] : [];
+      }),
+    },
+  };
+}
 
 /**
  * Deep-copies a seat map (master template → event copy, or event → event when an event is
@@ -79,6 +95,7 @@ export async function cloneSeatMap(
     canvasHeight: source.canvasHeight,
     backgroundAssetId: source.backgroundAssetId,
     settings: source.settings,
+    view3d: cloneView3d(source.view3d, ids),
   });
 
   const insertAll = async <T>(table: Parameters<Executor['insert']>[0], values: T[]) => {

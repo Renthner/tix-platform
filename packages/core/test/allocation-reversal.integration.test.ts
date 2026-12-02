@@ -94,7 +94,12 @@ describe.skipIf(!adminUrl || !redisUrl)('bank allocation reversal (integration)'
       firstName: 'Erika',
       lastName: 'Example',
       phone: '+49 6134 123456',
-      address: { street: 'Hauptstrasse 1', postalCode: '65462', city: 'Ginsheim', country: 'DE' },
+      address: {
+        street: 'Hauptstrasse 1',
+        postalCode: '12345',
+        city: 'Musterstadt',
+        country: 'DE',
+      },
       acceptTerms: true,
       expectedTotalGross: total,
       locale: 'en',

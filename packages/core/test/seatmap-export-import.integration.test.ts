@@ -203,6 +203,23 @@ describe.skipIf(!adminUrl || !redisUrl)('seat plan export / import (integration)
             },
             style: { symbolId: symbol.id, fill: '#333333' },
           },
+          {
+            id: randomUUID(),
+            type: 'STAIRS',
+            label: null,
+            geometry: {
+              type: 'rect',
+              x: 400,
+              y: 100,
+              width: 40,
+              height: 60,
+              rotation: 90,
+              cornerRadius: 0,
+            },
+            style: {
+              stairs: { riseMetres: 1.05, stepCount: 6, handrails: true, color3d: '#222222' },
+            },
+          },
         ],
         seats: [
           wheelchair,
@@ -227,10 +244,17 @@ describe.skipIf(!adminUrl || !redisUrl)('seat plan export / import (integration)
     const first = await exportSeatMap(ctx, sourceMapId, { appVersion: '1.2.3' });
     expect(first).toMatchObject({
       format: 'tix-seatmap',
-      version: 2,
+      version: 4,
       source: { appVersion: '1.2.3' },
     });
     expect(first.plan.seats).toHaveLength(4);
+    const stairs = first.plan.elements.find((e) => e.type === 'STAIRS');
+    expect(stairs?.style.stairs).toEqual({
+      riseMetres: 1.05,
+      stepCount: 6,
+      handrails: true,
+      color3d: '#222222',
+    });
     expect(first.symbols).toHaveLength(1);
     expect(first.background?.contentType).toBe('image/png');
     const json = JSON.stringify(first);
@@ -350,7 +374,7 @@ describe.skipIf(!adminUrl || !redisUrl)('seat plan export / import (integration)
     };
     expect(code(() => parseSeatMapFile('not json'))).toBe('SEATMAP_FILE_INVALID');
     expect(code(() => parseSeatMapFile('{"format":"other"}'))).toBe('SEATMAP_FILE_INVALID');
-    expect(code(() => parseSeatMapFile(JSON.stringify({ ...file, version: 3 })))).toBe(
+    expect(code(() => parseSeatMapFile(JSON.stringify({ ...file, version: 5 })))).toBe(
       'SEATMAP_VERSION_UNSUPPORTED',
     );
     expect(
@@ -358,9 +382,7 @@ describe.skipIf(!adminUrl || !redisUrl)('seat plan export / import (integration)
         parseSeatMapFile(JSON.stringify({ ...file, plan: { ...file.plan, seats: [{}] } })),
       ),
     ).toBe('SEATMAP_FILE_INVALID');
-    expect(code(() => parseSeatMapFile(' '.repeat(41 * 1024 * 1024)))).toBe(
-      'SEATMAP_FILE_TOO_LARGE',
-    );
+    // (the size cap is covered in seat-view-3d.integration.test.ts)
 
     // Dangling reference: seat points at an unknown row.
     const broken = {
@@ -485,6 +507,10 @@ describe.skipIf(!adminUrl || !redisUrl)('seat plan export / import (integration)
     // Without a matrix price the category has no tariff price → not sellable.
     const publicMap = await getPublicSeatMap(ctx, event);
     expect(publicMap.categories.map((c) => c.id)).toContain(cats[0]!.id);
+    // Stairs elements reach the shop with their parameters (the 3D view builds them).
+    const publicStairs = publicMap.elements.find((e) => e.type === 'STAIRS');
+    expect(publicStairs?.style.stairs?.riseMetres).toBe(1.05);
+    expect(publicStairs?.geometry).toMatchObject({ type: 'rect', rotation: 90 });
     expect(publicMap.ticketTypes.every((t) => t.prices[cats[0]!.id] === undefined)).toBe(true);
     expect(await handle.db.select().from(priceCategoryTicketTypes)).toHaveLength(0);
 

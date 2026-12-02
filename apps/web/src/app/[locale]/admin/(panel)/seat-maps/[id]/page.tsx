@@ -1,4 +1,4 @@
-import { getSeatMapMeta, listSymbols, loadSeatMapDocument } from '@tix/core';
+import { getSeatMapMeta, getSeatMapView3d, listSymbols, loadSeatMapDocument } from '@tix/core';
 import { events, priceCategories, venues } from '@tix/db';
 import { asc, eq } from 'drizzle-orm';
 import { getTranslations } from 'next-intl/server';
@@ -73,6 +73,15 @@ export default async function SeatMapEditorPage({
     colorize: s.colorize,
   }));
 
+  // Scale of the 3D view's default plan mapping (fits footprints of 3D objects to their model).
+  const view3d = await getSeatMapView3d({ db }, id);
+  const view3dScale = view3d
+    ? {
+        scaleX: view3d.planToWorld.default.scaleX,
+        scaleY: view3d.planToWorld.default.scaleY,
+      }
+    : undefined;
+
   // Content language: texts of blocks, elements and entrances (+ wheelchair / companion label texts).
   const baseLocale = await getBaseContentLocale();
   const editLocale = (await getEditLocale()) ?? baseLocale;
@@ -103,6 +112,7 @@ export default async function SeatMapEditorPage({
     <SeatMapEditorLoader
       translation={{ baseLocale, editLocale, options }}
       symbols={symbols}
+      view3dScale={view3dScale}
       seatMapId={id}
       kind={meta.kind}
       initialDocument={doc}

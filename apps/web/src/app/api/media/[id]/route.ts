@@ -3,16 +3,21 @@ import {
   getShopMediaAsset,
   loadMediaBytes,
   loadMediaVariantBytes,
+  streamMediaAsset,
   type MediaVariantRow,
 } from '@tix/core';
 import {
+  MEDIA_CACHE_ORIGINAL,
   MEDIA_VARIANT_MIME,
+  isModelMediaKind,
   isPublicMediaKind,
+  isPubliclyServedMediaKind,
   parseMediaVariantQuery,
   publicMediaCacheControl,
 } from '@tix/shared';
 import { adminForApi } from '@/server/auth';
 import { getCore } from '@/server/core';
+import { contentDisposition } from '@/lib/media-download';
 import { apiError, handle, uuidParam } from '@/server/http';
 
 export const dynamic = 'force-dynamic';
@@ -43,11 +48,13 @@ export async function GET(request: Request, { params }: { params: Promise<{ id: 
     const asset = await getShopMediaAsset(core, id.data);
     if (!asset) return apiError('NOT_FOUND', 'Not found', 404);
 
-    const isPublic = isPublicMediaKind(asset.kind);
+    // Images and 3D hall models (no variants for the latter) are served to everyone.
+    const isPublic = isPubliclyServedMediaKind(asset.kind);
+    const isImage = isPublicMediaKind(asset.kind);
     if (!isPublic && !(await adminForApi())) return apiError('NOT_FOUND', 'Not found', 404);
 
     let variant: MediaVariantRow | null = null;
-    if (wanted && isPublic) {
+    if (wanted && isImage) {
       variant = await findMediaVariant(core.db, asset.id, wanted.format, wanted.width);
     }
     const contentHash = asset.masterSha256 ?? asset.sha256;
@@ -58,12 +65,14 @@ export async function GET(request: Request, { params }: { params: Promise<{ id: 
       etag,
       'cache-control': !isPublic
         ? 'private, max-age=300, must-revalidate'
-        : publicMediaCacheControl({
-            variantRequested: wanted !== null,
-            variant,
-            requestedWidth: wanted?.width ?? null,
-            variantsProcessed: asset.variantsProcessedAt !== null,
-          }),
+        : !isImage
+          ? MEDIA_CACHE_ORIGINAL
+          : publicMediaCacheControl({
+              variantRequested: wanted !== null,
+              variant,
+              requestedWidth: wanted?.width ?? null,
+              variantsProcessed: asset.variantsProcessedAt !== null,
+            }),
       'x-content-type-options': 'nosniff',
       'content-security-policy': "default-src 'none'; sandbox",
       // Public images are embedded elsewhere on purpose: e-mail clients (webmail loads them
@@ -89,6 +98,19 @@ export async function GET(request: Request, { params }: { params: Promise<{ id: 
           'content-type': MEDIA_VARIANT_MIME[variant.format],
           'content-length': String(bytes.byteLength),
           'content-disposition': `${disposition}; filename="${fileName.replace(/\.[^.]*$/, '')}.${variant.format}"`,
+        },
+      });
+    }
+    if (isModelMediaKind(asset.kind)) {
+      // 3D models are large (up to 64 MiB) and fetched anonymously: stream, never buffer.
+      // `?download=1` sends them as an attachment under their original name (always `.glb`).
+      const model = await streamMediaAsset(core, asset);
+      return new Response(model.stream, {
+        headers: {
+          ...headers,
+          'content-type': model.mimeType,
+          'content-length': String(model.size),
+          'content-disposition': contentDisposition(disposition, asset.fileName, 'glb'),
         },
       });
     }

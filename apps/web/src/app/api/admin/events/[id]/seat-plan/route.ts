@@ -7,6 +7,7 @@ import { refreshShop } from '@/server/admin/shop-refresh';
 import { adminForApi } from '@/server/auth';
 import { getCore } from '@/server/core';
 import { apiError, assertSameOrigin, handle, uuidParam } from '@/server/http';
+import { withPlanUpload } from '@/server/plan-upload';
 
 export const dynamic = 'force-dynamic';
 
@@ -30,42 +31,60 @@ export async function POST(request: Request, { params }: Params) {
     if (!session) return apiError('FORBIDDEN', 'Not allowed', 403);
     assertSameOrigin(request);
     const eventId = uuidParam.parse((await params).id);
-    const declared = Number(request.headers.get('content-length') ?? 0);
-    if (declared > SEAT_MAP_FILE_MAX_BYTES + 64 * 1024) {
-      return apiError('SEATMAP_FILE_TOO_LARGE', 'The plan file is too large', 413);
-    }
-    const form = await request.formData().catch(() => null);
-    if (!form) return apiError('VALIDATION_FAILED', 'Invalid request', 422);
-    const input = fields.parse({
-      mode: form.get('mode'),
-      source: form.get('source'),
-      seatMapId: (form.get('seatMapId') as string | null) || undefined,
-    });
-    const core = getCore();
+    return withPlanUpload(request, session, async (form) => {
+      if (!form) return apiError('VALIDATION_FAILED', 'Invalid request', 422);
+      const input = fields.parse({
+        mode: form.get('mode'),
+        source: form.get('source'),
+        seatMapId: (form.get('seatMapId') as string | null) || undefined,
+      });
+      const core = getCore();
 
-    if (input.source === 'file') {
-      const file = form.get('file');
-      if (!(file instanceof File)) {
-        return apiError('SEATMAP_FILE_INVALID', 'The file is not a seat plan file', 422);
+      if (input.source === 'file') {
+        const file = form.get('file');
+        if (!(file instanceof File)) {
+          return apiError('SEATMAP_FILE_INVALID', 'The file is not a seat plan file', 422);
+        }
+        if (file.size > SEAT_MAP_FILE_MAX_BYTES) {
+          return apiError('SEATMAP_FILE_TOO_LARGE', 'The plan file is too large', 413);
+        }
+        const parsed = parseSeatMapFile(new Uint8Array(await file.arrayBuffer()));
+        if (input.mode === 'preview') {
+          return NextResponse.json(
+            { summary: summarizeSeatMapFile(parsed) },
+            { headers: { 'cache-control': 'no-store' } },
+          );
+        }
+        const result = await replaceEventSeatPlan(core, {
+          eventId,
+          source: { kind: 'file', file: parsed },
+          userId: session.userId,
+          // Audited in the transaction of the swap.
+          audit: (tx, r) =>
+            audit(tx, session, 'event.seatplan.replace', 'event', eventId, {
+              source: 'file',
+              seatMapId: r.seatMapId,
+              categoriesCreated: r.categoriesCreated,
+              unassignedSeats: r.unassignedSeats,
+              scannerEntrancesCleared: r.scannerEntrancesCleared,
+            }),
+        });
+        await refreshShop(eventTags(eventId)).catch(() => {});
+        return NextResponse.json(result, { headers: { 'cache-control': 'no-store' } });
       }
-      if (file.size > SEAT_MAP_FILE_MAX_BYTES) {
-        return apiError('SEATMAP_FILE_TOO_LARGE', 'The plan file is too large', 413);
+
+      if (input.mode === 'preview' || !input.seatMapId) {
+        return apiError('VALIDATION_FAILED', 'A plan is required', 422);
       }
-      const parsed = parseSeatMapFile(new Uint8Array(await file.arrayBuffer()));
-      if (input.mode === 'preview') {
-        return NextResponse.json(
-          { summary: summarizeSeatMapFile(parsed) },
-          { headers: { 'cache-control': 'no-store' } },
-        );
-      }
+      const seatMapId = input.seatMapId;
       const result = await replaceEventSeatPlan(core, {
         eventId,
-        source: { kind: 'file', file: parsed },
+        source: { kind: 'template', seatMapId: input.seatMapId },
         userId: session.userId,
-        // Audited in the transaction of the swap.
         audit: (tx, r) =>
           audit(tx, session, 'event.seatplan.replace', 'event', eventId, {
-            source: 'file',
+            source: 'template',
+            templateId: seatMapId,
             seatMapId: r.seatMapId,
             categoriesCreated: r.categoriesCreated,
             unassignedSeats: r.unassignedSeats,
@@ -74,27 +93,6 @@ export async function POST(request: Request, { params }: Params) {
       });
       await refreshShop(eventTags(eventId)).catch(() => {});
       return NextResponse.json(result, { headers: { 'cache-control': 'no-store' } });
-    }
-
-    if (input.mode === 'preview' || !input.seatMapId) {
-      return apiError('VALIDATION_FAILED', 'A plan is required', 422);
-    }
-    const seatMapId = input.seatMapId;
-    const result = await replaceEventSeatPlan(core, {
-      eventId,
-      source: { kind: 'template', seatMapId: input.seatMapId },
-      userId: session.userId,
-      audit: (tx, r) =>
-        audit(tx, session, 'event.seatplan.replace', 'event', eventId, {
-          source: 'template',
-          templateId: seatMapId,
-          seatMapId: r.seatMapId,
-          categoriesCreated: r.categoriesCreated,
-          unassignedSeats: r.unassignedSeats,
-          scannerEntrancesCleared: r.scannerEntrancesCleared,
-        }),
     });
-    await refreshShop(eventTags(eventId)).catch(() => {});
-    return NextResponse.json(result, { headers: { 'cache-control': 'no-store' } });
   });
 }

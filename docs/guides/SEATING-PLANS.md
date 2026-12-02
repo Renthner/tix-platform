@@ -106,13 +106,35 @@ selectable for a counter sale.
 
 ## Export and import
 
-- **Export** on a master plan downloads one `.tixplan.json` file with blocks, rows, seats,
-  elements, entrances, custom symbols and the background image. Price categories are exported as
-  name and colour.
+- **Export** on a master plan downloads a plan file with blocks, rows, seats, elements, entrances,
+  custom symbols and the background image. Price categories are exported as name and colour. The
+  export dialog has an **Include 3D models** option (on by default). With it the download is a
+  **ZIP archive** (`<name>.tixplan.zip`, file version 4) containing `plan.tixplan.json`, one
+  ordinary `.glb` file per distinct model in `models/` (named `<hash>-<name>.glb`, so you can
+  take a model out, edit it in a glTF editor and upload it again) and a `README.txt`. Without the
+  option, or when the plan uses no models, you get a small plain `.tixplan.json` file; models have
+  to be picked again after importing it.
+- **Import** accepts a ZIP archive (recognised by its content, not by its name), a plain JSON
+  file, and older files with base64-embedded models (version 3). The archive is checked before
+  anything is stored: only `plan.tixplan.json` and `models/*.glb` are accepted (no other names,
+  folders or `..`), every model must match its SHA-256 in the plan and be a valid GLB, and the
+  limits below apply. Limits: at most 400 archive entries, 300 models, 64 MB per model and **64 MB
+  of models in total**, 40 MB for the plan JSON, a compression ratio of at most 200:1 for large
+  entries; the upload itself is at most about 125 MB (JSON with base64 models) or 104 MiB (ZIP).
+  Every plan upload is processed one at a time per server process. The public demo only accepts
+  plans up to 40 MB without new models. If you use Cloudflare (Free / Pro), requests above 100 MB
+  are rejected there.
 - **Import seating plan** on a venue page adds the file as a new master plan; existing plans are
   never changed.
 - A whole event (settings, plan, prices, …) can be moved between installations – see
   [EVENT-TRANSFER.md](EVENT-TRANSFER.md).
+
+## 3D seat view
+
+A plan can carry a 3D scene (hall model, chair model, stairs and 3D objects) so that visitors can
+preview the view from their seat. Stairs and 3D objects are placed in this editor; see
+[3D seat view](SEAT-VIEW-3D.md) for preparing models and setting everything up. Any element can be
+hidden from the shop's 2D plan with **Hide in 2D shop plan**.
 
 ## Symbol library
 

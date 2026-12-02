@@ -140,6 +140,25 @@
     "remaining": "{count, plural, =0 {ausverkauft} one {# Platz frei} other {# Plätze frei}}",
     "keyboardHelp": "Saalplan. Mit den Pfeiltasten wechselst du zwischen den Plätzen; am Rand eines Blocks geht es in den benachbarten Block in dieser Richtung weiter. Pos1 und Ende springen an den Anfang oder das Ende einer Reihe, Strg plus Pos1 oder Ende zum ersten oder letzten Platz des Plans, Bild auf und Bild ab wechseln den Block. Enter oder die Leertaste wählt einen Platz aus oder gibt ihn frei (bei einem Stehplatzbereich öffnet sie ihn), Escape verlässt den Plan. Alternativ wählst du die Liste statt des Plans."
   },
+  "view3d": {
+    "hallButton": "3D-Ansicht der Halle",
+    "seatButton": "Blick von diesem Platz",
+    "seatAria": "Blick vom Platz: {item}",
+    "titleSeat": "Blick von {seat}",
+    "titleHall": "Die Halle in 3D",
+    "help": "Ein grober Eindruck der Halle. Ziehen zum Umschauen, mit mittlerer oder rechter Maustaste oder zwei Fingern bewegen, scrollen oder zoomen mit zwei Fingern, per Doppelklick an eine Stelle gehen oder Pfeiltasten / WASD und Plus / Minus nutzen.",
+    "fromSeat": "Vom Platz",
+    "overview": "Ganze Halle",
+    "loading": "3D-Ansicht wird geladen…",
+    "loadingPercent": "3D-Ansicht wird geladen… {percent} %",
+    "noWebgl": "Dein Browser oder Gerät kann die 3D-Ansicht nicht anzeigen. Du kannst deine Plätze trotzdem im Saalplan wählen.",
+    "loadFailed": "Die 3D-Ansicht konnte nicht geladen werden. Du kannst deine Plätze trotzdem im Saalplan wählen.",
+    "contextLost": "Die 3D-Ansicht wurde von deinem Gerät unterbrochen. Schließe sie und öffne sie erneut.",
+    "canvasLabel": "3D-Ansicht der Halle. Ziehen zum Drehen, mittlere oder rechte Maustaste zum Bewegen, scrollen zum Zoomen, WASD oder Pfeiltasten zum Gehen, Pos1 zum Zurücksetzen.",
+    "controlsHint": "Links: drehen · Mitte/Rechts: bewegen · Rad: zoomen · Doppelklick: hierhin",
+    "dismissHint": "Hinweis ausblenden",
+    "hint": "Nicht maßstabsgetreu. Die tatsächliche Aussicht kann leicht abweichen."
+  },
   "share": {
     "button": "Teilen",
     "copied": "Link in die Zwischenablage kopiert.",

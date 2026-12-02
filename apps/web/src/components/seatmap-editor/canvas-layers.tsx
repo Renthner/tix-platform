@@ -11,7 +11,13 @@ import type {
   SeatMapSettings,
 } from '@tix/shared';
 import type Konva from 'konva';
-import { elementLayout, entranceLayout, seatPlanLabel } from '@tix/shared';
+import {
+  elementLayout,
+  entranceLayout,
+  prop3dIconPaths,
+  seatPlanLabel,
+  stairsLayout,
+} from '@tix/shared';
 import { memo, type ReactNode } from 'react';
 import { Ellipse, Group, Image as KonvaImage, Line, Path, Rect, Shape, Text } from 'react-konva';
 import {
@@ -279,7 +285,8 @@ export const ElementNode = memo(function ElementNode({
     strokeWidth: selected ? 2.5 / scale : layout.strokeWidth,
     listening: false,
     perfectDrawEnabled: false,
-    dash: element.type === 'IMAGE' ? [6 / scale, 4 / scale] : undefined,
+    dash:
+      element.type === 'IMAGE' || element.style.hiddenInShop2d ? [6 / scale, 4 / scale] : undefined,
   };
 
   let shape: ReactNode = null;
@@ -330,6 +337,14 @@ export const ElementNode = memo(function ElementNode({
       break;
   }
 
+  // Stairs symbol: parallel step lines and an arrow up the stairs (same geometry as the shop).
+  const stairs = element.type === 'STAIRS' ? stairsLayout(g, element.style) : null;
+  const stairsLines = stairs
+    ? [...stairs.stepLines, stairs.arrow.shaft, stairs.arrow.head].map((pts) =>
+        pts.flatMap((p) => [p.x, p.y]),
+      )
+    : [];
+
   const image = symbol && layout.symbol ? getSymbolImage(symbol, layout.symbolColor) : null;
   const marker = layout.marker;
 
@@ -363,8 +378,36 @@ export const ElementNode = memo(function ElementNode({
 
   const center = layout.center;
   return (
-    <Group listening={false} opacity={element.style.opacity ?? 1}>
+    <Group
+      listening={false}
+      opacity={(element.style.opacity ?? 1) * (element.style.hiddenInShop2d ? 0.55 : 1)}
+    >
       {shape}
+      {element.type === 'PROP_3D' &&
+        prop3dIconPaths(g).map((pts, i) => (
+          <Line
+            key={`cube${i}`}
+            points={pts.flatMap((p) => [p.x, p.y])}
+            stroke={layout.stroke ?? undefined}
+            strokeWidth={1}
+            lineCap="round"
+            lineJoin="round"
+            listening={false}
+            perfectDrawEnabled={false}
+          />
+        ))}
+      {stairsLines.map((points, i) => (
+        <Line
+          key={i}
+          points={points}
+          stroke={layout.stroke ?? undefined}
+          strokeWidth={Math.max(1, layout.strokeWidth * 0.7)}
+          lineCap="round"
+          lineJoin="round"
+          listening={false}
+          perfectDrawEnabled={false}
+        />
+      ))}
       {pointFrame}
       <Group
         x={center?.x ?? 0}

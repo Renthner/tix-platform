@@ -211,10 +211,12 @@ describe('seat plan file', () => {
     source: { appVersion: '1' },
     plan: { name: 'P', canvasWidth: 500, canvasHeight: 300 },
   };
-  it('accepts version 1 and 2 files', () => {
+  it('accepts version 1 to 3 files', () => {
     expect(seatMapFileSchema.safeParse({ ...base, version: 1 }).success).toBe(true);
     expect(seatMapFileSchema.safeParse({ ...base, version: 2 }).success).toBe(true);
-    expect(seatMapFileSchema.safeParse({ ...base, version: 3 }).success).toBe(false);
+    expect(seatMapFileSchema.safeParse({ ...base, version: 3 }).success).toBe(true);
+    expect(seatMapFileSchema.safeParse({ ...base, version: 4 }).success).toBe(true);
+    expect(seatMapFileSchema.safeParse({ ...base, version: 5 }).success).toBe(false);
   });
 });
 

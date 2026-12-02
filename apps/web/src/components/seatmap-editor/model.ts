@@ -36,6 +36,8 @@ export type Tool =
   | 'row-arc'
   | 'table'
   | 'stage'
+  | 'stairs'
+  | 'prop3d'
   | 'text'
   | 'shape-rect'
   | 'shape-ellipse'
