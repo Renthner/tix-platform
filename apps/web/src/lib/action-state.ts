@@ -73,7 +73,14 @@ export type ActionState =
   | { status: 'idle' }
   | {
       status: 'success';
-      message?: 'saved' | 'created' | 'deleted' | 'reset' | 'published' | 'categoryActivated';
+      message?:
+        | 'saved'
+        | 'created'
+        | 'deleted'
+        | 'reset'
+        | 'published'
+        | 'categoryActivated'
+        | 'categoryOffered';
       at: number;
     }
   | {

@@ -1,6 +1,6 @@
 /**
- * Giving an inactive price-0 category (plan replace / import) a price activates it and offers it in
- * every tariff - against a real PostgreSQL (throwaway database).
+ * Giving a price-0 category (from a seating plan / import) its first price offers it in every
+ * tariff (and activates an inactive one) - against a real PostgreSQL (throwaway database).
  */
 import { randomUUID } from 'node:crypto';
 import { resolve } from 'node:path';
@@ -151,17 +151,29 @@ describe.skipIf(!adminUrl)('price category update (integration)', () => {
     expect(await offered(id)).toEqual([]);
   });
 
-  it('does nothing special while the price stays 0 or the category is active', async () => {
+  it('does nothing special while the price stays 0', async () => {
     const zero = await category('Zero', 0, false);
     expect((await update(zero, values({ name: 'Zero', basePrice: 0 })))?.activated).toBe(false);
     expect(await active(zero)).toBe(false);
     expect(await offered(zero)).toEqual([]);
+  });
 
-    const live = await category('Live', 0, true);
-    expect(
-      (await update(live, values({ name: 'Live', basePrice: 500, isActive: true })))?.activated,
-    ).toBe(false);
-    expect(await offered(live)).toEqual([]);
+  it('offers every tariff for an active price-0 category without matrix rows', async () => {
+    const id = await category('Live', 0, true);
+    const result = await update(id, values({ name: 'Live', basePrice: 500, isActive: true }));
+    expect(result).toMatchObject({ activated: false, offered: true });
+    expect(await active(id)).toBe(true);
+    expect(await offered(id)).toEqual(tariffs);
+  });
+
+  it('leaves an active price-0 category with some matrix rows alone', async () => {
+    const id = await category('Chosen', 0, true);
+    await handle.db
+      .insert(priceCategoryTicketTypes)
+      .values({ priceCategoryId: id, ticketTypeId: tariffs[0]!, priceOverride: 999 });
+    const result = await update(id, values({ name: 'Chosen', basePrice: 500, isActive: true }));
+    expect(result).toMatchObject({ activated: false, offered: false });
+    expect(await offered(id)).toEqual([tariffs[0]]);
   });
 
   it('returns null for an unknown category or one of another event', async () => {

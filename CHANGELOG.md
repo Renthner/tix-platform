@@ -8,6 +8,10 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html) with pre-r
 
 ## [Unreleased]
 
+### Fixed
+
+- Pricing: giving a price category its first base price now also offers it in all tariffs when it has no offers yet (e.g. categories taken from a seating plan when the event was created). Before, "Offered" had to be ticked by hand.
+
 ## [1.0.0-beta.5] - 2026-12-02
 
 Database migrations 0048, 0049, 0050 (3D seat view, stairs element, 3D object element). They add columns, enum values and triggers only and run automatically on start.

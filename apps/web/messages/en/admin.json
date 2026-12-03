@@ -64,7 +64,8 @@
     "deleted": "Deleted.",
     "reset": "The waiting room was reset.",
     "published": "The event is now published.",
-    "categoryActivated": "The category now has a price: it was activated and is offered in all tariffs."
+    "categoryActivated": "The category now has a price: it was activated and is offered in all tariffs.",
+    "categoryOffered": "The category now has a price: it is offered in all tariffs."
   },
   "errors": {
     "required": "This field is required.",

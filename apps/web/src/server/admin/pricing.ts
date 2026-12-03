@@ -110,6 +110,7 @@ export async function saveCategoryAction(
   };
   const { db } = getCore();
   let activated = false;
+  let offered = false;
   try {
     await withTransaction(db, async (tx) => {
       await lockEvent(tx, eventId);
@@ -117,9 +118,11 @@ export async function saveCategoryAction(
         const result = await updatePriceCategoryTx(tx, eventId, categoryId, values);
         if (!result) throw new Error('NOT_FOUND');
         activated = result.activated;
+        offered = result.offered;
         await audit(tx, session, 'pricecategory.update', 'price_category', categoryId, {
           ...result.values,
           ...(activated ? { autoActivated: true } : {}),
+          ...(offered ? { autoOffered: true } : {}),
         });
       } else {
         const [created] = await tx
@@ -146,7 +149,9 @@ export async function saveCategoryAction(
     throw err;
   }
   await refreshShop(eventTags(eventId));
-  return success(activated ? 'categoryActivated' : categoryId ? 'saved' : 'created');
+  if (activated) return success('categoryActivated');
+  if (offered) return success('categoryOffered');
+  return success(categoryId ? 'saved' : 'created');
 }
 
 export async function deleteCategoryAction(

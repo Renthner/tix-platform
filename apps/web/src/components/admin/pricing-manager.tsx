@@ -748,16 +748,18 @@ function MatrixForm({
   const [cells, setCells] = useState<Record<string, CellState>>(() =>
     Object.fromEntries(matrix.map((m) => [key(m.priceCategoryId, m.ticketTypeId), initialCell(m)])),
   );
-  // New categories / tariffs: the server adds their matrix cells (offered by default). Pick
-  // those up when the server data changes – without discarding unsaved edits of other cells.
+  // New categories / tariffs / first prices: the server adds matrix cells (offered by default).
+  // Pick those up when the server data changes – without discarding unsaved edits of other cells.
+  // A newly added cell also replaces a local unticked one (saving would delete it again).
   const [seenMatrix, setSeenMatrix] = useState(matrix);
   if (seenMatrix !== matrix) {
+    const known = new Set(seenMatrix.map((m) => key(m.priceCategoryId, m.ticketTypeId)));
     setSeenMatrix(matrix);
     setCells((all) => {
       const next = { ...all };
       for (const m of matrix) {
         const k = key(m.priceCategoryId, m.ticketTypeId);
-        if (!(k in next)) next[k] = initialCell(m);
+        if (!known.has(k) && !next[k]?.offered) next[k] = initialCell(m);
       }
       return next;
     });

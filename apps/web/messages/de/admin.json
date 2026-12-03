@@ -64,7 +64,8 @@
     "deleted": "Gelöscht.",
     "reset": "Der Warteraum wurde zurückgesetzt.",
     "published": "Die Veranstaltung ist jetzt veröffentlicht.",
-    "categoryActivated": "Die Kategorie hat jetzt einen Preis: Sie wurde aktiviert und in allen Tarifen angeboten."
+    "categoryActivated": "Die Kategorie hat jetzt einen Preis: Sie wurde aktiviert und in allen Tarifen angeboten.",
+    "categoryOffered": "Die Kategorie hat jetzt einen Preis: Sie wird in allen Tarifen angeboten."
   },
   "errors": {
     "required": "Dieses Feld ist erforderlich.",
