@@ -17,6 +17,9 @@ import {
   mediaAssets,
   orders,
   queueConfigs,
+  seatMapElements,
+  seatMapSections,
+  seatMaps,
   checkInLogs,
   scannerDevices,
   tickets,
@@ -25,7 +28,7 @@ import {
 import { runMigrations } from '@tix/db/migrate';
 import { seedReferenceData } from '@tix/db/seed';
 import { createSecretBox, generateKeyRingEntry, parseKeyRing } from '@tix/shared/server';
-import { eq, sql } from 'drizzle-orm';
+import { and, eq, sql } from 'drizzle-orm';
 import { Redis } from 'ioredis';
 import pg from 'pg';
 import { afterAll, afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
@@ -39,7 +42,10 @@ import {
   resolveSymbols,
   demoDatabaseState,
   getLegalLinks,
+  getPublicSeatMap,
+  getSeatMapView3d,
   getSetting,
+  isMediaAssetInUse,
   objectStorageFromEnv,
   paymentAvailabilityForEvents,
   seedDemo,
@@ -116,6 +122,67 @@ describe.skipIf(!adminUrl || !redisUrl)('public demo seed + demo mode (integrati
     await admin?.end();
     await redis?.quit();
   });
+
+  /** 3D hall on the template and on the plan copy of every seated event; 2D plan unchanged. */
+  async function expect3dHall(ctx: CoreContext): Promise<void> {
+    const assets = await ctx.db.select().from(mediaAssets);
+    const models = assets.filter((a) => a.kind === 'VENUE_MODEL');
+    expect(models).toHaveLength(10);
+    const assetOf = (file: string) => models.find((a) => a.fileName === file)!.id;
+    // Every model counts as "in use" in the media library (hall and chair only via view_3d).
+    for (const model of models) {
+      expect(await isMediaAssetInUse(ctx, model.id), model.fileName).toBe(true);
+    }
+
+    const all = await ctx.db
+      .select({
+        slug: events.slug,
+        mode: events.seatingMode,
+        enabled: events.seatView3dEnabled,
+        seatMapId: events.seatMapId,
+      })
+      .from(events);
+    for (const event of all) expect(event.enabled, event.slug).toBe(event.mode === 'SEATED');
+    const seated = all.filter((e) => e.mode === 'SEATED');
+    expect(seated).toHaveLength(6);
+
+    const [template] = await ctx.db
+      .select({ id: seatMaps.id })
+      .from(seatMaps)
+      .where(eq(seatMaps.kind, 'TEMPLATE'));
+    for (const mapId of [template!.id, ...seated.map((e) => e.seatMapId!)]) {
+      const view = (await getSeatMapView3d(ctx, mapId))!;
+      expect(view.modelAssetId).toBe(assetOf('hall.glb'));
+      expect(view.seatStyle.chairModelAssetId).toBe(assetOf('chair.glb'));
+      const [balcony] = await ctx.db
+        .select({ id: seatMapSections.id })
+        .from(seatMapSections)
+        .where(and(eq(seatMapSections.seatMapId, mapId), eq(seatMapSections.name, 'Balcony')));
+      expect(view.planToWorld.sections).toEqual([
+        expect.objectContaining({ sectionId: balcony!.id, floorY: 2.7 }),
+      ]);
+      const elements = await ctx.db
+        .select()
+        .from(seatMapElements)
+        .where(eq(seatMapElements.seatMapId, mapId));
+      const objects = elements.filter((e) => e.type === 'PROP_3D');
+      expect(objects).toHaveLength(14);
+      expect(elements.filter((e) => e.type === 'STAIRS')).toHaveLength(2);
+      for (const o of objects) {
+        expect(models.map((m) => m.id)).toContain(o.style.prop3d!.modelAssetId);
+      }
+      // The only new element drawn in the 2D shop plan is the sound desk.
+      expect(
+        elements
+          .filter((e) => (e.type === 'PROP_3D' || e.type === 'STAIRS') && !e.style.hiddenInShop2d)
+          .map((e) => e.label),
+      ).toEqual(['Sound desk']);
+    }
+
+    const [jazz] = await ctx.db.select().from(events).where(eq(events.slug, 'jazz-on-the-quay'));
+    const map = await getPublicSeatMap(ctx, jazz!, { fresh: true });
+    expect(map.view3d?.modelAssetId).toBe(assetOf('hall.glb'));
+  }
 
   it('seeds the complete demo once, then is a no-op; a reset (fresh database) seeds again', async () => {
     setDemoModeEnv(DEMO_ENV);
@@ -194,7 +261,9 @@ describe.skipIf(!adminUrl || !redisUrl)('public demo seed + demo mode (integrati
         oldest: sql<string>`(SELECT min(created_at) FROM ${orders})::text`,
       })
       .from(sql`(SELECT 1) x`);
-    expect(counts!.media).toBe(6);
+    // Logo, favicon, four covers and the ten 3D models of the hall.
+    expect(counts!.media).toBe(16);
+    await expect3dHall(ctx);
     expect(counts!.devices).toBe(3);
     expect(counts!.scans).toBe(first.checkIns);
     expect(counts!.tickets).toBe(first.tickets);
@@ -205,6 +274,8 @@ describe.skipIf(!adminUrl || !redisUrl)('public demo seed + demo mode (integrati
     const second = await seedDemo(ctx, { demoMode: true, manager, seed: 42 });
     expect(second.status).toBe('ALREADY_SEEDED');
     expect((await ctx.db.select({ id: orders.id }).from(orders)).length).toBe(ordersBefore);
+    expect((await ctx.db.select({ id: mediaAssets.id }).from(mediaAssets)).length).toBe(16);
+    await expect3dHall(ctx);
 
     // Reset = fresh database: seeds again.
     const afterReset = await freshContext();

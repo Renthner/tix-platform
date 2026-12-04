@@ -57,3 +57,5 @@ if (lazyWorkspaceModules.length > 0) {
 
 // Noto Sans for invoice/ticket PDFs: resolved at runtime from dist/fonts (or TIX_FONT_DIR).
 await cp('../../packages/core/assets/fonts', 'dist/fonts', { recursive: true });
+// 3D models of the demo hall: read by demo-seed only, from dist/demo-models.
+await cp('../../packages/core/assets/demo-models', 'dist/demo-models', { recursive: true });

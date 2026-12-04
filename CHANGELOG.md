@@ -8,6 +8,14 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html) with pre-r
 
 ## [Unreleased]
 
+## [1.0.0-beta.6] - 2026-12-04
+
+No database migration.
+
+### Added
+
+- The public demo seed now includes a fictional 3D hall: the seating plan of the demo venue has a hall model, a chair model, stage steps and 3D objects (all original work), and **View from this seat** is switched on for the seated demo events.
+
 ### Fixed
 
 - Pricing: giving a price category its first base price now also offers it in all tariffs when it has no offers yet (e.g. categories taken from a seating plan when the event was created). Before, "Offered" had to be ticked by hand.

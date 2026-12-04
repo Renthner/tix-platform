@@ -1,0 +1,326 @@
+{
+  "version": 1,
+  "hall": "hall.glb",
+  "chair": "chair.glb",
+  "view3d": {
+    "unitScale": 1,
+    "modelTransform": {
+      "x": 0,
+      "y": 0,
+      "z": 0,
+      "rotY": 0
+    },
+    "eyeHeight": 1.2,
+    "fov": {
+      "enabled": true,
+      "base": 65,
+      "referenceDistance": 3.3,
+      "narrowingPerMetre": 2.4,
+      "min": 25,
+      "max": 90
+    },
+    "lookAt": {
+      "x": 0,
+      "y": 1.9,
+      "z": -12.5
+    },
+    "planToWorld": {
+      "default": {
+        "scaleX": 0.02,
+        "scaleY": 0.025,
+        "rotation": 0,
+        "offsetX": -18.0,
+        "offsetZ": -16.0,
+        "floorY": 0
+      },
+      "sections": [
+        {
+          "section": "balcony",
+          "scaleX": 0.02,
+          "scaleY": 0.025,
+          "rotation": 0,
+          "offsetX": -18.0,
+          "offsetZ": -16.0,
+          "floorY": 2.7
+        }
+      ]
+    },
+    "props": [],
+    "seatStyle": {
+      "scale": 1,
+      "yOffset": 0,
+      "rotYOffset": 0,
+      "tint": null
+    }
+  },
+  "objects": [
+    {
+      "key": "stage",
+      "file": "stage.glb",
+      "label": {
+        "en": "Stage deck",
+        "de": "Bühnenpodest"
+      },
+      "x": 560.0,
+      "y": 69.75,
+      "width": 680.0,
+      "height": 140.5,
+      "rotation": 0,
+      "baseMetres": 0.0,
+      "scale": 1,
+      "yawOffsetDeg": 180,
+      "hiddenInShop2d": true
+    },
+    {
+      "key": "pa_left",
+      "file": "pa_speaker.glb",
+      "label": {
+        "en": "PA left",
+        "de": "PA links"
+      },
+      "x": 492.5,
+      "y": 177.4,
+      "width": 45.0,
+      "height": 29.2,
+      "rotation": 0,
+      "baseMetres": 0.0,
+      "scale": 1,
+      "yawOffsetDeg": -172,
+      "hiddenInShop2d": true
+    },
+    {
+      "key": "pa_right",
+      "file": "pa_speaker.glb",
+      "label": {
+        "en": "PA right",
+        "de": "PA rechts"
+      },
+      "x": 1262.5,
+      "y": 177.4,
+      "width": 45.0,
+      "height": 29.2,
+      "rotation": 0,
+      "baseMetres": 0.0,
+      "scale": 1,
+      "yawOffsetDeg": 172,
+      "hiddenInShop2d": true
+    },
+    {
+      "key": "drumkit",
+      "file": "drumkit.glb",
+      "label": {
+        "en": "Drum kit",
+        "de": "Schlagzeug"
+      },
+      "x": 847.5,
+      "y": 80.0,
+      "width": 105.0,
+      "height": 64.0,
+      "rotation": 0,
+      "baseMetres": 1.0,
+      "scale": 1,
+      "yawOffsetDeg": 180,
+      "hiddenInShop2d": true
+    },
+    {
+      "key": "keyboard",
+      "file": "keyboard.glb",
+      "label": {
+        "en": "Keyboard",
+        "de": "Keyboard"
+      },
+      "x": 1044.35,
+      "y": 134.0,
+      "width": 71.3,
+      "height": 20.0,
+      "rotation": 0,
+      "baseMetres": 1.0,
+      "scale": 1,
+      "yawOffsetDeg": 155,
+      "hiddenInShop2d": true
+    },
+    {
+      "key": "guitar",
+      "file": "guitar_stand.glb",
+      "label": {
+        "en": "Guitar",
+        "de": "Gitarre"
+      },
+      "x": 694.0,
+      "y": 125.9,
+      "width": 22.0,
+      "height": 20.2,
+      "rotation": 0,
+      "baseMetres": 1.0,
+      "scale": 1,
+      "yawOffsetDeg": -160,
+      "hiddenInShop2d": true
+    },
+    {
+      "key": "guitar_2",
+      "file": "guitar_stand.glb",
+      "label": {
+        "en": "Second guitar",
+        "de": "Zweite Gitarre"
+      },
+      "x": 764.0,
+      "y": 105.9,
+      "width": 22.0,
+      "height": 20.2,
+      "rotation": 0,
+      "baseMetres": 1.0,
+      "scale": 1,
+      "yawOffsetDeg": -172,
+      "hiddenInShop2d": true
+    },
+    {
+      "key": "mic_centre",
+      "file": "mic_stand.glb",
+      "label": {
+        "en": "Vocal microphone",
+        "de": "Gesangsmikrofon"
+      },
+      "x": 889.3,
+      "y": 162.95,
+      "width": 21.4,
+      "height": 24.5,
+      "rotation": 0,
+      "baseMetres": 1.0,
+      "scale": 1,
+      "yawOffsetDeg": 180,
+      "hiddenInShop2d": true
+    },
+    {
+      "key": "mic_left",
+      "file": "mic_stand.glb",
+      "label": {
+        "en": "Microphone left",
+        "de": "Mikrofon links"
+      },
+      "x": 739.3,
+      "y": 154.95,
+      "width": 21.4,
+      "height": 24.5,
+      "rotation": 0,
+      "baseMetres": 1.0,
+      "scale": 1,
+      "yawOffsetDeg": -168,
+      "hiddenInShop2d": true
+    },
+    {
+      "key": "mic_right",
+      "file": "mic_stand.glb",
+      "label": {
+        "en": "Microphone right",
+        "de": "Mikrofon rechts"
+      },
+      "x": 1049.3,
+      "y": 158.95,
+      "width": 21.4,
+      "height": 24.5,
+      "rotation": 0,
+      "baseMetres": 1.0,
+      "scale": 1,
+      "yawOffsetDeg": 168,
+      "hiddenInShop2d": true
+    },
+    {
+      "key": "monitor_centre",
+      "file": "stage_monitor.glb",
+      "label": {
+        "en": "Stage monitor",
+        "de": "Bühnenmonitor"
+      },
+      "x": 885.0,
+      "y": 188.8,
+      "width": 30.0,
+      "height": 19.2,
+      "rotation": 0,
+      "baseMetres": 1.0,
+      "scale": 1,
+      "yawOffsetDeg": 180,
+      "hiddenInShop2d": true
+    },
+    {
+      "key": "monitor_left",
+      "file": "stage_monitor.glb",
+      "label": {
+        "en": "Stage monitor left",
+        "de": "Bühnenmonitor links"
+      },
+      "x": 735.0,
+      "y": 184.8,
+      "width": 30.0,
+      "height": 19.2,
+      "rotation": 0,
+      "baseMetres": 1.0,
+      "scale": 1,
+      "yawOffsetDeg": -168,
+      "hiddenInShop2d": true
+    },
+    {
+      "key": "monitor_right",
+      "file": "stage_monitor.glb",
+      "label": {
+        "en": "Stage monitor right",
+        "de": "Bühnenmonitor rechts"
+      },
+      "x": 1045.0,
+      "y": 185.6,
+      "width": 30.0,
+      "height": 19.2,
+      "rotation": 0,
+      "baseMetres": 1.0,
+      "scale": 1,
+      "yawOffsetDeg": 168,
+      "hiddenInShop2d": true
+    },
+    {
+      "key": "mixing_desk",
+      "file": "mixing_desk.glb",
+      "label": {
+        "en": "Sound desk",
+        "de": "Mischpult"
+      },
+      "x": 846.0,
+      "y": 840.0,
+      "width": 108.0,
+      "height": 36.0,
+      "rotation": 0,
+      "baseMetres": 0.0,
+      "scale": 1,
+      "yawOffsetDeg": 0,
+      "hiddenInShop2d": false
+    }
+  ],
+  "stairs": [
+    {
+      "key": "stage_steps_left",
+      "x": 590,
+      "y": 210,
+      "width": 60,
+      "height": 44,
+      "rotation": 0,
+      "riseMetres": 1.0,
+      "stepCount": 4,
+      "baseMetres": 0,
+      "color3d": "#3a2a22",
+      "treadColor3d": "#8a5c38",
+      "hiddenInShop2d": true
+    },
+    {
+      "key": "stage_steps_right",
+      "x": 1150,
+      "y": 210,
+      "width": 60,
+      "height": 44,
+      "rotation": 0,
+      "riseMetres": 1.0,
+      "stepCount": 4,
+      "baseMetres": 0,
+      "color3d": "#3a2a22",
+      "treadColor3d": "#8a5c38",
+      "hiddenInShop2d": true
+    }
+  ]
+}

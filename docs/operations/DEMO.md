@@ -11,6 +11,9 @@ files plus a small **demo kit** (folder [`docker/demo`](../../docker/demo) of th
 - the fictional demo "Lindenhafen Live" (the data of the README screenshots): two venues, a curved
   seating plan, six shows (one tonight with check-ins running, one with a waiting-room lobby, one
   admission-only club night), orders over the last weeks, invoices, scanner devices,
+- a **3D seat view** of the fictional hall ("View from this seat" at the seated shows); the models
+  ship with the image and are original work of this project
+  ([`packages/core/assets/demo-models`](../../packages/core/assets/demo-models)),
 - **demo mode** (`TIX_DEMO_MODE=1`): banner, a published demo login, blocked actions, no real
   e-mails or payments,
 - an **automatic reset** (systemd timer): everything is wiped and seeded again, by default every
@@ -126,7 +129,7 @@ Using Cloudflare? Grey cloud (**DNS only**) is the simplest choice. With the ora
 ### 6. Download the files
 
 ```bash
-export TIX_VERSION=1.0.0-beta.5
+export TIX_VERSION=1.0.0-beta.6
 sudo mkdir -p /opt/tix-demo && sudo chown $USER: /opt/tix-demo && cd /opt/tix-demo   # root again in step 7
 curl -fLO https://github.com/Renthner/tix-platform/releases/download/v$TIX_VERSION/docker-compose.yml
 KIT=https://raw.githubusercontent.com/Renthner/tix-platform/v$TIX_VERSION/docker/demo

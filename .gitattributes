@@ -1,5 +1,6 @@
 * text=auto eol=lf
 *.png binary
+*.glb binary
 *.jpg binary
 *.jks binary
 *.keystore binary

@@ -29,6 +29,7 @@ import {
   type DemoAssets,
   type DemoContentOptions,
 } from './lindenhafen';
+import { loadDemoModels } from './models';
 
 /**
  * The complete "Lindenhafen Live" demo in one call (image command `tix demo-seed`, the README
@@ -156,7 +157,10 @@ async function ensureOwner(ctx: CoreContext, email: string): Promise<string> {
   return upsertAdmin(ctx, email, 'Demo owner', generateToken(24), ['SUPER_ADMIN']);
 }
 
-async function uploadArtwork(ctx: CoreContext, userId: string): Promise<DemoAssets> {
+async function uploadArtwork(
+  ctx: CoreContext,
+  userId: string,
+): Promise<Omit<DemoAssets, 'hall3d'>> {
   const art = await renderDemoArtwork();
   const upload = async (
     kind: 'LOGO' | 'EVENT_IMAGE',
@@ -173,6 +177,25 @@ async function uploadArtwork(ctx: CoreContext, userId: string): Promise<DemoAsse
     favicon: await upload('LOGO', art.favicon, 'lindenhafen-live-icon.png', 'Lindenhafen Live'),
     covers,
   };
+}
+
+/**
+ * 3D models of the demo hall. `userId` must be a super admin: demo mode blocks uploads of others.
+ */
+async function uploadModels(ctx: CoreContext, userId: string): Promise<DemoAssets['hall3d']> {
+  const { layout, files } = await loadDemoModels();
+  const modelIds = new Map<string, string>();
+  for (const [fileName, bytes] of files) {
+    const asset = await uploadMediaAsset(ctx, {
+      kind: 'VENUE_MODEL',
+      bytes,
+      fileName,
+      altText: `Hafenhalle 3D model ${fileName.replace('.glb', '')}`,
+      userId,
+    });
+    modelIds.set(fileName, asset.id);
+  }
+  return { layout, modelIds };
 }
 
 /** Order batches (slug filter, count, seed offset): a mixed batch, then per event. */
@@ -307,7 +330,10 @@ export async function seedDemo(
   const ownerId = await ensureOwner(ctx, ownerEmail);
 
   log('artwork');
-  const assets = await uploadArtwork(ctx, ownerId);
+  const artwork = await uploadArtwork(ctx, ownerId);
+
+  log('3D models');
+  const assets: DemoAssets = { ...artwork, hall3d: await uploadModels(ctx, ownerId) };
 
   log('settings, venues, seating plan, events');
   await seedDemoContent(

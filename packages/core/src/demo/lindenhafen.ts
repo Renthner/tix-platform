@@ -1,7 +1,7 @@
 /**
  * Content of the fictional "Lindenhafen Live" demo (README screenshots and public demo
- * installations): shop settings, two venues (a seated hall with a curved seating plan and a
- * club), five seated events and one admission-only event, price categories, tariffs, info boxes
+ * installations): shop settings, two venues (a seated hall with a curved seating plan and a 3D
+ * seat view, and a club), five seated events and one admission-only event, price categories, tariffs, info boxes
  * and EN + DE translations. Event dates are relative to "now" (the first show is tonight).
  *
  * Orchestrated by `seedDemo` (demo/seed.ts); nothing here checks whether the database is empty.
@@ -18,19 +18,23 @@ import {
 } from '@tix/db';
 import {
   layoutRowSeats,
+  type DocElement,
   type DocRow,
   type DocSeat,
   type DocSection,
   type SeatMapDocument,
+  type SeatView3dInput,
 } from '@tix/shared';
 import { invalidateShopCache } from '../cache/shop-cache';
 import { seedDemoLegalPages, type DemoLegalOptions } from './legal';
+import type { DemoLayout } from './models';
 import type { CoreContext } from '../context';
 import { saveContingent } from '../event-seating';
 import { afterSeatMapSaved } from '../seatmaps/after-save';
 import { cloneSeatMap } from '../seatmaps/clone';
 import { loadSeatMapDocument, saveSeatMapDocument } from '../seatmaps/document';
 import { insertEmptyEventSeatMap } from '../seatmaps/replace';
+import { setSeatMapView3d } from '../seatmaps/view3d';
 import { saveSecretSetting, saveSetting } from '../settings';
 
 const TZ = 'Europe/Berlin';
@@ -104,7 +108,87 @@ interface HallPlan {
   sections: Record<'left' | 'centre' | 'right' | 'balcony', string>;
 }
 
-function buildHafenhalle(version: number, symbols: Map<string, string>): HallPlan {
+/** 3D layout of the hall plus the media asset id of each of its model files. */
+interface Hall3d {
+  layout: DemoLayout;
+  modelIds: Map<string, string>;
+}
+
+function modelId(hall3d: Hall3d, file: string): string {
+  const id = hall3d.modelIds.get(file);
+  if (!id) throw new Error(`Demo model ${file} was not uploaded`);
+  return id;
+}
+
+/** Stage steps and 3D objects of the layout as plan elements. */
+function hall3dElements(hall3d: Hall3d, firstZIndex: number): DocElement[] {
+  const rect = (r: { x: number; y: number; width: number; height: number; rotation: number }) => ({
+    type: 'rect' as const,
+    x: r.x,
+    y: r.y,
+    width: r.width,
+    height: r.height,
+    rotation: r.rotation,
+    cornerRadius: 0,
+  });
+  const base = { sectionId: null, assetId: null };
+  const stairs = hall3d.layout.stairs.map((s): Omit<DocElement, 'zIndex'> => ({
+    ...base,
+    id: randomUUID(),
+    type: 'STAIRS',
+    label: null,
+    geometry: rect(s),
+    style: {
+      stairs: {
+        riseMetres: s.riseMetres,
+        stepCount: s.stepCount,
+        baseMetres: s.baseMetres,
+        color3d: s.color3d,
+        treadColor3d: s.treadColor3d,
+      },
+      hiddenInShop2d: s.hiddenInShop2d,
+    },
+    translations: {},
+  }));
+  const objects = hall3d.layout.objects.map((o): Omit<DocElement, 'zIndex'> => ({
+    ...base,
+    id: randomUUID(),
+    type: 'PROP_3D',
+    label: o.label.en,
+    geometry: rect(o),
+    style: {
+      prop3d: {
+        modelAssetId: modelId(hall3d, o.file),
+        baseMetres: o.baseMetres,
+        scale: o.scale,
+        yawOffsetDeg: o.yawOffsetDeg,
+      },
+      hiddenInShop2d: o.hiddenInShop2d,
+    },
+    translations: { de: { label: o.label.de } },
+  }));
+  return [...stairs, ...objects].map((e, i) => ({ ...e, zIndex: firstZIndex + i }));
+}
+
+/** The layout's 3D scene with the asset ids and the real ids of the plan sections. */
+function hall3dView(hall3d: Hall3d, sections: HallPlan['sections']): SeatView3dInput {
+  const { view3d, hall, chair } = hall3d.layout;
+  return {
+    ...view3d,
+    modelAssetId: modelId(hall3d, hall),
+    seatStyle: { ...view3d.seatStyle, chairModelAssetId: modelId(hall3d, chair) },
+    planToWorld: {
+      default: view3d.planToWorld.default,
+      sections: view3d.planToWorld.sections.map(({ section: key, ...transform }) => {
+        const sectionId = sections[key as keyof HallPlan['sections']];
+        if (!sectionId) throw new Error(`Demo layout names an unknown section: ${key}`);
+        return { sectionId, ...transform };
+      }),
+    },
+  };
+}
+
+function buildHafenhalle(version: number, symbols: Map<string, string>, hall3d: Hall3d): HallPlan {
   const SPACING = 26;
   const sectionIds = {
     left: randomUUID(),
@@ -360,6 +444,7 @@ function buildHafenhalle(version: number, symbols: Map<string, string>): HallPla
         translations: { de: { label: de } },
         zIndex: 5 + i,
       })),
+      ...hall3dElements(hall3d, 10),
     ],
   };
   return { doc, sections: sectionIds };
@@ -538,6 +623,8 @@ export interface DemoAssets {
   logo: string;
   favicon?: string;
   covers: Record<string, string>;
+  /** 3D seat view of the seated hall (layout + uploaded model assets). */
+  hall3d: Hall3d;
 }
 
 export interface DemoContentOptions {
@@ -766,10 +853,12 @@ export async function seedDemoContent(
       canvasHeight: 1260,
     })
     .returning();
-  const plan = buildHafenhalle(template!.version, symbols);
+  const plan = buildHafenhalle(template!.version, symbols, assets.hall3d);
   const saved = await saveSeatMapDocument(db, template!.id, plan.doc, null);
   if (!saved.ok) throw new Error(`Template save failed: ${JSON.stringify(saved.error)}`);
-  log(`Hafenhalle plan: ${plan.doc.seats.length} seats`);
+  // Before the events are created: their plan copies take the scene over from the template.
+  await setSeatMapView3d(ctx, template!.id, hall3dView(assets.hall3d, plan.sections));
+  log(`Hafenhalle plan: ${plan.doc.seats.length} seats, 3D seat view`);
 
   for (const spec of seatedEvents(options.demoMode))
     log(await createSeatedEvent(ctx, spec, hall!.id, template!.id, taxRateId, assets));
@@ -835,6 +924,7 @@ async function createSeatedEvent(
       taxRateId,
       heroImageAssetId: assets.covers[spec.cover] ?? null,
       orphanSeatRuleEnabled: true,
+      seatView3dEnabled: true,
       shopSortOrder: spec.sortOrder,
       publicSaleStartsAt: spec.publicSaleStartsAt ?? null,
       infoBoxes: boxes,
