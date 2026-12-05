@@ -99,7 +99,7 @@ services:
   redis:
     # >= 8.4 is required for aof-load-corrupt-tail-max-size. Redis cannot read data written by a
     # newer version: never lower this tag on an installation that already ran.
-    image: redis:8.10-alpine
+    image: redis:8.12-alpine
     restart: unless-stopped
     security_opt:
       - no-new-privileges:true
