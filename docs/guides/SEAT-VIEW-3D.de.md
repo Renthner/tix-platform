@@ -54,8 +54,27 @@ stellt sie an den Plätzen des Plans auf.
    löschen, Beleuchtung bei Bedarf in Texturen einbrennen, Texturen auf 1024 px verkleinern.
 5. Exportiere mit **Datei, Exportieren, glTF 2.0 (.glb)**:
    - Format: **glTF Binär (.glb)**
-   - Einbeziehen: nur, was du brauchst (keine Kameras, keine Lichter; die Ansicht hat eine eigene
-     Beleuchtung)
+   - Einbeziehen: nur, was du brauchst (keine Kameras). Die Ansicht hat eine eigene Beleuchtung;
+     Lichter brauchst du nur für eigene Effekte (Daten, Beleuchtung, **Punktuelle Lichter** an).
+     Sie wirken im Hallenmodell und in Objekten des 3D-Editors, nicht in Stühlen und nicht in
+     3D-Objekten des 2D-Editors.
+   - Optional: Soll ein Objekt (samt Kindobjekten und Lichtern) in der Ansicht des ganzen Saals
+     verschwinden, am Platz aber sichtbar sein, zum Beispiel Lichtkegel unter einer ausgeblendeten
+     Decke, gib ihm die boolesche benutzerdefinierte Eigenschaft `hideInOverview` = true und
+     exportiere mit **Benutzerdefinierte Eigenschaften** an (nur Hallenmodell und Objekte des
+     3D-Editors).
+   - Optional: Bühnenlicht-Effekte. Gib einem **Material** die benutzerdefinierte Eigenschaft
+     `effect` mit `beam` (ein Kegel mit glatten Normalen; läuft an den Rändern weich aus), `glow`
+     (ein flacher Lichtfleck) oder `halo` (ein zur Kamera gedrehter Schein um eine Linse: alle vier
+     Eckpunkte auf der Linsenmitte, erste UV-Map = Eckenversatz in Metern, zweite UV-Map = Ecke von
+     -1 bis 1). Die Farbe ist die Emission des Materials, die Deckkraft kommt aus dem Alpha des
+     ersten Farbattributs, das das Netz haben muss. Diese Effekte werden additiv gezeichnet und
+     kosten sehr wenig; selbst beleuchten sie nichts. Die Halo-Werte werden so gelesen, wie sie in
+     der glTF-Datei stehen; Blenders Export spiegelt V, trage dort also `1 - v` ein. Die Geometrie
+     von Kegeln und Lichtflecken zählt zur Größe, auf die ein Modell im 3D-Editor angepasst wird.
+   - Echte Lichter kosten pro Pixel. Hallenmodell und Objekte des 3D-Editors nutzen zusammen
+     höchstens 32 Punkt- und Spotlichter, auf Telefonen, Tablets und schwachen Grafikchips nur
+     sechs (zuerst die Halle, dann die Objekte). Exportiere also die wichtigen zuerst.
    - Transformation: **+Y oben** (Standard). Prüfe das Ergebnis in der Vorschau der
      Medienbibliothek.
    - Netz: **Modifikatoren anwenden** an; **Kompression (Draco): aus**
@@ -80,7 +99,9 @@ Veranstaltung) und wähle **3D-Ansicht**. Die Seite hat folgende Abschnitte und 
 Live-Vorschau (ganzer Saal oder von einem gewählten Platz):
 
 1. **Hallenmodell:** die GLB wählen, **Meter pro Modelleinheit** setzen und bei Bedarf Position
-   (X, Y, Z) und Drehung des Modells.
+   (X, Y, Z) und Drehung des Modells. Die **Grundhelligkeit** (0,05 bis 1,5, Standard 1) skaliert
+   die eigene Beleuchtung der Ansicht: Mit kleineren Werten dunkelst du den Saal für die Stimmung
+   ab, damit leuchtende (emissive) Materialien und Lichter deiner Modelle hervortreten.
 2. **Plan zur Halle:** wie Plan-Pixel zu Metern im Saal werden. Die Standard-Zuordnung ist 0,01 Meter
    pro Pixel (ein Plan-Pixel ist ein Zentimeter) ohne Versatz. Jeder Block kann eine **eigene
    Zuordnung** haben, zum Beispiel ein Balkon auf anderer Höhe (**Bodenhöhe**).

@@ -1213,6 +1213,8 @@
       "hall": "Hallenmodell (GLB)",
       "unitScale": "Meter pro Modelleinheit",
       "unitScaleHint": "1 für Modelle in Metern, 0,01 für Zentimeter, 0,001 für Millimeter.",
+      "baseLight": "Grundhelligkeit",
+      "baseLightHint": "Faktor von 0,05 bis 1,5; 1 ist der Standard. Kleinere Werte dunkeln den Saal ab, damit leuchtende Materialien und Lichter aus deinen Modellen hervortreten.",
       "x": "Position X (m)",
       "y": "Position Y (m)",
       "z": "Position Z (m)",

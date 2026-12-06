@@ -25,6 +25,7 @@ import {
   eventFileSchema,
   isBlankText,
   normalizePageLayout,
+  omitDefaultBaseLight,
   seatMapFileSchema,
   ticketLayoutSchema,
   type EventFile,
@@ -384,7 +385,9 @@ export async function exportEvent(
     symbols,
     images,
   };
-  return eventFileSchema.parse(file);
+  const parsed = eventFileSchema.parse(file);
+  // The parse fills schema defaults into the embedded plan again.
+  return { ...parsed, seatPlan: parsed.seatPlan && omitDefaultBaseLight(parsed.seatPlan) };
 }
 
 // ─── Parse ──────────────────────────────────────────────────────────────────

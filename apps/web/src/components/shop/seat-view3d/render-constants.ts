@@ -21,4 +21,10 @@ export const VIEW3D_RENDER = {
   markerSelectedFactor: 1.9,
   /** Ring on the floor around the own selection (relative to the larger footprint side). */
   ringScale: 1.7,
+  /**
+   * Point / spot lights kept from all models of a scene together (hall first, then the props, in
+   * node order). Too many of them make the lit shaders fail to compile.
+   */
+  maxModelLights: 32,
+  maxModelLightsWeak: 6,
 } as const;

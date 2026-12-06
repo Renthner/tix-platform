@@ -22,6 +22,8 @@ const size = z.number().positive().max(1_000);
 
 export const VIEW3D_MAX_SECTIONS = 500;
 export const VIEW3D_MAX_PROPS = 200;
+/** Bounds of `baseLight`, the factor on the viewer's built-in lights. */
+export const VIEW3D_BASE_LIGHT = { min: 0.05, max: 1.5 } as const;
 
 const vec3 = z.strictObject({ x: metres, y: metres, z: metres });
 
@@ -126,6 +128,11 @@ function view3dShape<S extends z.ZodType<string>>(sectionId: S) {
         rotY: degrees.default(0),
       })
       .prefault({}),
+    /**
+     * Factor on the viewer's built-in lights only (environment, hemisphere, sun, fill); below 1
+     * darkens the hall so that emissive materials and lights of the models stand out.
+     */
+    baseLight: z.number().min(VIEW3D_BASE_LIGHT.min).max(VIEW3D_BASE_LIGHT.max).default(1),
     /** Eye height above the seat's floor (metres). */
     eyeHeight: z.number().min(0.2).max(5).default(1.2),
     /** Default first-person fov by seat distance. */

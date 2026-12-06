@@ -27,6 +27,7 @@ import * as THREE from 'three';
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
 import type { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { createGlbLoader } from './glb-loader';
+import { applyLightEffects, isLightEffect, limitModelLights } from './light-effects';
 import { VIEW3D_RENDER } from './render-constants';
 
 /** Seat data the viewer needs (a subset of `PublicSeat`, also fed from the admin editor document). */
@@ -142,7 +143,12 @@ export class SeatViewEngine {
   private shadowMesh: THREE.InstancedMesh | null = null;
   private chairBox: ChairBox = { cx: 0, cz: 0, w: 0.5, d: 0.5, topY: 0.9, topZ: 0 };
   private envTexture: THREE.Texture | null = null;
+  /** Built-in lights with their intensity at `baseLight` 1 (lights of models are not listed). */
+  private baseLights: { light: THREE.Light; intensity: number }[] = [];
   private maxAniso = 1;
+  /** Phones / tablets and GPUs with few shader uniforms: fewer lights from models. */
+  private weakGpu = false;
+  private hallLights = 0;
   private glowMaterials: THREE.Material[] = [];
   private looks: SeatLook3d[] = [];
   private seatMatrices: THREE.Matrix4[] = [];
@@ -189,6 +195,9 @@ export class SeatViewEngine {
     renderer.toneMappingExposure = VIEW3D_RENDER.exposure;
     renderer.shadowMap.enabled = false;
     this.maxAniso = renderer.capabilities.getMaxAnisotropy();
+    this.weakGpu =
+      renderer.capabilities.maxFragmentUniforms < 512 ||
+      window.matchMedia('(pointer: coarse)').matches;
     const canvas = renderer.domElement;
     canvas.style.cssText = 'display:block;width:100%;height:100%;touch-action:none;outline:none';
     canvas.tabIndex = 0;
@@ -209,7 +218,6 @@ export class SeatViewEngine {
     });
     pmrem.dispose();
     this.scene.environment = this.envTexture;
-    this.scene.environmentIntensity = VIEW3D_RENDER.environmentIntensity;
     const hemi = new THREE.HemisphereLight(
       VIEW3D_RENDER.hemiSky,
       VIEW3D_RENDER.hemiGround,
@@ -219,6 +227,8 @@ export class SeatViewEngine {
     sun.position.set(30, 60, 20);
     const fill = new THREE.DirectionalLight(0xdbe6ff, VIEW3D_RENDER.fillIntensity);
     fill.position.set(-30, 25, -40);
+    this.baseLights = [hemi, sun, fill].map((light) => ({ light, intensity: light.intensity }));
+    this.applyBaseLight(1);
     this.scene.add(
       hemi,
       sun,
@@ -255,6 +265,15 @@ export class SeatViewEngine {
 
   get canvas(): HTMLCanvasElement {
     return this.renderer.domElement;
+  }
+
+  /**
+   * Scales the built-in lights only. The tone mapping exposure stays untouched: it would also
+   * darken emissive materials and the lights that models bring along.
+   */
+  private applyBaseLight(factor: number) {
+    this.scene.environmentIntensity = VIEW3D_RENDER.environmentIntensity * factor;
+    for (const { light, intensity } of this.baseLights) light.intensity = intensity * factor;
   }
 
   // ── Loading ────────────────────────────────────────────────────────────────
@@ -309,7 +328,10 @@ export class SeatViewEngine {
       p = this.fetchGlb(id).then(async (buf) => {
         const gltf = await this.loader.parseAsync(buf, '');
         if (this.disposed) disposeObject(gltf.scene);
-        else this.enhanceTextures(gltf.scene);
+        else {
+          this.enhanceTextures(gltf.scene);
+          applyLightEffects(gltf.scene);
+        }
         return gltf.scene;
       });
       // A failed asset may be retried by the next config.
@@ -351,6 +373,7 @@ export class SeatViewEngine {
     this.input = input;
     this.showGrid = opts.showGrid ?? false;
     const { cfg } = input;
+    this.applyBaseLight(cfg.baseLight ?? 1);
     const ids = new Set<string>();
     if (cfg.modelAssetId) ids.add(cfg.modelAssetId);
     if (cfg.seatStyle.chairModelAssetId) ids.add(cfg.seatStyle.chairModelAssetId);
@@ -413,7 +436,23 @@ export class SeatViewEngine {
     this.hallHolder.rotation.set(0, m.rotY * DEG, 0);
     this.hallHolder.scale.setScalar(cfg.unitScale);
     this.hallHolder.updateMatrixWorld(true);
+    this.hallLights = hall ? limitModelLights(hall, this.lightBudget()) : 0;
     this.updateHallVisibility();
+  }
+
+  private lightBudget(): number {
+    return this.weakGpu ? VIEW3D_RENDER.maxModelLightsWeak : VIEW3D_RENDER.maxModelLights;
+  }
+
+  /**
+   * glTF opt-in: a node with extras `hideInOverview: true` (in `userData`) is not drawn in the
+   * overview, including its children and their lights. Always writes `visible` both ways: a cached
+   * model (and a clone of it) may still carry the state of the other mode.
+   */
+  private applyOverviewHidden(root: THREE.Object3D) {
+    root.traverse((o) => {
+      if (o.userData.hideInOverview === true) o.visible = this.mode !== 'overview';
+    });
   }
 
   /**
@@ -425,6 +464,7 @@ export class SeatViewEngine {
    */
   private updateHallVisibility() {
     const hall = this.hallHolder;
+    this.applyOverviewHidden(hall);
     this.hallMeshes = [];
     if (!hall.children.length) return;
     hall.updateMatrixWorld(true);
@@ -442,7 +482,8 @@ export class SeatViewEngine {
       this.hallMeshes.push({ mesh, box, ceiling: box.min.y > cut, panel: thin < 0.5 && wide > 2 });
       const materials = Array.isArray(mesh.material) ? mesh.material : [mesh.material];
       for (const m of materials) {
-        if (!m) continue;
+        // Light effects stay double-sided: seen from one side only they would fall apart.
+        if (!m || isLightEffect(mesh)) continue;
         if (!this.hallSides.has(m)) this.hallSides.set(m, m.side);
         const original = this.hallSides.get(m)!;
         const side =
@@ -469,7 +510,7 @@ export class SeatViewEngine {
     for (const h of this.hallMeshes) {
       let visible = true;
       if (overview) {
-        visible = !h.ceiling;
+        visible = !h.ceiling && h.mesh.userData.hideInOverview !== true;
         if (
           visible &&
           h.panel &&
@@ -685,6 +726,7 @@ export class SeatViewEngine {
         }
       });
     }
+    let lightsLeft = this.lightBudget() - this.hallLights;
     for (const p of cfg.props) {
       const holder = new THREE.Group();
       holder.position.set(p.position.x, p.position.y, p.position.z);
@@ -693,6 +735,11 @@ export class SeatViewEngine {
       const model = p.kind === 'model' && p.assetId ? loaded.get(p.assetId) : null;
       if (model) {
         const clone = model.clone(true);
+        lightsLeft -= limitModelLights(clone, lightsLeft);
+        // three clones a spot / directional light's target detached from the scene: re-attach it.
+        clone.traverse((o) => {
+          if (o instanceof THREE.SpotLight || o instanceof THREE.DirectionalLight) o.add(o.target);
+        });
         const box = new THREE.Box3().setFromObject(clone);
         const dims = box.getSize(new THREE.Vector3());
         const wrap = new THREE.Group();
@@ -716,6 +763,7 @@ export class SeatViewEngine {
       }
       this.propsGroup.add(holder);
     }
+    this.applyOverviewHidden(this.propsGroup);
   }
 
   /** All steps (and handrails) of all STAIRS elements as ONE instanced box mesh. */
@@ -878,6 +926,7 @@ export class SeatViewEngine {
     if (this.mode === mode) return;
     this.mode = mode;
     this.updateHallVisibility();
+    this.applyOverviewHidden(this.propsGroup);
     this.applyFocusVisibility();
     this.resetCamera(false);
     this.invalidate();
@@ -1013,7 +1062,8 @@ export class SeatViewEngine {
     const input = this.input!;
     const seat =
       (this.focusId ? input.seats[this.seatIndex.get(this.focusId) ?? -1] : undefined) ??
-      input.seats[0];
+      // Not seats[0]: their order is arbitrary and would turn the overview towards any corner.
+      centralSeat(input.seats);
     if (!seat) return null;
     const pose = firstPersonPose(input.cfg, seat, input.stagePlan);
     return { pose, base: lookAngles(pose.position, pose.target) };
@@ -1157,7 +1207,9 @@ export class SeatViewEngine {
       for (let n = o; n; n = n.parent) if (!n.visible) return false;
       return true;
     };
-    const hit = ray.intersectObjects(roots, true).find((h) => visible(h.object));
+    const hit = ray
+      .intersectObjects(roots, true)
+      .find((h) => visible(h.object) && !isLightEffect(h.object));
     return hit ? hit.point.clone() : this.groundPointAt(clientX, clientY);
   }
 
@@ -1486,6 +1538,19 @@ export class SeatViewEngine {
     this.renderer.forceContextLoss();
     this.renderer.domElement.remove();
   }
+}
+
+/** The seat closest to the middle of all seats (plan coordinates). */
+function centralSeat<T extends { x: number; y: number }>(seats: readonly T[]): T | undefined {
+  const x = seats.reduce((sum, s) => sum + s.x, 0) / seats.length;
+  const y = seats.reduce((sum, s) => sum + s.y, 0) / seats.length;
+  let best: T | undefined;
+  let min = Infinity;
+  for (const s of seats) {
+    const d = (s.x - x) ** 2 + (s.y - y) ** 2;
+    if (d < min) [best, min] = [s, d];
+  }
+  return best;
 }
 
 /** Releases geometries, materials and their textures of a loaded glTF scene. */

@@ -21,6 +21,7 @@ import {
   seatMapDocumentSchema,
   type PlanSeatView3d,
   type SeatView3d,
+  omitDefaultBaseLight,
   seatMapFileSchema,
   type MediaAssetKind,
   type PlanImage,
@@ -326,7 +327,7 @@ async function buildSeatMapExport(
     ...(exporter?.models.length ? { models: exporter.models } : {}),
   };
   return {
-    file: seatMapFileSchema.parse(file),
+    file: omitDefaultBaseLight(seatMapFileSchema.parse(file)),
     modelFiles: exporter?.files ?? new Map<string, Uint8Array>(),
   };
 }

@@ -5,6 +5,7 @@ import {
   isMediaKindAllowed,
   isPubliclyServedMediaKind,
   mediaKindsFor,
+  omitDefaultBaseLight,
   planSeatView3dSchema,
   seatMapFileSchema,
   seatView3dSchema,
@@ -28,6 +29,7 @@ describe('seatView3dSchema', () => {
     expect(v).toMatchObject({
       modelAssetId: null,
       unitScale: 1,
+      baseLight: 1,
       eyeHeight: 1.2,
       lookAt: null,
       modelTransform: { x: 0, y: 0, z: 0, rotY: 0 },
@@ -53,6 +55,17 @@ describe('seatView3dSchema', () => {
     const props = Array.from({ length: VIEW3D_MAX_PROPS + 1 }, (_, i) => box(`p${i}`));
     expect(seatView3dSchema.safeParse({ props }).success).toBe(false);
     expect(seatView3dSchema.safeParse({ props: props.slice(0, 3) }).success).toBe(true);
+  });
+
+  it('bounds the base brightness, in stored and plan-file form', () => {
+    for (const schema of [seatView3dSchema, planSeatView3dSchema]) {
+      expect(schema.parse({}).baseLight).toBe(1);
+      expect(schema.parse({ baseLight: 0.05 }).baseLight).toBe(0.05);
+      expect(schema.parse({ baseLight: 1.5 }).baseLight).toBe(1.5);
+      for (const baseLight of [0, 0.04, 1.51, '1', null]) {
+        expect(schema.safeParse({ baseLight }).success).toBe(false);
+      }
+    }
   });
 
   it('rejects duplicate sections and prop ids; only model props carry an asset', () => {
@@ -126,6 +139,22 @@ describe('seat map file with a 3D scene', () => {
     const parsed = seatMapFileSchema.parse(withView);
     expect(parsed.view3d?.planToWorld.sections[0]?.sectionId).toBe('s1');
     expect(seatMapFileSchema.parse(base).view3d).toBeUndefined();
+    // Files without `baseLight` get the default; a set value survives.
+    expect(parsed.view3d?.baseLight).toBe(1);
+    expect(seatMapFileSchema.parse({ ...base, view3d: { baseLight: 0.3 } }).view3d?.baseLight).toBe(
+      0.3,
+    );
+  });
+
+  it('leaves a default base brightness out of written files only', () => {
+    const write = (view3d?: object) =>
+      omitDefaultBaseLight(seatMapFileSchema.parse({ ...base, ...(view3d ? { view3d } : {}) }));
+    const unused = JSON.parse(JSON.stringify(write({ baseLight: 1 })));
+    expect(unused.view3d).toBeDefined();
+    expect('baseLight' in unused.view3d).toBe(false);
+    expect(seatMapFileSchema.parse(unused).view3d?.baseLight).toBe(1);
+    expect(write({ baseLight: 0.3 }).view3d?.baseLight).toBe(0.3);
+    expect('view3d' in write()).toBe(false);
   });
 
   it('rejects a scene that references an unknown section key', () => {

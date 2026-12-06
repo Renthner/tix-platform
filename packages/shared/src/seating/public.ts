@@ -100,9 +100,9 @@ export interface PublicEntrance {
 /**
  * Version of the PublicSeatMap payload shape. Part of the snapshot cache key – BUMP IT whenever
  * fields are added / changed, otherwise a deploy keeps serving cached snapshots of the old
- * shape for up to an hour. (3: companion seat partners `w`; 4: category `maxPerOrder`; 5: content translations `tr`; 6: category `bestAvailable`; 7: optional `view3d`.)
+ * shape for up to an hour. (3: companion seat partners `w`; 4: category `maxPerOrder`; 5: content translations `tr`; 6: category `bestAvailable`; 7: optional `view3d`; 8: `view3d.baseLight`.)
  */
-export const PUBLIC_MAP_FORMAT = 7;
+export const PUBLIC_MAP_FORMAT = 8;
 
 /** Compact seat (thousands per map): short keys keep the payload small. */
 export interface PublicSeat {

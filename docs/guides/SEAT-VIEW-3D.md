@@ -51,7 +51,24 @@ places them at the seats of the plan.
    textures if you like, and scale textures down to 1024 px.
 5. Export with **File, Export, glTF 2.0 (.glb)**:
    - Format: **glTF Binary (.glb)**
-   - Include: only what you need (no cameras, no lights; the viewer has its own lighting)
+   - Include: only what you need (no cameras). The viewer has its own lighting; lights are only
+     needed for effects of your own (Data, Lighting, **Punctual Lights** on). They work in the hall
+     model and in props of the 3D editor, not in chairs or in 3D objects of the 2D editor.
+   - Optional: to hide an object (with its children and lights) in the whole-hall view but keep it
+     in the seat view, for example light beams under a hidden ceiling, give it the boolean custom
+     property `hideInOverview` = true and export with **Custom Properties** on (hall model and props
+     of the 3D editor only).
+   - Optional: stage light effects. Give a **material** the custom property `effect` with
+     `beam` (a cone with smooth normals; fades at its edges), `glow` (a flat patch of light) or
+     `halo` (a billboard around a lens: all four vertices on the lens centre, first UV map = corner
+     offset in metres, second UV map = corner from -1 to 1). Colour is the material's emission,
+     the opacity comes from the alpha of the first colour attribute, which the mesh must have.
+     These effects are drawn additively and cost very little; they light nothing by themselves.
+     The halo values are read as stored in the glTF file; Blender's exporter flips V, so enter
+     `1 - v` there. Beam and glow geometry counts towards the size a 3D editor model is fitted to.
+   - Real lights cost per pixel. Hall model and 3D editor props together use at most 32 point and
+     spot lights, on phones, tablets and weak graphics chips only six (hall first, then the props),
+     so export the important ones first.
    - Transform: **+Y Up** (the default). Check the result in the preview of the media library.
    - Mesh: **Apply Modifiers** on; **Compression (Draco): off**
    - Material: Export, Images: **JPEG** or **PNG**
@@ -72,7 +89,9 @@ Open the venue plan (or the event's own copy on the event's **Seats & admission*
 **3D view**. The page has these sections and a live preview (whole hall or from a chosen seat):
 
 1. **Hall model:** choose the GLB, set **Metres per model unit** and, if needed, a position
-   (X, Y, Z) and rotation of the model.
+   (X, Y, Z) and rotation of the model. **Base brightness** (0.05 to 1.5, default 1) scales the
+   viewer's own lighting: lower it to darken the hall for mood, so that glowing (emissive)
+   materials and lights of your models stand out.
 2. **Plan to hall:** how plan pixels become metres in the hall. The default mapping is 0.01 metres
    per pixel (one plan pixel is one centimetre) with no offset. Each block can have its **own
    mapping**, for example a balcony on a different floor height (**Floor height**).

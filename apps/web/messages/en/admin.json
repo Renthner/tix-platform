@@ -1213,6 +1213,8 @@
       "hall": "Hall model (GLB)",
       "unitScale": "Metres per model unit",
       "unitScaleHint": "1 for models in metres, 0.01 for centimetres, 0.001 for millimetres.",
+      "baseLight": "Base brightness",
+      "baseLightHint": "Factor from 0.05 to 1.5; 1 is the standard. Lower values darken the hall so that glowing materials and lights of your models stand out.",
       "x": "Position X (m)",
       "y": "Position Y (m)",
       "z": "Position Z (m)",

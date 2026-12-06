@@ -423,6 +423,17 @@ export function View3dEditor(props: View3dEditorProps) {
                 }
               />
             </div>
+            <div className="space-y-1">
+              <div className="max-w-xs">
+                <Num
+                  label={t('model.baseLight')}
+                  value={cfg.baseLight}
+                  step={0.05}
+                  onChange={(v) => edit((c) => ({ ...c, baseLight: v }))}
+                />
+              </div>
+              <p className="text-xs text-muted-foreground">{t('model.baseLightHint')}</p>
+            </div>
           </CardContent>
         </Card>
 

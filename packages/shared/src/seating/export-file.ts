@@ -264,6 +264,17 @@ export const seatMapFileSchema = z
 export type SeatMapFile = z.infer<typeof seatMapFileSchema>;
 
 /**
+ * For writing a file: leaves out `view3d.baseLight` at its default, so that older releases (strict
+ * schema) can still import plans that do not use it. Apply after the last schema parse, which
+ * fills the default in again.
+ */
+export function omitDefaultBaseLight(file: SeatMapFile): SeatMapFile {
+  if (file.view3d?.baseLight !== 1) return file;
+  const { baseLight: _, ...view3d } = file.view3d;
+  return { ...file, view3d: view3d as NonNullable<SeatMapFile['view3d']> };
+}
+
+/**
  * The editor document the plan describes, with every local key mapped to the given id.
  * Used by the importer and to validate the structure of a file before anything is stored.
  */

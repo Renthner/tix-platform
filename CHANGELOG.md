@@ -8,6 +8,19 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html) with pre-r
 
 ## [Unreleased]
 
+No database migration.
+
+### Added
+
+- 3D seat view: **Base brightness** per seating plan (3D editor, factor 0.05 to 1.5, default 1). It scales only the built-in lights, so a darker hall lets glowing materials and lights of your own models stand out. Plan files and event exports contain the setting only when it differs from 1; those cannot be imported by older versions.
+- 3D seat view: glTF nodes with the extras `{"hideInOverview": true}` in the hall model or a 3D editor prop model are hidden in the whole-hall view (including their children and lights) and visible from a seat.
+- 3D seat view: stage light effects for GLB models, switched on per material with the extras `{"effect": "beam" | "glow" | "halo"}` (soft light cones, light patches and lens halos, drawn additively). Hall model and 3D editor props together use at most 32 point and spot lights, on phones, tablets and weak graphics chips only six.
+
+### Fixed
+
+- 3D seat view: spot and directional lights of a 3D editor prop model now keep their direction.
+- 3D seat view: the whole-hall view without a chosen seat now starts from the middle of the audience instead of depending on the order of the seats.
+
 ## [1.0.0-beta.6] - 2026-12-04
 
 No database migration.
