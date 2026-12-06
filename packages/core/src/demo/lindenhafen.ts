@@ -175,6 +175,7 @@ function hall3dView(hall3d: Hall3d, sections: HallPlan['sections']): SeatView3dI
   const { view3d, hall, chair } = hall3d.layout;
   return {
     ...view3d,
+    props: view3d.props.map(({ file, ...prop }) => ({ ...prop, assetId: modelId(hall3d, file) })),
     modelAssetId: modelId(hall3d, hall),
     seatStyle: { ...view3d.seatStyle, chairModelAssetId: modelId(hall3d, chair) },
     planToWorld: {

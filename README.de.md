@@ -26,7 +26,7 @@ offline-fähige Check-in-App. Auf deinem eigenen Server, ohne Plattformgebühren
 
 </div>
 
-> **Status:** Beta-Vorabversion (`1.0.0-beta.6`) – Funktionsumfang vollständig, wird im Praxiseinsatz
+> **Status:** Beta-Vorabversion (`1.0.0-beta.7`) – Funktionsumfang vollständig, wird im Praxiseinsatz
 > getestet, noch nicht als stabil freigegeben. Mach vor jedem Update ein Backup und lies das
 > [CHANGELOG](CHANGELOG.md) (auf Englisch); aktualisiere mit dem Update-Skript des Releases
 > ([Installationsanleitung](docs/operations/INSTALL.de.md#updates-und-backups)).
@@ -55,8 +55,10 @@ offline-fähige Check-in-App. Auf deinem eigenen Server, ohne Plattformgebühren
   per Tastatur und eine Listenansicht als Alternative zum Plan.
 - **Bestplatzbuchung**, Einzelplatz-Regel, Rollstuhlplätze mit Begleitplätzen, gesperrte Plätze
   für Technik oder Presse.
-- **3D-Platzansicht:** Saalmodell, Stuhlmodell und 3D-Objekte (glTF) zeigen Besuchern vorab die
-  Aussicht von ihrem Platz, siehe [3D-Platzansicht](docs/guides/SEAT-VIEW-3D.de.md).
+- **3D-Platzansicht:** Saalmodell, Stuhlmodell, Treppen und 3D-Objekte (glTF) zeigen Besuchern
+  vorab die Aussicht von ihrem Platz oder lassen sie durch den ganzen Saal gehen, am Rechner und am
+  Telefon. Bühnenlichter mit Lichtkegeln, Höfen und einer Grundhelligkeit werden unterstützt; ein
+  ZIP-Export nimmt den Plan samt Modellen mit. Siehe [3D-Platzansicht](docs/guides/SEAT-VIEW-3D.de.md).
 - **Veranstaltungen ohne Sitzplan**: Kontingente (Stehplatz, Lounge, …) in einer einfachen
   Ticketliste, Spielstätte optional.
 - Ein Warenkorb für mehrere Veranstaltungen, Tarife (ermäßigt, Kind, …) pro Platz, Rabattcodes,
@@ -72,6 +74,17 @@ offline-fähige Check-in-App. Auf deinem eigenen Server, ohne Plattformgebühren
   <tr>
     <td valign="top"><img src="docs/img/admin-seat-editor.webp" alt="Sitzplan-Editor mit Bühne, Blöcken, gebogenen Reihen, Werkzeugleiste und Plan-Einstellungen" width="440"><br><sub>Visueller Sitzplan-Editor: Blöcke, gebogene Reihen, Tische, Symbole</sub></td>
     <td valign="top"><img src="docs/img/admin-pricing.webp" alt="Preiskategorien und Tarife einer Veranstaltung im Admin-Bereich" width="440"><br><sub>Preiskategorien und Tarife pro Veranstaltung</sub></td>
+  </tr>
+</table>
+
+<table>
+  <tr>
+    <td width="50%" valign="top"><img src="docs/img/shop-3d-seat.webp" alt="3D-Blick von einem gewählten Platz zur Bühne mit beleuchteten Lampen" width="440"><br><sub>3D-Blick vom gewählten Platz</sub></td>
+    <td width="50%" valign="top"><img src="docs/img/shop-3d-hall.webp" alt="3D-Ansicht der ganzen Halle mit Sitzen, Balkon und Bühnenlicht" width="440"><br><sub>3D-Ansicht der ganzen Halle</sub></td>
+  </tr>
+  <tr>
+    <td valign="top"><img src="docs/img/shop-3d-mobile.webp" alt="3D-Blick von einem Platz auf dem Telefon" width="220"><br><sub>Die 3D-Ansicht auf dem Telefon</sub></td>
+    <td valign="top"><img src="docs/img/admin-view3d.webp" alt="3D-Editor im Admin mit Hallenmodell, Planzuordnung und Live-Vorschau" width="440"><br><sub>3D-Editor: Hallenmodell, Planzuordnung, Live-Vorschau</sub></td>
   </tr>
 </table>
 
@@ -207,7 +220,7 @@ HTTPS-Varianten und Fehlersuche ist [docs/operations/INSTALL.de.md](docs/operati
 
 ```bash
 # 1. Die zwei Dateien des Releases herunterladen
-export TIX_VERSION=1.0.0-beta.6
+export TIX_VERSION=1.0.0-beta.7
 mkdir tix && cd tix
 curl -fLO https://github.com/Renthner/tix-platform/releases/download/v$TIX_VERSION/docker-compose.yml
 curl -fLO https://github.com/Renthner/tix-platform/releases/download/v$TIX_VERSION/env.example

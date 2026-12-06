@@ -8,6 +8,8 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html) with pre-r
 
 ## [Unreleased]
 
+## [1.0.0-beta.7] - 2026-12-06
+
 No database migration.
 
 ### Added
@@ -15,6 +17,8 @@ No database migration.
 - 3D seat view: **Base brightness** per seating plan (3D editor, factor 0.05 to 1.5, default 1). It scales only the built-in lights, so a darker hall lets glowing materials and lights of your own models stand out. Plan files and event exports contain the setting only when it differs from 1; those cannot be imported by older versions.
 - 3D seat view: glTF nodes with the extras `{"hideInOverview": true}` in the hall model or a 3D editor prop model are hidden in the whole-hall view (including their children and lights) and visible from a seat.
 - 3D seat view: stage light effects for GLB models, switched on per material with the extras `{"effect": "beam" | "glow" | "halo"}` (soft light cones, light patches and lens halos, drawn additively). Hall model and 3D editor props together use at most 32 point and spot lights, on phones, tablets and weak graphics chips only six.
+- Public demo: the fictional demo hall now has a stage lighting rig (truss with eight lamps and two beams over the audience: light beams, halos, light patches and spot lights) and a base brightness of 0.7. The generator `scripts/demo-3d` writes the new `stage_lights.glb` and a model prop plus `baseLight` into `layout.json`; the seed uploads eleven models instead of ten.
+- Documentation: 3D seat view with screenshots (visitor view from a seat and of the whole hall, phone, 3D editor), a new chapter "Stage lights" (light effects, real lights, base brightness) in English and German, the switch in the Sales guide and the new 3D screenshots in the READMEs; the screenshot tooling captures the 3D pictures with software WebGL.
 
 ### Fixed
 

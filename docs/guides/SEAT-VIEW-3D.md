@@ -14,6 +14,18 @@ per venue plan:
 All models are binary glTF files (`.glb`). Chairs are never part of the hall model; the viewer
 places them at the seats of the plan.
 
+<table>
+  <tr>
+    <td width="50%" valign="top"><img src="../img/shop-3d-seat.webp" alt="View from a selected seat towards the stage with lit stage lamps" width="440"><br><sub>"View from this seat" for a selected seat</sub></td>
+    <td width="50%" valign="top"><img src="../img/shop-3d-hall.webp" alt="Whole-hall view of the demo hall from above with seats, balcony and stage lighting" width="440"><br><sub>"3D view of the hall": the whole room from above</sub></td>
+  </tr>
+</table>
+
+The pictures show the fictional demo hall that ships with the demo data (see
+[Public demo](../operations/DEMO.md)); its generator
+([`scripts/demo-3d`](../../scripts/demo-3d/README.md)) is a complete example of every model type
+described here, including the stage lights.
+
 ## What the visitor sees
 
 - In the seat list of the event page, each selected seat has a **View from this seat** button.
@@ -22,6 +34,11 @@ places them at the seats of the plan.
   two fingers on a touch screen) to move; **wheel** or **pinch** to zoom; **double-click** to go to
   a spot; arrow keys / WASD to walk, plus / minus to zoom, Home to reset.
 - Browsers without WebGL see a note and can still choose seats on the plan.
+
+<img src="../img/shop-3d-mobile.webp" alt="3D view from a seat on a phone" width="260" align="right">
+
+- The view works on phones: one finger looks around, two fingers move and zoom. Phones and weak
+  graphics chips use fewer real lights, so a scene with lamps stays smooth.
 
 ## 1. Prepare the models
 
@@ -116,6 +133,8 @@ Open the venue plan (or the event's own copy on the event's **Seats & admission*
 **Save** stores the configuration; **Remove 3D view** deletes it (the uploaded files stay in the
 media library).
 
+<img src="../img/admin-view3d.webp" alt="The 3D editor in the admin with hall model, plan mapping and the live preview" width="900">
+
 ### Switch it on per event
 
 The 3D view is **off for every event by default**. Switch it on in the event's **Sales settings** tab
@@ -153,7 +172,36 @@ underneath; right-click lists everything under the cursor; Tab / Shift+Tab selec
 previous element. Labels can be moved with a handle on the canvas (the icon moves with the label);
 **Reset label position** restores the default.
 
-## 5. Export, import and moving models
+## 5. Stage lights
+
+The viewer can show light in three ways, and you can combine them:
+
+| What                | How to make it                                                                                                                                                    |
+| ------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **Light effects**   | Materials with the custom property `effect` (`beam`, `glow`, `halo`): soft cones of light in haze, light patches where a beam lands, glowing halos around lenses. |
+| **Real lights**     | Spot and point lights of your glTF file. They light chairs, walls and floor (**Punctual Lights** on in the export). Limited to 32 per scene, six on phones.       |
+| **Base brightness** | Setting of the plan's 3D page (0.05 to 1.5). Darkens the built-in lighting so that the effects stand out; real lights and effects are not dimmed.                 |
+
+How to set it up:
+
+1. Put the lamps into a **3D object** (a model prop on the 3D page, not a chair and not a 2D
+   object). Give it a size equal to the model's bounding box so that it is not stretched, and
+   position 0 / 0 / 0 if the model is built in hall coordinates.
+2. For a beam model a hollow cone from the lens outwards with smooth normals. Give the mesh a
+   colour attribute (`COLOR_0`) whose **alpha** is the opacity along the cone, usually fading
+   towards the end. Colour and strength come from the material's **emission**.
+3. End the beams where they hit something: floor, stage deck, wall or ceiling (a `glow` patch
+   there looks good). Effects are not clipped by the room; the model has to stop them.
+4. Optional: `hideInOverview` on lamps and beams that would disturb the whole-hall view, for
+   example under a hidden ceiling.
+5. Lower **Base brightness** (for example 0.7) until the beams read well.
+
+Effects are drawn additively and cost very little. Real lights cost per pixel, so use a few and
+export the important ones first. The demo hall's lamp rig is a ready-made example:
+[`build_stage_lights` in `scripts/demo-3d`](../../scripts/demo-3d/build_demo_models.py) writes
+the glTF file directly (cones with vertex alpha, halos, patches and spot lights).
+
+## 6. Export, import and moving models
 
 - **Export** of a master plan has the option **Include 3D models**. With it the download is a ZIP
   archive (`.tixplan.zip`, file version 4) with `plan.tixplan.json` and the models as ordinary
@@ -176,6 +224,7 @@ previous element. Labels can be moved with a handle on the canvas (the icon move
   large halls several thousand.
 - Prefer a few merged meshes over thousands of small objects.
 - Use the preview of the 3D editor on a phone before you switch the view on for an event.
+- Beams are cheap, real lights are not: keep them to a handful that matter (movers, key lights).
 
 ## Troubleshooting
 

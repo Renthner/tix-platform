@@ -22,19 +22,25 @@ and SHA-256 per file, and fails on external URIs, required glTF extensions or a 
 budget (hall 1.5 MiB, all models 3 MiB). With the same Blender version the output is
 deterministic. Do not edit the generated files by hand.
 
-| File                | Content                                                               |
-| ------------------- | --------------------------------------------------------------------- |
-| `hall.glb`          | Hall shell: walls, stage curtain, balcony with stairs, doors, ceiling |
-| `chair.glb`         | Theatre chair (0.49 m wide, seat height 0.45 m)                       |
-| `stage.glb`         | Stage deck, 13.6 x 3.5 m, 1.0 m high                                  |
-| `pa_speaker.glb`    | Loudspeaker stack                                                     |
-| `mixing_desk.glb`   | Front-of-house desk                                                   |
-| `drumkit.glb`       | Drum kit                                                              |
-| `keyboard.glb`      | Stage piano on a stand                                                |
-| `mic_stand.glb`     | Microphone stand                                                      |
-| `guitar_stand.glb`  | Guitar on a stand                                                     |
-| `stage_monitor.glb` | Floor monitor wedge                                                   |
-| `layout.json`       | 3D configuration of the demo seating plan                             |
+| File                | Content                                                                             |
+| ------------------- | ----------------------------------------------------------------------------------- |
+| `hall.glb`          | Hall shell: walls, stage curtain, balcony with stairs, doors, ceiling               |
+| `chair.glb`         | Theatre chair (0.49 m wide, seat height 0.45 m)                                     |
+| `stage.glb`         | Stage deck, 13.6 x 3.5 m, 1.0 m high                                                |
+| `pa_speaker.glb`    | Loudspeaker stack                                                                   |
+| `mixing_desk.glb`   | Front-of-house desk                                                                 |
+| `drumkit.glb`       | Drum kit                                                                            |
+| `keyboard.glb`      | Stage piano on a stand                                                              |
+| `mic_stand.glb`     | Microphone stand                                                                    |
+| `guitar_stand.glb`  | Guitar on a stand                                                                   |
+| `stage_monitor.glb` | Floor monitor wedge                                                                 |
+| `stage_lights.glb`  | Truss with eight lamps and two beams over the audience (light effects, spot lights) |
+| `layout.json`       | 3D configuration of the demo seating plan                                           |
+
+`stage_lights.glb` is written directly by the script (a small glTF writer, no Blender export): the
+glTF light effects (`effect` material extras with vertex alpha) and spot lights are not something
+Blender's exporter produces. It is a 3D editor prop of the demo plan; `layout.json` gives it the
+size of its bounding box and the plan a **base brightness** of 0.7 so that the beams show.
 
 All models: binary glTF 2.0, metres, Y up, embedded PNG / JPEG textures of at most 512 px,
 origin at the floor centre of the footprint, front = +Z. The hall is placed at the world origin.

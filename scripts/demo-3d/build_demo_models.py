@@ -1311,6 +1311,8 @@ PLACEMENTS = [
 
 
 def layout(boxes):
+    lights_min, lights_max = boxes["stage_lights.glb"]
+    lights_size = [lights_max[i] - lights_min[i] for i in range(3)]
     objects = []
     for key, file, label, label_de, (cx, cz), base, yaw, hidden in PLACEMENTS:
         (mn, mx) = boxes[file]
@@ -1375,12 +1377,296 @@ def layout(boxes):
                 # buildHafenhalle; the seed puts the section's id there.
                 "sections": [{"section": "balcony", **mapping, "floorY": BALCONY_FLOOR}],
             },
-            "props": [],
+            # Dimmer built-in light so that the lamp beams and halos show.
+            "baseLight": 0.7,
+            "props": [
+                {
+                    "id": "stage_lights",
+                    "file": "stage_lights.glb",
+                    "label": "Stage lights",
+                    "kind": "model",
+                    # A model prop is fitted to its size; the file's own bounding box keeps it 1:1.
+                    "size": {"w": round(lights_size[0], 3), "h": round(lights_size[1], 3), "d": round(lights_size[2], 3)},
+                    "position": {"x": 0, "y": 0, "z": 0},
+                    "rotY": 0,
+                    "scale": 1,
+                    "color": "#6b7280",
+                }
+            ],
             "seatStyle": {"scale": 1, "yOffset": 0, "rotYOffset": 0, "tint": None},
         },
         "objects": objects,
         "stairs": stairs,
     }
+
+
+# ─── Stage lights (pure Python glTF writer, no Blender) ─────────────────────
+# A truss over the stage with eight lamps and two beams over the audience. It shows the light
+# effects of the 3D view (material extras `effect`: beam / glow / halo, see docs/guides/SEAT-VIEW-3D.md)
+# and real spot lights. Written directly as GLB because Blender's exporter does not produce them.
+
+TRUSS_Y = 6.6
+TRUSS_Z = wz(70) + 3.0  # above the front part of the stage (the stage deck starts at plan y 70)
+TRUSS_X = 6.4
+LAMP_COLOURS = {
+    "amber": (1.0, 0.42, 0.06),
+    "blue": (0.08, 0.28, 1.0),
+    "magenta": (1.0, 0.06, 0.50),
+    "white": (1.0, 0.82, 0.62),
+}
+TRUSS_LAMPS = ["amber", "blue", "magenta", "white", "white", "magenta", "blue", "amber"]
+HALL_BOX = ((-HALL_X + 0.1, 0.0, HALL_Z0 + 0.1), (HALL_X - 0.1, CEILING - 0.1, HALL_Z1 - 0.1))
+
+
+def stage_hit(origin, d):
+    """Distance along `d` to the first of: stage deck, floor, walls, ceiling; plus the surface normal."""
+    best = (1e9, (0, 1, 0))
+    (x0, y0, z0), (x1, y1, z1) = HALL_BOX
+    sx0, sz0, sx1, sz1 = wx(STAGE_PLAN[0]), wz(STAGE_PLAN[1]), wx(STAGE_PLAN[0] + STAGE_PLAN[2]), wz(STAGE_PLAN[1] + STAGE_PLAN[3])
+    candidates = [
+        (0, x0, (1, 0, 0)), (0, x1, (-1, 0, 0)), (1, y0, (0, 1, 0)), (1, y1, (0, -1, 0)),
+        (2, z0, (0, 0, 1)), (2, z1, (0, 0, -1)), (1, STAGE_HEIGHT, (0, 1, 0)),
+    ]
+    for axis, plane, normal in candidates:
+        if abs(d[axis]) < 1e-9:
+            continue
+        t = (plane - origin[axis]) / d[axis]
+        if t <= 0.05 or t >= best[0]:
+            continue
+        p = [origin[i] + d[i] * t for i in range(3)]
+        if plane == STAGE_HEIGHT and not (sx0 <= p[0] <= sx1 and sz0 <= p[2] <= sz1):
+            continue
+        best = (t, normal)
+    return best
+
+
+class LightGlb:
+    def __init__(self):
+        self.parts = {}  # (name, material) -> dict of lists
+        self.materials = {}
+        self.lights = []
+
+    def material(self, name, colour, effect=None, strength=1.0, base=None, metal=0.0, rough=0.6):
+        if effect:
+            doc = {
+                "name": name, "doubleSided": True, "alphaMode": "BLEND",
+                "pbrMetallicRoughness": {"baseColorFactor": [0, 0, 0, 1], "metallicFactor": 0, "roughnessFactor": 1},
+                "emissiveFactor": list(colour),
+                "extensions": {"KHR_materials_emissive_strength": {"emissiveStrength": strength}},
+                "extras": {"effect": effect},
+            }
+        elif base is None:  # glowing lens
+            doc = {
+                "name": name,
+                "pbrMetallicRoughness": {"baseColorFactor": [0, 0, 0, 1], "metallicFactor": 0, "roughnessFactor": 1},
+                "emissiveFactor": list(colour),
+                "extensions": {"KHR_materials_emissive_strength": {"emissiveStrength": strength}},
+            }
+        else:
+            doc = {"name": name, "pbrMetallicRoughness": {"baseColorFactor": [*base, 1], "metallicFactor": metal, "roughnessFactor": rough}}
+        self.materials[name] = doc
+        return name
+
+    def add(self, node, mat, verts, tris, normals=None, colours=None, uv0=None, uv1=None):
+        p = self.parts.setdefault((node, mat), {"v": [], "n": [], "c": [], "u0": [], "u1": [], "i": []})
+        base = len(p["v"])
+        p["v"] += [tuple(v) for v in verts]
+        p["i"] += [i + base for t in tris for i in t]
+        if normals is not None:
+            p["n"] += [tuple(n) for n in normals]
+        if colours is not None:
+            p["c"] += list(colours)
+        if uv0 is not None:
+            p["u0"] += list(uv0)
+            p["u1"] += list(uv1)
+
+    def oriented_box(self, node, mat, c, axes, half):
+        """Box with centre c, unit axes (r, u, d) and half sizes (hr, hu, hd): flat shaded."""
+        r, u, d = axes
+        corners = {}
+        for sr in (-1, 1):
+            for su in (-1, 1):
+                for sd in (-1, 1):
+                    corners[(sr, su, sd)] = tuple(c[i] + r[i] * sr * half[0] + u[i] * su * half[1] + d[i] * sd * half[2] for i in range(3))
+        quads = [
+            ((1, -1, -1), (1, 1, -1), (1, 1, 1), (1, -1, 1), r),
+            ((-1, -1, 1), (-1, 1, 1), (-1, 1, -1), (-1, -1, -1), tuple(-x for x in r)),
+            ((-1, 1, -1), (-1, 1, 1), (1, 1, 1), (1, 1, -1), u),
+            ((-1, -1, 1), (-1, -1, -1), (1, -1, -1), (1, -1, 1), tuple(-x for x in u)),
+            ((-1, -1, 1), (1, -1, 1), (1, 1, 1), (-1, 1, 1), d),
+            ((1, -1, -1), (-1, -1, -1), (-1, 1, -1), (1, 1, -1), tuple(-x for x in d)),
+        ]
+        for a, b, cc, e, n in quads:
+            self.add(node, mat, [corners[a], corners[b], corners[cc], corners[e]], [(0, 1, 2), (0, 2, 3)], [n] * 4)
+
+
+def _frame(d):
+    r = v_cross((0, 1, 0), d)
+    r = v_norm(r) if v_dot(r, r) > 1e-9 else (1.0, 0.0, 0.0)
+    return r, v_cross(d, r)
+
+
+def build_stage_lights(path):
+    """Writes stage_lights.glb and returns its bounding box (min, max)."""
+    g = LightGlb()
+    black = g.material("truss_black", None, base=(0.02, 0.02, 0.022), metal=0.5, rough=0.55)
+    body = g.material("lamp_body", None, base=(0.03, 0.03, 0.034), metal=0.3, rough=0.45)
+    axes0 = ((1.0, 0.0, 0.0), (0.0, 1.0, 0.0), (0.0, 0.0, 1.0))
+    # truss: two chords, posts and four hanging rods up to the ceiling
+    for y in (TRUSS_Y, TRUSS_Y + 0.3):
+        for z in (TRUSS_Z - 0.15, TRUSS_Z + 0.15):
+            g.oriented_box("truss", black, (0, y, z), axes0, (TRUSS_X + 0.4, 0.025, 0.025))
+    for i in range(27):
+        x = -TRUSS_X - 0.3 + i * (2 * TRUSS_X + 0.6) / 26
+        for z in (TRUSS_Z - 0.15, TRUSS_Z + 0.15):
+            g.oriented_box("truss", black, (x, TRUSS_Y + 0.15, z), axes0, (0.012, 0.15, 0.012))
+    for x in (-TRUSS_X, TRUSS_X):
+        g.oriented_box("truss", black, (x, (TRUSS_Y + 0.3 + CEILING) / 2, TRUSS_Z), axes0, (0.012, (CEILING - TRUSS_Y - 0.3) / 2, 0.012))
+
+    def lamp(key, position, target, colour_name, radius, half, power, length_max, hang=True):
+        col = LAMP_COLOURS[colour_name]
+        d = v_norm(v_sub(target, position))
+        r, u = _frame(d)
+        axes = (r, u, d)
+        # yoke to the truss, housing, rear cap, glowing lens
+        if hang:
+            g.oriented_box("lamps", body, (position[0], position[1] + 0.2, position[2]), axes0, (0.012, 0.2, 0.012))
+        g.oriented_box("lamps", body, position, axes, (0.11, 0.11, 0.17))
+        g.oriented_box("lamps", body, v_sub(position, v_mul(d, 0.2)), axes, (0.07, 0.07, 0.04))
+        lens_c = v_add(position, v_mul(d, 0.172))
+        n = 20
+        ring = [v_add(lens_c, v_mul(v_add(v_mul(r, math.cos(2 * math.pi * i / n)), v_mul(u, math.sin(2 * math.pi * i / n))), radius)) for i in range(n)]
+        lens = g.material(f"lens_{colour_name}", col, strength=3.0)
+        g.add("lens", lens, [lens_c] + ring, [(0, 1 + i, 1 + (i + 1) % n) for i in range(n)], [d] * (n + 1))
+        # halo billboard
+        halo = g.material(f"halo_{colour_name}", col, effect="halo", strength=1.2)
+        s = 0.55
+        corners = [(-1, -1), (1, -1), (1, 1), (-1, 1)]
+        g.add("halo", halo, [lens_c] * 4, [(0, 1, 2), (0, 2, 3)], None, [(1, 1, 1, 0.7)] * 4, [(x * s, y * s) for x, y in corners], corners)
+        # beam, stopped by stage, floor, walls or ceiling
+        origin = v_add(lens_c, v_mul(d, 0.01))
+        hit, normal = stage_hit(origin, d)
+        length = min(length_max, hit) - 0.03
+        beam = g.material(f"beam_{colour_name}", col, effect="beam", strength=1.0)
+        rings, seg = 16, 28
+        slope = math.tan(math.radians(half))
+        verts, norms, cols, tris = [], [], [], []
+        for k in range(rings + 1):
+            t = k / rings
+            rad = radius + length * t * slope
+            alpha = 0.16 * (1 - 0.85 * t) ** 1.5 * min(1.0, 0.7 + t * 6) * power
+            for i in range(seg):
+                a = 2 * math.pi * i / seg
+                radial = v_add(v_mul(r, math.cos(a)), v_mul(u, math.sin(a)))
+                verts.append(v_add(v_add(origin, v_mul(d, length * t)), v_mul(radial, rad)))
+                norms.append(v_norm(v_sub(radial, v_mul(d, slope))))
+                cols.append((1, 1, 1, alpha))
+        for k in range(rings):
+            for i in range(seg):
+                j = (i + 1) % seg
+                a_, b_, c_, e_ = k * seg + i, k * seg + j, (k + 1) * seg + j, (k + 1) * seg + i
+                tris += [(a_, b_, c_), (a_, c_, e_)]
+        g.add("beams", beam, verts, tris, norms, cols)
+        # light patch where the beam lands
+        if hit <= length_max:
+            end = v_add(origin, v_mul(d, hit))
+            pr, pu = _frame(normal) if abs(normal[1]) < 0.9 else ((1.0, 0.0, 0.0), (0.0, 0.0, 1.0))
+            rad = radius + hit * slope
+            glow = g.material(f"glow_{colour_name}", col, effect="glow", strength=0.9)
+            centre = v_add(end, v_mul(normal, 0.015))
+            verts, cols, tris = [centre], [(1, 1, 1, 0.5 * power)], []
+            n = 28
+            for q, a in ((0.6, 0.35 * power), (1.3, 0.0)):
+                for i in range(n):
+                    an = 2 * math.pi * i / n
+                    verts.append(v_add(centre, v_mul(v_add(v_mul(pr, math.cos(an)), v_mul(pu, math.sin(an))), rad * q)))
+                    cols.append((1, 1, 1, a))
+            for i in range(n):
+                j = (i + 1) % n
+                tris += [(0, 1 + i, 1 + j), (1 + i, 1 + n + i, 1 + n + j), (1 + i, 1 + n + j, 1 + j)]
+            g.add("glow", glow, verts, tris, None, cols)
+        if power > 0 and key:
+            g.lights.append({"name": key, "pos": v_add(lens_c, v_mul(d, 0.05)), "dir": d, "col": col, "half": half, "intensity": 55.0 * power})
+
+    for i, colour_name in enumerate(TRUSS_LAMPS):
+        x = -TRUSS_X + 0.9 + i * (2 * TRUSS_X - 1.8) / 7
+        stage_x = x * 0.55
+        lamp(f"truss_{i}", (x, TRUSS_Y - 0.28, TRUSS_Z), (stage_x, STAGE_HEIGHT + 0.8, wz(140)), colour_name, 0.085, 3.4, 1.0, 14.0)
+    for side, key in ((-1, "audience_left"), (1, "audience_right")):  # two slow beams crossing over the audience
+        lamp(key, (side * (TRUSS_X + 0.6), TRUSS_Y - 0.1, TRUSS_Z), (-side * 3.5, 5.6, 6.0), "white", 0.1, 2.4, 1.1, 30.0, hang=False)
+
+    # invisible anchor at the floor: a model prop rests its lowest point on the given height
+    anchor = g.material("anchor", (0, 0, 0), effect="glow", strength=1.0)
+    g.add("anchor", anchor, [(0, 0, TRUSS_Z), (0.001, 0, TRUSS_Z), (0, 0, TRUSS_Z + 0.001)], [(0, 1, 2)], None, [(0, 0, 0, 0)] * 3)
+
+    buf = bytearray()
+    views, accessors, meshes, nodes, mats, index = [], [], [], [], [], {}
+
+    def put(array, ctype, kind, target, minmax=False):
+        while len(buf) % 4:
+            buf.append(0)
+        views.append({"buffer": 0, "byteOffset": len(buf), "byteLength": array.nbytes, "target": target})
+        buf.extend(array.tobytes())
+        acc = {"bufferView": len(views) - 1, "componentType": ctype, "count": len(array), "type": kind}
+        if minmax:
+            acc["min"] = array.min(0).tolist()
+            acc["max"] = array.max(0).tolist()
+        accessors.append(acc)
+        return len(accessors) - 1
+
+    low, high = [1e9] * 3, [-1e9] * 3
+    for (node, mat), p in g.parts.items():
+        if mat not in index:
+            index[mat] = len(mats)
+            mats.append(g.materials[mat])
+        positions = np.array(p["v"], "<f4")
+        low = [min(low[i], float(positions[:, i].min())) for i in range(3)]
+        high = [max(high[i], float(positions[:, i].max())) for i in range(3)]
+        attrs = {"POSITION": put(positions, 5126, "VEC3", 34962, True)}
+        if p["n"]:
+            attrs["NORMAL"] = put(np.array(p["n"], "<f4"), 5126, "VEC3", 34962)
+        if p["c"]:
+            attrs["COLOR_0"] = put(np.array(p["c"], "<f4"), 5126, "VEC4", 34962)
+        if p["u0"]:
+            attrs["TEXCOORD_0"] = put(np.array(p["u0"], "<f4"), 5126, "VEC2", 34962)
+            attrs["TEXCOORD_1"] = put(np.array(p["u1"], "<f4"), 5126, "VEC2", 34962)
+        indices = put(np.array(p["i"], "<u4").reshape(-1, 1), 5125, "SCALAR", 34963)
+        meshes.append({"primitives": [{"attributes": attrs, "material": index[mat], "indices": indices}]})
+        nodes.append({"name": f"{node}_{len(nodes)}", "mesh": len(meshes) - 1})
+    definitions = []
+    for light in g.lights:
+        outer = min(1.5, max(math.radians(light["half"] * 2.4), 0.14))
+        definitions.append({
+            "name": light["name"], "type": "spot", "color": [round(c, 4) for c in light["col"]], "intensity": light["intensity"],
+            "range": 24, "spot": {"innerConeAngle": round(outer * 0.4, 3), "outerConeAngle": round(outer, 3)},
+        })
+        # a spot light shines along its local -Z
+        d = light["dir"]
+        f = (0.0, 0.0, -1.0)
+        c = v_dot(f, d)
+        ax = v_cross(f, d)
+        q = [*ax, 1 + c]
+        norm = math.sqrt(sum(x * x for x in q))
+        quat = [x / norm for x in q] if norm > 1e-9 else [0.0, 1.0, 0.0, 0.0]
+        nodes.append({
+            "name": "light_" + light["name"], "translation": [round(x, 4) for x in light["pos"]],
+            "rotation": [round(x, 6) for x in quat], "extensions": {"KHR_lights_punctual": {"light": len(definitions) - 1}},
+        })
+    doc = {
+        "asset": {"version": "2.0", "generator": "build_demo_models.py"}, "scene": 0,
+        "scenes": [{"nodes": list(range(len(nodes)))}], "nodes": nodes, "meshes": meshes, "materials": mats, "accessors": accessors,
+        "extensionsUsed": ["KHR_materials_emissive_strength", "KHR_lights_punctual"],
+        "extensions": {"KHR_lights_punctual": {"lights": definitions}},
+    }
+    while len(buf) % 4:
+        buf.append(0)
+    doc["bufferViews"] = views
+    doc["buffers"] = [{"byteLength": len(buf)}]
+    js = json.dumps(doc, separators=(",", ":")).encode()
+    js += b" " * (-len(js) % 4)
+    with open(path, "wb") as f:
+        f.write(struct.pack("<III", 0x46546C67, 2, 28 + len(js) + len(buf)) + struct.pack("<II", len(js), 0x4E4F534A) + js + struct.pack("<II", len(buf), 0x004E4942) + bytes(buf))
+    return tuple(low), tuple(high)
 
 
 # ─── Export ─────────────────────────────────────────────────────────────────
@@ -1452,11 +1738,12 @@ def main():
     boxes = {}
     for name, builder in MODELS:
         boxes[name] = export(name, builder)
+    boxes["stage_lights.glb"] = build_stage_lights(os.path.join(OUT, "stage_lights.glb"))
     with open(os.path.join(OUT, "layout.json"), "w", encoding="utf-8", newline="\n") as f:
         json.dump(layout(boxes), f, indent=2, ensure_ascii=False)
         f.write("\n")
     total = 0
-    for name, _ in MODELS:
+    for name in [m[0] for m in MODELS] + ["stage_lights.glb"]:
         size, triangles, used, digest = inspect(os.path.join(OUT, name))
         total += size
         mn, mx = boxes[name]

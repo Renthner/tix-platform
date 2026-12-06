@@ -14,6 +14,18 @@ du einmal pro Saalplan vorbereiten:
 Alle Modelle sind binäre glTF-Dateien (`.glb`). Stühle gehören nie zum Hallenmodell; die Ansicht
 stellt sie an den Plätzen des Plans auf.
 
+<table>
+  <tr>
+    <td width="50%" valign="top"><img src="../img/shop-3d-seat.webp" alt="Blick von einem gewählten Platz zur Bühne mit beleuchteten Bühnenlampen" width="440"><br><sub>„Blick von diesem Platz“ für einen gewählten Platz</sub></td>
+    <td width="50%" valign="top"><img src="../img/shop-3d-hall.webp" alt="Gesamtansicht der Demo-Halle von oben mit Sitzen, Balkon und Bühnenlicht" width="440"><br><sub>„3D-Ansicht der Halle“: der ganze Raum von oben</sub></td>
+  </tr>
+</table>
+
+Die Bilder zeigen die ausgedachte Demo-Halle, die mit den Demodaten mitgeliefert wird (siehe
+[Öffentliche Demo](../operations/DEMO.de.md)). Ihr Generator
+([`scripts/demo-3d`](../../scripts/demo-3d/README.md)) ist ein vollständiges Beispiel für alle
+hier beschriebenen Modellarten, auch für die Bühnenlichter.
+
 ## Was der Besucher sieht
 
 - In der Platzliste der Veranstaltungsseite hat jeder gewählte Platz eine Schaltfläche **Blick
@@ -24,6 +36,11 @@ stellt sie an den Plätzen des Plans auf.
   **Pinch** zum Zoomen; **Doppelklick**, um zu einer Stelle zu gehen; Pfeiltasten / WASD zum Gehen,
   Plus / Minus zum Zoomen, Pos1 zum Zurücksetzen.
 - Browser ohne WebGL sehen einen Hinweis und können Plätze weiterhin im Plan wählen.
+
+<img src="../img/shop-3d-mobile.webp" alt="3D-Ansicht von einem Platz auf dem Telefon" width="260" align="right">
+
+- Die Ansicht läuft auf Telefonen: ein Finger schaut sich um, zwei Finger verschieben und zoomen.
+  Telefone und schwache Grafikchips nutzen weniger echte Lichter, die Szene mit Lampen bleibt flüssig.
 
 ## 1. Modelle vorbereiten
 
@@ -171,7 +188,37 @@ vorherige Element. Beschriftungen lassen sich mit einem Griff auf der Zeichenfl�
 (das Symbol wandert mit); **Beschriftungsposition zurücksetzen** stellt die Standardposition
 wieder her.
 
-## 5. Export, Import und Modelle austauschen
+## 5. Bühnenlichter
+
+Die Ansicht kann Licht auf drei Arten zeigen, die du kombinieren kannst:
+
+| Was                 | So entsteht es                                                                                                                                                                |
+| ------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **Lichteffekte**    | Materialien mit der Eigenschaft `effect` (`beam`, `glow`, `halo`): weiche Lichtkegel im Dunst, Lichtflecken dort, wo ein Strahl landet, leuchtende Höfe um Linsen.            |
+| **Echte Lichter**   | Spot- und Punktlichter deiner glTF-Datei. Sie beleuchten Stühle, Wände und Boden (beim Export **Punktuelle Lichter** an). Höchstens 32 pro Szene, auf Telefonen sechs.        |
+| **Grundhelligkeit** | Einstellung auf der 3D-Seite des Plans (0,05 bis 1,5). Dunkelt die eingebaute Beleuchtung ab, damit die Effekte hervortreten; echte Lichter und Effekte werden nicht gedimmt. |
+
+So richtest du es ein:
+
+1. Lege die Lampen in ein **3D-Objekt** (ein Modell-Objekt auf der 3D-Seite, kein Stuhl und kein
+   2D-Objekt). Gib ihm als Größe die Maße des Modells, damit es nicht gestreckt wird, und die
+   Position 0 / 0 / 0, wenn das Modell in Hallenkoordinaten gebaut ist.
+2. Ein Lichtstrahl ist ein hohler Kegel von der Linse nach außen mit glatten Normalen. Gib dem Netz
+   ein Farbattribut (`COLOR_0`), dessen **Alpha** die Deckkraft entlang des Kegels ist, meist
+   auslaufend zum Ende. Farbe und Stärke kommen aus der **Emission** des Materials.
+3. Lass die Strahlen enden, wo sie etwas treffen: Boden, Bühnenpodest, Wand oder Decke (ein
+   `glow`-Fleck dort sieht gut aus). Effekte werden nicht vom Raum abgeschnitten; das Modell muss
+   sie stoppen.
+4. Optional: `hideInOverview` an Lampen und Strahlen, die die Ansicht des ganzen Saals stören,
+   zum Beispiel unter einer ausgeblendeten Decke.
+5. Senke die **Grundhelligkeit** (zum Beispiel auf 0,7), bis die Strahlen gut zu sehen sind.
+
+Effekte werden additiv gezeichnet und kosten sehr wenig. Echte Lichter kosten pro Pixel, nimm also
+wenige und exportiere die wichtigen zuerst. Die Lampen der Demo-Halle sind ein fertiges Beispiel:
+[`build_stage_lights` in `scripts/demo-3d`](../../scripts/demo-3d/build_demo_models.py) schreibt
+die glTF-Datei direkt (Kegel mit Vertex-Alpha, Höfe, Lichtflecken und Spotlichter).
+
+## 6. Export, Import und Modelle austauschen
 
 - Der **Export** eines Master-Plans hat die Option **3D-Modelle einbeziehen**. Damit ist der
   Download ein ZIP-Archiv (`.tixplan.zip`, Dateiversion 4) mit `plan.tixplan.json` und den
@@ -194,6 +241,8 @@ wieder her.
 - Nimm ein **einfaches Stuhlmodell** (einige hundert Dreiecke): die Ansicht zeichnet eine
   Kopie pro Platz, in großen Sälen mehrere tausend.
 - Lieber wenige zusammengeführte Netze als tausende kleine Objekte.
+- Strahlen sind billig, echte Lichter nicht: begrenze sie auf eine Handvoll wichtiger (Moving
+  Heads, Hauptlichter).
 - Prüfe die Vorschau des 3D-Editors auf einem Smartphone, bevor du die Ansicht für eine
   Veranstaltung einschalten.
 

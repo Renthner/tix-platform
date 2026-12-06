@@ -162,6 +162,25 @@ async function cartWithSeats(anon, psql, opts = desktop) {
   return page;
 }
 
+/** Headless Chromium needs software WebGL for the 3D view. */
+export const GL_ARGS = [
+  '--use-gl=swiftshader',
+  '--enable-unsafe-swiftshader',
+  '--ignore-gpu-blocklist',
+];
+
+/** Waits until the 3D scene has loaded its models and drawn a few frames. */
+async function wait3dReady(page) {
+  await page.locator('canvas').first().waitFor({ timeout: 90_000 });
+  await page.waitForLoadState('networkidle', { timeout: 90_000 }).catch(() => undefined);
+  await page.waitForTimeout(12_000);
+}
+
+async function open3dHall(page) {
+  await page.getByRole('button', { name: '3D view of the hall' }).click();
+  await wait3dReady(page);
+}
+
 const eventId = (hooks, slug) => hooks.psql(`SELECT id FROM events WHERE slug = '${slug}'`);
 
 const SHOTS = {
@@ -382,6 +401,46 @@ const SHOTS = {
     await seatChart(page);
     await shoot(page, 'shop-dark', { wait: 1500 });
   },
+  // ─── 3D seat view (software WebGL: see GL_ARGS) ──────────────────────────
+  async 'shop-3d-hall'({ anon }) {
+    const page = await anon({ ...desktop, viewport: { width: 1440, height: 900 } });
+    await page.goto('/events/starcatchers-3');
+    await seatChart(page);
+    await open3dHall(page);
+    await shoot(page, 'shop-3d-hall', { wait: 1000 });
+  },
+  async 'shop-3d-seat'({ anon, hooks }) {
+    const page = await anon({ ...desktop, viewport: { width: 1440, height: 900 } });
+    await page.goto('/events/starcatchers-3');
+    await seatChart(page);
+    await clickSeats(page, await freeRun(page, hooks.psql, 'starcatchers-3', 'Category 1', 2, 'D'));
+    await page
+      .getByRole('button', { name: /^View from the seat/ })
+      .first()
+      .click();
+    await wait3dReady(page);
+    await shoot(page, 'shop-3d-seat', { wait: 1000 });
+  },
+  async 'shop-3d-mobile'({ anon, hooks }) {
+    const page = await anon(phone);
+    await page.goto('/events/starcatchers-3');
+    await seatChart(page);
+    await clickSeats(page, await freeRun(page, hooks.psql, 'starcatchers-3', 'Category 2', 2, 'H'));
+    await page
+      .getByRole('button', { name: /^View from the seat/ })
+      .first()
+      .click();
+    await wait3dReady(page);
+    await shoot(page, 'shop-3d-mobile', { wait: 1000 });
+  },
+  async 'admin-view3d'({ admin, hooks }) {
+    const mapId = hooks.psql(`SELECT id FROM seat_maps WHERE kind = 'TEMPLATE' LIMIT 1`);
+    const page = await admin({ ...desktop, viewport: { width: 1440, height: 1000 } });
+    await page.goto(`/admin/seat-maps/${mapId}/view3d`);
+    await page.locator('canvas').first().waitFor({ timeout: 60_000 });
+    await wait3dReady(page);
+    await shoot(page, 'admin-view3d', { fullPage: false, wait: 1000 });
+  },
   // Last: turns the waiting room on for one event (threshold 1 active shopper).
   async 'waiting-room'({ anon, hooks }) {
     hooks.queueOn();
@@ -481,7 +540,7 @@ if (import.meta.url === pathToFileURL(process.argv[1] ?? '').href) {
         },
       },
     );
-  const browser = await chromium.launch();
+  const browser = await chromium.launch({ args: GL_ARGS });
   try {
     await capture(browser, { base: st.base, ...st.secrets, only }, { psql, queueOn });
   } finally {

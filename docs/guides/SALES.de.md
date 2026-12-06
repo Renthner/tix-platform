@@ -143,6 +143,11 @@ abschalten.
 Die **Einzelplatz-Regel** wählst du beim Anlegen der Veranstaltung; geprüft wird sie, wenn der
 Kunde auf **Weiter zum Warenkorb** klickt.
 
+**3D-Blick vom Platz:** Hat der Saalplan der Veranstaltung ein Hallenmodell, schalte in den
+**Verkaufseinstellungen** **3D-Ansicht vom Sitzplatz anbieten** ein. Dann hat jeder gewählte Platz
+eine Schaltfläche **Blick von diesem Platz** (und es gibt **3D-Ansicht der Halle**). Einrichtung und
+Modelle: [3D-Platzansicht](SEAT-VIEW-3D.de.md).
+
 ## Reservierungszeit und „Plätze weiter reservieren“
 
 | Einstellung (Einstellungen → Warenkorb & Plätze)  | Standard | Bedeutung                                                                                              |

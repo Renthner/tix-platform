@@ -32,7 +32,8 @@ export interface DemoLayoutStairs extends Rect, StairsStyle {
   hiddenInShop2d: boolean;
 }
 
-type View3d = Omit<SeatView3dInput, 'planToWorld'>;
+type PropInput = NonNullable<SeatView3dInput['props']>[number];
+type View3d = Omit<SeatView3dInput, 'planToWorld' | 'props'>;
 type PlanToWorld = NonNullable<SeatView3dInput['planToWorld']>;
 type SectionTransform = Omit<NonNullable<PlanToWorld['sections']>[number], 'sectionId'>;
 
@@ -40,6 +41,8 @@ export interface DemoLayout {
   hall: string;
   chair: string;
   view3d: View3d & {
+    /** Model props of the 3D editor; `file` is resolved to the uploaded asset by the seed. */
+    props: (Omit<PropInput, 'assetId'> & { file: string })[];
     planToWorld: {
       default: PlanToWorld['default'];
       sections: (SectionTransform & { section: string })[];
@@ -85,7 +88,12 @@ export async function loadDemoModels(): Promise<DemoModels> {
       continue;
     }
     const layout = JSON.parse(json) as DemoLayout;
-    const names = new Set([layout.hall, layout.chair, ...layout.objects.map((o) => o.file)]);
+    const names = new Set([
+      layout.hall,
+      layout.chair,
+      ...layout.objects.map((o) => o.file),
+      ...layout.view3d.props.map((p) => p.file),
+    ]);
     const files = new Map<string, Uint8Array>();
     for (const name of names) files.set(name, await readFile(path.join(dir, name)));
     return { layout, files };

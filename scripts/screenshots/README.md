@@ -27,6 +27,9 @@ What `run.mjs` does:
 6. Removes the stack, its volumes and the image (`SHOTS_KEEP=1` keeps them and writes a state file;
    `node scripts/screenshots/capture.mjs <state.json> [name ...]` then re-captures against it).
 
+The 3D pictures (`shop-3d-*`, `admin-view3d`) need WebGL: the runner starts Chromium with software
+rendering (SwiftShader), so each takes about 15 seconds to load and draw.
+
 The ticket picture renders the PDF with pdf.js from the jsDelivr CDN (network access needed). The Android
 pictures (`app-*.webp`) are not part of this run.
 

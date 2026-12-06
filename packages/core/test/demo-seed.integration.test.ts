@@ -127,7 +127,7 @@ describe.skipIf(!adminUrl || !redisUrl)('public demo seed + demo mode (integrati
   async function expect3dHall(ctx: CoreContext): Promise<void> {
     const assets = await ctx.db.select().from(mediaAssets);
     const models = assets.filter((a) => a.kind === 'VENUE_MODEL');
-    expect(models).toHaveLength(10);
+    expect(models).toHaveLength(11);
     const assetOf = (file: string) => models.find((a) => a.fileName === file)!.id;
     // Every model counts as "in use" in the media library (hall and chair only via view_3d).
     for (const model of models) {
@@ -154,6 +154,11 @@ describe.skipIf(!adminUrl || !redisUrl)('public demo seed + demo mode (integrati
       const view = (await getSeatMapView3d(ctx, mapId))!;
       expect(view.modelAssetId).toBe(assetOf('hall.glb'));
       expect(view.seatStyle.chairModelAssetId).toBe(assetOf('chair.glb'));
+      // A stage lighting rig (light effects) as a 3D editor prop, and a darker base light.
+      expect(view.baseLight).toBe(0.7);
+      expect(view.props).toEqual([
+        expect.objectContaining({ kind: 'model', assetId: assetOf('stage_lights.glb') }),
+      ]);
       const [balcony] = await ctx.db
         .select({ id: seatMapSections.id })
         .from(seatMapSections)
@@ -261,8 +266,8 @@ describe.skipIf(!adminUrl || !redisUrl)('public demo seed + demo mode (integrati
         oldest: sql<string>`(SELECT min(created_at) FROM ${orders})::text`,
       })
       .from(sql`(SELECT 1) x`);
-    // Logo, favicon, four covers and the ten 3D models of the hall.
-    expect(counts!.media).toBe(16);
+    // Logo, favicon, four covers and the eleven 3D models of the hall.
+    expect(counts!.media).toBe(17);
     await expect3dHall(ctx);
     expect(counts!.devices).toBe(3);
     expect(counts!.scans).toBe(first.checkIns);
@@ -274,7 +279,7 @@ describe.skipIf(!adminUrl || !redisUrl)('public demo seed + demo mode (integrati
     const second = await seedDemo(ctx, { demoMode: true, manager, seed: 42 });
     expect(second.status).toBe('ALREADY_SEEDED');
     expect((await ctx.db.select({ id: orders.id }).from(orders)).length).toBe(ordersBefore);
-    expect((await ctx.db.select({ id: mediaAssets.id }).from(mediaAssets)).length).toBe(16);
+    expect((await ctx.db.select({ id: mediaAssets.id }).from(mediaAssets)).length).toBe(17);
     await expect3dHall(ctx);
 
     // Reset = fresh database: seeds again.

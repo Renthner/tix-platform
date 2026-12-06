@@ -138,6 +138,10 @@ offered first. Per price category, **Offer best-available booking** can be switc
 The **orphan seat rule** is chosen when the event is created and checked when the customer
 clicks **Continue to cart**.
 
+**3D view from the seat:** once the event's seating plan has a hall model, switch on **Offer a 3D
+view from the seat** in **Sales settings** and each selected seat gets a **View from this seat**
+button (plus **3D view of the hall**). Setup and models: [3D seat view](SEAT-VIEW-3D.md).
+
 ## Cart timer and "Keep my seats"
 
 | Setting (Settings → Cart & seats)          | Default | Meaning                                                                                 |

@@ -26,7 +26,7 @@ offline-capable check-in app. On your own server, without platform fees.
 
 </div>
 
-> **Status:** beta pre-release (`1.0.0-beta.6`) – feature-complete and being field-tested, not yet
+> **Status:** beta pre-release (`1.0.0-beta.7`) – feature-complete and being field-tested, not yet
 > declared stable. Take a backup before every update and read the [CHANGELOG](CHANGELOG.md); update
 > with the release's update script ([install guide](docs/operations/INSTALL.md#updating-and-backups)).
 
@@ -52,8 +52,10 @@ offline-capable check-in app. On your own server, without platform fees.
   keyboard operation and a list view as alternative to the plan.
 - **Best available** booking, orphan-seat rule, wheelchair spaces with companion seats, blocked
   seats for technology or press.
-- **3D seat view:** a hall model, chair model and 3D objects (glTF) let visitors preview the view
-  from their seat, see [3D seat view](docs/guides/SEAT-VIEW-3D.md).
+- **3D seat view:** a hall model, chair model, stairs and 3D objects (glTF) let visitors preview
+  the view from their seat or walk through the whole hall, on desktop and phone. Stage lights with
+  light beams, halos and a base-brightness setting are supported; a ZIP export carries the plan
+  with its models. See [3D seat view](docs/guides/SEAT-VIEW-3D.md).
 - **Admission events** without a seating plan: contingents (floor, lounge, …) in a simple ticket
   list, venue optional.
 - One cart for several events, tariffs (reduced, child, …) chosen per seat, discount codes,
@@ -69,6 +71,17 @@ offline-capable check-in app. On your own server, without platform fees.
   <tr>
     <td valign="top"><img src="docs/img/admin-seat-editor.webp" alt="Seating plan editor with stage, blocks, curved rows, tool bar and plan settings" width="440"><br><sub>Visual seating plan editor: blocks, curved rows, tables, symbols</sub></td>
     <td valign="top"><img src="docs/img/admin-pricing.webp" alt="Price categories and tariffs of an event in the admin" width="440"><br><sub>Price categories and tariffs per event</sub></td>
+  </tr>
+</table>
+
+<table>
+  <tr>
+    <td width="50%" valign="top"><img src="docs/img/shop-3d-seat.webp" alt="3D view from a selected seat towards the stage with lit lamps" width="440"><br><sub>3D view from the selected seat</sub></td>
+    <td width="50%" valign="top"><img src="docs/img/shop-3d-hall.webp" alt="3D view of the whole hall with seats, balcony and stage lighting" width="440"><br><sub>3D view of the whole hall</sub></td>
+  </tr>
+  <tr>
+    <td valign="top"><img src="docs/img/shop-3d-mobile.webp" alt="3D view from a seat on a phone" width="220"><br><sub>The 3D view on a phone</sub></td>
+    <td valign="top"><img src="docs/img/admin-view3d.webp" alt="3D editor in the admin with hall model, plan mapping and live preview" width="440"><br><sub>3D editor: hall model, plan mapping, live preview</sub></td>
   </tr>
 </table>
 
@@ -198,7 +211,7 @@ troubleshooting is [docs/operations/INSTALL.md](docs/operations/INSTALL.md).
 
 ```bash
 # 1. Download the two files of the release
-export TIX_VERSION=1.0.0-beta.6
+export TIX_VERSION=1.0.0-beta.7
 mkdir tix && cd tix
 curl -fLO https://github.com/Renthner/tix-platform/releases/download/v$TIX_VERSION/docker-compose.yml
 curl -fLO https://github.com/Renthner/tix-platform/releases/download/v$TIX_VERSION/env.example

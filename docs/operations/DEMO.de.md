@@ -14,7 +14,8 @@ normalen Release-Dateien plus ein kleines **Demo-Kit** (Ordner
   Warteraum-Lobby, eine Clubnacht ohne Saalplan), Bestellungen der letzten Wochen, Rechnungen,
   Scanner-Geräte,
 - eine **3D-Sitzplatzansicht** des ausgedachten Saals („Sicht von diesem Platz" bei den
-  Vorstellungen mit Saalplan); die Modelle liegen im Image und sind eigene Arbeit dieses Projekts
+  Vorstellungen mit Saalplan) mit Bühnenlichtern (Lichtkegel, Höfe, abgedunkeltes Grundlicht); die
+  Modelle liegen im Image und sind eigene Arbeit dieses Projekts
   ([`packages/core/assets/demo-models`](../../packages/core/assets/demo-models)),
 - den **Demo-Modus** (`TIX_DEMO_MODE=1`): Banner, ein veröffentlichter Demo-Zugang, gesperrte
   Aktionen, keine echten E-Mails oder Zahlungen,
@@ -134,7 +135,7 @@ Du nutzt Cloudflare? Die graue Wolke (**DNS only**) ist am einfachsten. Zur oran
 ### 6. Dateien herunterladen
 
 ```bash
-export TIX_VERSION=1.0.0-beta.6
+export TIX_VERSION=1.0.0-beta.7
 sudo mkdir -p /opt/tix-demo && sudo chown $USER: /opt/tix-demo && cd /opt/tix-demo   # in Schritt 7 wieder root
 curl -fLO https://github.com/Renthner/tix-platform/releases/download/v$TIX_VERSION/docker-compose.yml
 KIT=https://raw.githubusercontent.com/Renthner/tix-platform/v$TIX_VERSION/docker/demo

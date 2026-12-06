@@ -45,7 +45,28 @@
         }
       ]
     },
-    "props": [],
+    "baseLight": 0.7,
+    "props": [
+      {
+        "id": "stage_lights",
+        "file": "stage_lights.glb",
+        "label": "Stage lights",
+        "kind": "model",
+        "size": {
+          "w": 19.641,
+          "h": 9.4,
+          "d": 28.485
+        },
+        "position": {
+          "x": 0,
+          "y": 0,
+          "z": 0
+        },
+        "rotY": 0,
+        "scale": 1,
+        "color": "#6b7280"
+      }
+    ],
     "seatStyle": {
       "scale": 1,
       "yOffset": 0,

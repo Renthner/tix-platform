@@ -20,7 +20,7 @@ import { tmpdir } from 'node:os';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { chromium } from '@playwright/test';
-import { capture } from './capture.mjs';
+import { capture, GL_ARGS } from './capture.mjs';
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), '../..');
 const PROJECT = 'tix-shots';
@@ -251,7 +251,7 @@ async function main() {
     // Settings caches of the app expire after 10 s.
     await sleep(12_000);
 
-    browser = await chromium.launch();
+    browser = await chromium.launch({ args: GL_ARGS });
     log('capturing');
     const state = { base: BASE, ...stack.secrets, only };
     await capture(browser, state, {
