@@ -29,3 +29,23 @@ export function contentDisposition(
     ? `${disposition}; filename="${ascii}"`
     : `${disposition}; filename="${ascii}"; filename*=UTF-8''${encoded}`;
 }
+
+/**
+ * A single `Range: bytes=…` request against `size` bytes (Safari only plays media that answers
+ * 206). `null` = serve everything (no, malformed or multi-part range), `'unsatisfiable'` = 416.
+ */
+export function parseByteRange(
+  header: string | null,
+  size: number,
+): { start: number; end: number } | 'unsatisfiable' | null {
+  const match = /^bytes=(\d*)-(\d*)$/.exec(header?.trim() ?? '');
+  if (!match || (!match[1] && !match[2])) return null;
+  if (!match[1]) {
+    const suffix = Math.min(Number(match[2]), size);
+    return suffix > 0 ? { start: size - suffix, end: size - 1 } : 'unsatisfiable';
+  }
+  const start = Number(match[1]);
+  const last = match[2] ? Number(match[2]) : size - 1;
+  if (match[2] && last < start) return null;
+  return start < size ? { start, end: Math.min(last, size - 1) } : 'unsatisfiable';
+}

@@ -3,6 +3,9 @@ import {
   MEDIA_ASSET_KINDS,
   MEDIA_MAX_BYTES,
   MODEL_MAX_BYTES,
+  PROP3D_MAX_SOUNDS,
+  SOUND_MAX_BYTES,
+  isAudioMediaKind,
   isModelMediaKind,
   mediaKindsFor,
   type MediaAssetKind,
@@ -36,8 +39,14 @@ export interface MediaUploadResponse {
 
 const listQuerySchema = z.object({
   visibility: z.enum(['public', 'private']).default('private'),
-  /** `VENUE_MODEL`: list the 3D hall models instead of the images of `visibility`. */
-  kind: z.enum(['VENUE_MODEL']).optional(),
+  /** `VENUE_MODEL` / `OBJECT_SOUND`: list those instead of the images of `visibility`. */
+  kind: z.enum(['VENUE_MODEL', 'OBJECT_SOUND']).optional(),
+  /** Comma-separated asset ids: only these (names of already linked sounds). */
+  ids: z
+    .string()
+    .transform((v) => v.split(','))
+    .pipe(z.array(z.uuid()).max(PROP3D_MAX_SOUNDS))
+    .optional(),
   q: z.string().trim().max(100).optional(),
   page: z.coerce.number().int().min(1).max(10_000).default(1),
 });
@@ -56,7 +65,7 @@ export interface MediaListResponse {
   pageSize: number;
 }
 
-/** GET `?visibility=public|private&q=&page=` (or `?kind=VENUE_MODEL`) – paginated library listing for the picker dialogs. */
+/** GET `?visibility=public|private&q=&page=` (or `?kind=VENUE_MODEL|OBJECT_SOUND`, `&ids=`) – paginated library listing for the picker dialogs. */
 export async function GET(request: Request) {
   return handle(async () => {
     const session = await adminForApi(['EVENT_MANAGER']);
@@ -65,6 +74,7 @@ export async function GET(request: Request) {
     if (!query.success) return apiError('INVALID_QUERY', 'Invalid query', 400);
     const result = await listMediaAssets(getCore(), {
       kinds: query.data.kind ? [query.data.kind] : mediaKindsFor(query.data.visibility),
+      ids: query.data.ids,
       search: query.data.q,
       page: query.data.page,
       pageSize: 24,
@@ -86,19 +96,23 @@ export async function GET(request: Request) {
   });
 }
 
-const tooLarge = (model: boolean) =>
-  apiError(
-    'MEDIA_TOO_LARGE',
-    model ? 'The model is too large (max 64 MB)' : 'The image is too large (max 10 MB)',
-    413,
-  );
+/** Upload limit and message of a kind; kinds with their own limit must be named in the query. */
+function uploadLimit(kind: MediaAssetKind | null): { bytes: number; message: string } {
+  if (kind && isModelMediaKind(kind)) {
+    return { bytes: MODEL_MAX_BYTES, message: 'The model is too large (max 64 MB)' };
+  }
+  if (kind && isAudioMediaKind(kind)) {
+    return { bytes: SOUND_MAX_BYTES, message: 'The sound is too large (max 2 MB)' };
+  }
+  return { bytes: MEDIA_MAX_BYTES, message: 'The image is too large (max 10 MB)' };
+}
 
 /**
- * POST multipart/form-data `kind` + `file` (+ optional `altText`) – stores an image or 3D model
- * and returns the catalogue row. A route handler instead of a server action: files exceed the
+ * POST multipart/form-data `kind` + `file` (+ optional `altText`) – stores an image, 3D model or
+ * sound and returns the catalogue row. A route handler instead of a server action: files exceed the
  * server-action body limit. `Content-Length` is required. The size limit applies before the body
- * is read: `?kind=` selects it (3D models, `VENUE_MODEL`, 64 MB, must be given here); without it
- * the image limit (10 MB) applies. A `kind` form field must match the query kind.
+ * is read: `?kind=` selects it (3D models, `VENUE_MODEL`, 64 MB, and sounds, `OBJECT_SOUND`, 2 MB,
+ * must be given here); without it the image limit (10 MB) applies. A `kind` form field must match the query kind.
  */
 export async function POST(request: Request) {
   return handle(async () => {
@@ -112,26 +126,27 @@ export async function POST(request: Request) {
         ? null
         : z.enum(UPLOADABLE_KINDS as [MediaAssetKind, ...MediaAssetKind[]]).safeParse(kindParam);
     if (queryKind && !queryKind.success) return apiError('KIND_INVALID', 'Unknown media kind', 422);
-    const model = queryKind?.data ? isModelMediaKind(queryKind.data) : false;
-    // Public demo: no files from visitors; refuse big uploads before reading them.
-    if (model && demoRestricted(session)) {
+    const needsQuery = (k: MediaAssetKind) => isModelMediaKind(k) || isAudioMediaKind(k);
+    // Public demo: no files from visitors; refuse uploads before reading them.
+    if (queryKind?.data && needsQuery(queryKind.data) && demoRestricted(session)) {
       return apiError('DEMO_MODE', 'Not available in the public demo', 403);
     }
-    const limit = model ? MODEL_MAX_BYTES : MEDIA_MAX_BYTES;
+    const limit = uploadLimit(queryKind?.data ?? null);
+    const tooLarge = () => apiError('MEDIA_TOO_LARGE', limit.message, 413);
     const rawLength = request.headers.get('content-length');
     const declaredLength = rawLength === null ? NaN : Number(rawLength);
     if (!Number.isFinite(declaredLength) || declaredLength < 0) {
       return apiError('LENGTH_REQUIRED', 'Content-Length is required', 411);
     }
     // Multipart framing adds a little to the file size.
-    if (declaredLength > limit + 1024 * 1024) return tooLarge(model);
+    if (declaredLength > limit.bytes + 1024 * 1024) return tooLarge();
     const form = await request.formData().catch(() => null);
     if (!form) return apiError('INVALID_BODY', 'Multipart body expected', 400);
     const kind = z
       .enum(UPLOADABLE_KINDS as [MediaAssetKind, ...MediaAssetKind[]])
       .safeParse(form.get('kind'));
     if (!kind.success) return apiError('KIND_INVALID', 'Unknown media kind', 422);
-    if (queryKind?.data ? queryKind.data !== kind.data : isModelMediaKind(kind.data)) {
+    if (queryKind?.data ? queryKind.data !== kind.data : needsQuery(kind.data)) {
       // The limit was chosen from the query: it must describe the kind that is stored.
       return apiError('KIND_INVALID', 'The kind must be given as ?kind= as well', 422);
     }
@@ -139,7 +154,7 @@ export async function POST(request: Request) {
     if (!(file instanceof File) || file.size === 0) {
       return apiError('FILE_REQUIRED', 'No file uploaded', 422);
     }
-    if (file.size > limit) return tooLarge(model);
+    if (file.size > limit.bytes) return tooLarge();
     const altText = form.get('altText');
     const core = getCore();
     const asset = await uploadMediaAsset(core, {

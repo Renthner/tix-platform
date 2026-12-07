@@ -157,6 +157,18 @@ Two element types in the seating plan editor appear in the 3D view:
 The **rotation convention**: a positive rotation (`rotY`) turns the front (+Z) of a model towards
 +X. This is the same for props in the 3D editor.
 
+### Sounds on click
+
+A 3D object can play sounds: add up to 12 under **Sounds on click** in its properties (upload
+several files at once or choose from the media library). A visitor who clicks the object in the 3D
+view hears one of them at random while the object jiggles. **Wobble strength** (0 to 2, default 1)
+sets how much it moves; 0 keeps it still.
+
+- Formats: MP3, OGG, WAV and M4A, at most 2 MB per file. Not every browser plays every format; MP3
+  is the safest choice.
+- Uploaded sounds are public like the 3D models. Only use recordings you may publish.
+- A sound that a plan uses cannot be deleted in the media library.
+
 ### Hide an element in the shop plan
 
 Tick **Hide in 2D shop plan** in the element's properties. The element stays in the editor and in
@@ -203,9 +215,9 @@ the glTF file directly (cones with vertex alpha, halos, patches and spot lights)
 
 ## 6. Export, import and moving models
 
-- **Export** of a master plan has the option **Include 3D models**. With it the download is a ZIP
+- **Export** of a master plan has the option **Include 3D models and sounds**. With it the download is a ZIP
   archive (`.tixplan.zip`, file version 4) with `plan.tixplan.json` and the models as ordinary
-  `.glb` files in `models/`. Without it you get a small `.tixplan.json` and have to choose the
+  `.glb` files in `models/` (sounds of 3D objects in `sounds/`). Without it you get a small `.tixplan.json` and have to choose the
   models again after importing.
 - **Import** accepts the ZIP and plain JSON files of versions 1 to 4. **Older program versions
   cannot import new plan files**, update the target installation first.
@@ -239,5 +251,5 @@ the glTF file directly (cones with vertex alpha, halos, patches and spot lights)
 | A balcony sits on the ground floor          | Give the block its own mapping with the right **Floor height**.                                                                    |
 | The visitor sees nothing, no 3D button      | The view is off for the event (Sales settings tab) or the plan has no hall model.                                                  |
 | "This browser cannot show 3D"               | No WebGL (old device, hardware acceleration off). Visitors can still choose seats on the plan.                                     |
-| Importing a plan from a ZIP fails           | The archive is damaged, contains other files than `plan.tixplan.json` and `models/*.glb`, or exceeds the limits.                   |
+| Importing a plan from a ZIP fails           | The archive is damaged, contains other files than `plan.tixplan.json`, `models/*.glb` and `sounds/*`, or exceeds the limits.       |
 | Upload of a large plan fails behind a proxy | Raise the proxy's body limit, see [INSTALL.md](../operations/INSTALL.md) (nginx `client_max_body_size`; Cloudflare allows 100 MB). |

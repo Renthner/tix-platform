@@ -18,6 +18,7 @@ import {
 import {
   INVENTORY_HOLDING_ITEM_STATUSES,
   prop3dAssetIds,
+  prop3dSoundIds,
   stripForeignTypeStyle,
   seatMapDocumentSchema,
   type SeatMapDocument,
@@ -370,6 +371,34 @@ export async function applySeatMapDocument(
           issues: bad.map((id) => ({
             path: ['style', 'prop3d', 'modelAssetId'],
             message: `Unknown 3D model ${id}`,
+          })),
+        },
+      });
+    }
+  }
+
+  // ── 3D objects: every sound must be an existing OBJECT_SOUND asset ────────
+  const soundIds = prop3dSoundIds(doc.elements);
+  if (soundIds.length > 0) {
+    const found = new Map(
+      (
+        await tx
+          .select({ id: mediaAssets.id, kind: mediaAssets.kind })
+          .from(mediaAssets)
+          .where(inArray(mediaAssets.id, soundIds))
+      ).map((r) => [r.id, r.kind]),
+    );
+    const bad = soundIds.filter((id) => found.get(id) !== 'OBJECT_SOUND');
+    if (bad.length > 0) {
+      throw new SaveAbort({
+        ok: false,
+        status: 422,
+        error: {
+          code: 'VALIDATION_FAILED',
+          message: 'Some sounds no longer exist or are not sounds',
+          issues: bad.map((id) => ({
+            path: ['style', 'prop3d', 'soundAssetIds'],
+            message: `Unknown sound ${id}`,
           })),
         },
       });

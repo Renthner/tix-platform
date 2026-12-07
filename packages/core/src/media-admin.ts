@@ -78,7 +78,7 @@ async function usedIdsSql(db: Executor): Promise<SQL> {
   parts.push(
     // 3D view config of a seat map (hall model + prop models are referenced by id inside the JSON).
     sql`SELECT m[1] FROM seat_maps sm, regexp_matches(sm.view_3d::text, ${UUID_RE}, 'g') AS m WHERE sm.view_3d IS NOT NULL`,
-    // 3D objects of a plan (PROP_3D elements) reference their model inside the element style.
+    // 3D objects of a plan (PROP_3D elements) reference their model and sounds inside the style.
     sql`SELECT m[1] FROM seat_map_elements e, regexp_matches(e.style::text, ${UUID_RE}, 'g') AS m WHERE e.type = 'PROP_3D'`,
     sql`SELECT m[1] FROM ticket_templates t, regexp_matches(t.layout::text, ${UUID_RE}, 'g') AS m`,
     sql`SELECT m[1] FROM system_settings s, regexp_matches(s.value::text, ${UUID_RE}, 'g') AS m WHERE s.value IS NOT NULL`,
@@ -344,6 +344,8 @@ export interface MediaListQuery {
   kind?: MediaAssetKind;
   /** Restrict to these kinds (e.g. the kinds a picker context allows). */
   kinds?: readonly MediaAssetKind[];
+  /** Restrict to these assets. */
+  ids?: readonly string[];
   usage?: 'used' | 'unused';
   search?: string;
   sort?: 'date' | 'size';
@@ -363,7 +365,7 @@ export interface MediaSummary {
 
 async function filters(
   db: Executor,
-  q: Pick<MediaListQuery, 'kind' | 'kinds' | 'usage' | 'search'>,
+  q: Pick<MediaListQuery, 'kind' | 'kinds' | 'ids' | 'usage' | 'search'>,
 ) {
   const conds: SQL[] = [
     sql`${mediaAssets.kind} NOT IN (${sql.join(
@@ -375,6 +377,7 @@ async function filters(
   if (q.kinds) {
     conds.push(q.kinds.length > 0 ? inArray(mediaAssets.kind, [...q.kinds]) : sql`false`);
   }
+  if (q.ids) conds.push(q.ids.length > 0 ? inArray(mediaAssets.id, [...q.ids]) : sql`false`);
   const term = q.search?.trim().replace(/[\\%_]/g, (c) => `\\${c}`);
   if (term) conds.push(ilike(mediaAssets.fileName, `%${term}%`));
   if (q.usage) {

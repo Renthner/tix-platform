@@ -38,10 +38,13 @@ import { getSeatMapView3d } from './view3d';
 import {
   PlanModelExporter,
   attachModelBytes,
+  attachSoundBytes,
   carryModelBytes,
   checkPlanModels,
+  checkPlanSounds,
   pinPlanAssets,
   uploadPlanModels,
+  uploadPlanSounds,
 } from './export-models';
 import { isZipBytes, readPlanArchive } from './export-archive';
 
@@ -98,7 +101,8 @@ export async function exportSeatMap(
 /**
  * Export with the GLB models as separate files: the plan file (version 4, models referenced by
  * `models/<name>.glb`) plus the model bytes for the ZIP (`planArchiveStream`). Without models in
- * the plan `modelFiles` is empty and `file` is an ordinary plain-JSON export.
+ * the plan `modelFiles` is empty and `file` is an ordinary plain-JSON export. Sounds of 3D
+ * objects travel with the models (same map, `sounds/<name>`).
  */
 export async function exportSeatMapArchive(
   ctx: CoreContext,
@@ -232,10 +236,19 @@ async function buildSeatMapExport(
   const exporter = models ? new PlanModelExporter(ctx, models) : null;
   const view3d = await exportView3d(ctx, seatMapId, keyOf, exporter);
   const elementModelKey = new Map<string, string | null>();
+  const elementSoundKeys = new Map<string, string[]>();
   if (exporter) {
     for (const e of elements) {
       if (e.type === 'PROP_3D' && e.style.prop3d?.modelAssetId) {
         elementModelKey.set(e.id, await exporter.keyOf(e.style.prop3d.modelAssetId));
+      }
+      if (e.type === 'PROP_3D' && e.style.prop3d?.soundAssetIds?.length) {
+        const keys: string[] = [];
+        for (const id of e.style.prop3d.soundAssetIds) {
+          const key = await exporter.soundKeyOf(id);
+          if (key && !keys.includes(key)) keys.push(key);
+        }
+        elementSoundKeys.set(e.id, keys);
       }
     }
   }
@@ -281,14 +294,18 @@ async function buildSeatMapExport(
           imageKey: assetId ? (imageKey.get(assetId) ?? null) : null,
           style: {
             ...style,
-            // Asset ids are never exported; with models the object points at an embedded model.
+            // Asset ids are never exported; with models the object points at the embedded model
+            // and sounds.
             ...(style.prop3d
               ? {
-                  prop3d: {
-                    ...style.prop3d,
+                  prop3d: (({ soundAssetIds: _ids, ...prop3d }) => ({
+                    ...prop3d,
                     modelAssetId: null,
                     ...(elementModelKey.get(e.id) ? { modelKey: elementModelKey.get(e.id) } : {}),
-                  },
+                    ...(elementSoundKeys.get(e.id)?.length
+                      ? { soundKeys: elementSoundKeys.get(e.id) }
+                      : {}),
+                  }))(style.prop3d),
                 }
               : {}),
             ...(symbol ? { symbolId: symbol } : {}),
@@ -325,6 +342,7 @@ async function buildSeatMapExport(
     background,
     ...(view3d ? { view3d } : {}),
     ...(exporter?.models.length ? { models: exporter.models } : {}),
+    ...(exporter?.sounds.length ? { sounds: exporter.sounds } : {}),
   };
   return {
     file: omitDefaultBaseLight(seatMapFileSchema.parse(file)),
@@ -486,7 +504,30 @@ export function parseSeatMapFile(text: string | Uint8Array): SeatMapFile {
     // bytes themselves are kept as bytes next to the model (`attachModelBytes`).
     attached.set(model.key, bytes);
   }
-  if (archive && [...archive.models.keys()].some((name) => !used.has(name))) {
+  // Sounds of an archive: same rules (every entry named exactly once, nothing else).
+  const attachedSounds = new Map<string, Uint8Array>();
+  attachSoundBytes(file, attachedSounds);
+  for (const sound of file.sounds ?? []) {
+    if (sound.file === undefined) continue;
+    const bytes = archive?.sounds.get(sound.file);
+    if (!archive || !bytes) {
+      throw new DomainError('SEATMAP_SOUND_INVALID', `The sound "${sound.key}" is missing`, 422, {
+        key: sound.key,
+        reason: archive ? 'FILE_MISSING' : 'NEEDS_ARCHIVE',
+      });
+    }
+    if (used.has(sound.file)) {
+      throw new DomainError('SEATMAP_ARCHIVE_INVALID', 'The plan archive is invalid', 422, {
+        reason: 'SHARED_ENTRY',
+      });
+    }
+    used.add(sound.file);
+    attachedSounds.set(sound.key, bytes);
+  }
+  if (
+    archive &&
+    [...archive.models.keys(), ...archive.sounds.keys()].some((name) => !used.has(name))
+  ) {
     throw new DomainError(
       'SEATMAP_ARCHIVE_INVALID',
       'The plan archive contains unused files',
@@ -496,8 +537,9 @@ export function parseSeatMapFile(text: string | Uint8Array): SeatMapFile {
       },
     );
   }
-  // Hash, size and GLB rules of every embedded model (the preview fails like the import would).
+  // Hash, size and format rules of every embedded file (the preview fails like the import would).
   checkPlanModels(file);
+  checkPlanSounds(file);
   return file;
 }
 
@@ -544,6 +586,7 @@ export function assertPlanStructure(file: SeatMapFile): void {
       symbolIds: new Map(file.symbols.map((s) => [s.key, randomUUID()])),
       imageIds: new Map(file.images.map((i) => [i.key, randomUUID()])),
       modelIds: new Map(file.models.map((m) => [m.key, randomUUID()])),
+      soundIds: new Map((file.sounds ?? []).map((s) => [s.key, randomUUID()])),
       backgroundAssetId: null,
     }),
   );
@@ -581,7 +624,8 @@ export async function uploadEmbeddedImage(
 
 /**
  * Uploads the images and the background of a plan file (kind VENUE_BACKGROUND) and its 3D models
- * (kind VENUE_MODEL; verified before the first upload, so a bad model stores nothing).
+ * (kind VENUE_MODEL) and sounds (kind OBJECT_SOUND); models and sounds are verified before the
+ * first upload, so a bad file stores nothing.
  */
 export async function uploadPlanImages(
   ctx: CoreContext,
@@ -593,9 +637,12 @@ export async function uploadPlanImages(
   backgroundAssetId: string | null;
   /** Model key of the file → VENUE_MODEL media asset id. */
   modelIds: Map<string, string>;
+  /** Sound key of the file → OBJECT_SOUND media asset id. */
+  soundIds: Map<string, string>;
 }> {
-  // Verify the models first: nothing (images included) is stored for a file with a bad model.
+  // Verify first: nothing (images included) is stored for a file with a bad model or sound.
   checkPlanModels(file);
+  checkPlanSounds(file);
   const imageIds = new Map<string, string>();
   for (const image of file.images) {
     imageIds.set(
@@ -607,7 +654,8 @@ export async function uploadPlanImages(
     ? await uploadEmbeddedImage(ctx, file.background, 'VENUE_BACKGROUND', userId, created)
     : null;
   const modelIds = await uploadPlanModels(ctx, file, userId, created);
-  return { imageIds, backgroundAssetId, modelIds };
+  const soundIds = await uploadPlanSounds(ctx, file, userId, created);
+  return { imageIds, backgroundAssetId, modelIds, soundIds };
 }
 
 /** Imports a plan file as a new master plan of the venue; never touches existing plans. */
@@ -625,7 +673,7 @@ export async function importSeatMap(
   // import created are removed again when the database transaction fails.
   const created: string[] = [];
   try {
-    const { imageIds, backgroundAssetId, modelIds } = await uploadPlanImages(
+    const { imageIds, backgroundAssetId, modelIds, soundIds } = await uploadPlanImages(
       ctx,
       file,
       input.userId,
@@ -639,13 +687,20 @@ export async function importSeatMap(
         .where(eq(venues.id, input.venueId));
       if (!venue) throw new DomainError('NOT_FOUND', 'Venue not found', 404);
 
-      await pinPlanAssets(tx, imageIds.values(), modelIds.values(), backgroundAssetId);
+      await pinPlanAssets(
+        tx,
+        imageIds.values(),
+        modelIds.values(),
+        soundIds.values(),
+        backgroundAssetId,
+      );
       const symbols = await resolveSymbols(tx, prepared, input.userId);
       const doc = planToDocument(file, {
         uuid: randomUUID,
         symbolIds: symbols.ids,
         imageIds,
         modelIds,
+        soundIds,
         backgroundAssetId,
       });
       const name = (input.name ?? file.plan.name).trim().slice(0, 120) || file.plan.name;
@@ -790,6 +845,8 @@ export async function writeEventSeatMap(
     imageIds: ReadonlyMap<string, string>;
     /** Model key of the file → media asset id (`uploadPlanImages`). */
     modelIds: ReadonlyMap<string, string>;
+    /** Sound key of the file → media asset id (`uploadPlanImages`). */
+    soundIds: ReadonlyMap<string, string>;
     backgroundAssetId: string | null;
     userId: string | null;
     name: string;
@@ -804,6 +861,7 @@ export async function writeEventSeatMap(
     tx,
     params.imageIds.values(),
     params.modelIds.values(),
+    params.soundIds.values(),
     params.backgroundAssetId,
   );
   const symbols = await resolveSymbols(tx, params.prepared, params.userId);
@@ -848,6 +906,7 @@ export async function writeEventSeatMap(
     symbolIds: symbols.ids,
     imageIds: params.imageIds,
     modelIds: params.modelIds,
+    soundIds: params.soundIds,
     backgroundAssetId: params.backgroundAssetId,
   });
   // planToDocument lists the categories in file order: its id → the event's price category.

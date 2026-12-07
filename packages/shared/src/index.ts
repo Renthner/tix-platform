@@ -25,6 +25,7 @@ export * from './seating/view3d';
 export * from './seating/view3d-math';
 export * from './seating/stairs';
 export * from './seating/prop3d';
+export * from './seating/jelly';
 export * from './payments/reference';
 export * from './payments/business-days';
 export * from './banking/iban';

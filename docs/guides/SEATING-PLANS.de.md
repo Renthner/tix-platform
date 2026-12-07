@@ -114,7 +114,7 @@ freigeben** sie für einen Verkauf am Schalter wählbar.
 
 - **Exportieren** an einem Master-Plan lädt eine Plandatei mit Blöcken, Reihen, Plätzen,
   Elementen, Eingängen, eigenen Symbolen und Hintergrundbild herunter. Preiskategorien werden als
-  Name und Farbe exportiert. Der Export-Dialog hat die Option **3D-Modelle einbeziehen**
+  Name und Farbe exportiert. Der Export-Dialog hat die Option **3D-Modelle und Sounds einbeziehen**
   (standardmäßig an). Damit ist der Download ein **ZIP-Archiv** (`<Name>.tixplan.zip`,
   Dateiversion 4) mit `plan.tixplan.json`, je einer normalen `.glb`-Datei pro Modell in `models/`
   (Name `<Hash>-<Name>.glb`; so kannst du ein Modell herausnehmen, in einem glTF-Editor
@@ -123,7 +123,7 @@ freigeben** sie für einen Verkauf am Schalter wählbar.
   dem Import neu gewählt werden.
 - **Import** akzeptiert ein ZIP-Archiv (am Inhalt erkannt, nicht am Namen), eine einfache
   JSON-Datei und ältere Dateien mit Base64-eingebetteten Modellen (Version 3). Das Archiv wird
-  geprüft, bevor etwas gespeichert wird: Nur `plan.tixplan.json` und `models/*.glb` sind erlaubt
+  geprüft, bevor etwas gespeichert wird: Nur `plan.tixplan.json`, `models/*.glb` und `sounds/*` sind erlaubt
   (keine anderen Namen, Ordner oder `..`), jedes Modell muss zu seinem SHA-256 im Plan passen und
   ein gültiges GLB sein, außerdem gelten die Grenzen: höchstens 400 Archiv-Einträge, 300 Modelle,
   64 MB je Modell und **64 MB Modelle insgesamt**, 40 MB für das Plan-JSON, Kompressionsfaktor

@@ -2,11 +2,16 @@
 import '../zod-config';
 import { z } from 'zod';
 import { SYMBOL_KINDS } from '../enums';
-import { MEDIA_ACCEPTED_MIME, MEDIA_MAX_BYTES, MODEL_MAX_BYTES } from '../media';
+import { MEDIA_ACCEPTED_MIME, MEDIA_MAX_BYTES, MODEL_MAX_BYTES, SOUND_MAX_BYTES } from '../media';
 import { hexColorSchema } from '../schemas/common';
 import { planSeatView3dSchema } from './view3d';
 import { translationsSchema } from '../translations-schema';
-import { elementStyleSchema, prop3dStyleSchema, seatMapSettingsSchema } from '../schemas/seat-map';
+import {
+  PROP3D_MAX_SOUNDS,
+  elementStyleSchema,
+  prop3dStyleSchema,
+  seatMapSettingsSchema,
+} from '../schemas/seat-map';
 import {
   docElementSchema,
   docEntranceSchema,
@@ -35,18 +40,25 @@ export const SEAT_MAP_FILE_MIN_VERSION = 1;
 export const SEAT_MAP_FILE_EXTENSION = '.tixplan.json';
 /**
  * Plan archive (`*.tixplan.zip`, file version 4): `plan.tixplan.json` + `models/<name>.glb`
- * (+ an ignored `README.txt`). Each model of the JSON points at its entry with `file`.
+ * (+ `sounds/<name>` for the sounds of 3D objects and an ignored `README.txt`). Each model and
+ * sound of the JSON points at its entry with `file`.
  */
 export const SEAT_MAP_ARCHIVE_EXTENSION = '.tixplan.zip';
 export const SEAT_MAP_ARCHIVE_JSON_NAME = 'plan.tixplan.json';
 export const SEAT_MAP_ARCHIVE_README_NAME = 'README.txt';
 export const SEAT_MAP_ARCHIVE_MODELS_DIR = 'models/';
-/** Entries of an archive (JSON, README, models and directory entries). */
+export const SEAT_MAP_ARCHIVE_SOUNDS_DIR = 'sounds/';
+/** Entries of an archive (JSON, README, models, sounds and directory entries). */
 export const SEAT_MAP_ARCHIVE_MAX_ENTRIES = 400;
 /** Embedded 3D models (GLB, versions 3 and 4): at most this many entries … */
 export const SEAT_MAP_MODELS_MAX_COUNT = 300;
-/** … and at most this many decoded bytes in total (each model is also limited to MODEL_MAX_BYTES). */
+/**
+ * … and at most this many decoded bytes in total, models and sounds together (each file is also
+ * limited to MODEL_MAX_BYTES / SOUND_MAX_BYTES).
+ */
 export const SEAT_MAP_MODELS_MAX_BYTES = 64 * 1024 * 1024;
+/** Embedded sounds of 3D objects (together with the models below the archive entry limit). */
+export const SEAT_MAP_SOUNDS_MAX_COUNT = 90;
 /** Space for everything but the models (geometry, symbols, base64 images). */
 export const SEAT_MAP_FILE_BASE_BYTES = 40 * 1024 * 1024;
 /** Largest plan archive: the plan JSON + all models (stored, i.e. incompressible). */
@@ -100,6 +112,30 @@ export const planModelSchema = z.object({
 });
 export type PlanModel = z.infer<typeof planModelSchema>;
 
+/**
+ * An embedded sound of 3D objects, referenced by `key` from
+ * `elements[].style.prop3d.soundKeys`; each distinct file (by hash) appears once.
+ */
+export const planSoundSchema = z.object({
+  key,
+  filename: z.string().max(200),
+  /** Lower-case hex SHA-256 of the file bytes. */
+  sha256: z.string().regex(/^[0-9a-f]{64}$/),
+  sizeBytes: z.number().int().positive().max(SOUND_MAX_BYTES),
+  /** Plain JSON file: base64 of the bytes. Exactly one of `data` / `file` is set. */
+  data: z
+    .string()
+    .min(1)
+    .max(Math.ceil((SOUND_MAX_BYTES * 4) / 3) + 8)
+    .optional(),
+  /** Archive: path of the file (`sounds/<sha8>-<name>.<ext>`). */
+  file: z
+    .string()
+    .regex(/^sounds\/[A-Za-z0-9._-]{1,200}\.(mp3|ogg|wav|m4a)$/)
+    .optional(),
+});
+export type PlanSound = z.infer<typeof planSoundSchema>;
+
 export const planSymbolSchema = z.object({
   key,
   name: z.string().trim().min(1).max(120),
@@ -132,7 +168,14 @@ const planElement = docElementSchema.omit({ assetId: true }).extend({
   style: elementStyleSchema
     .extend({
       symbolId: key.optional(),
-      prop3d: prop3dStyleSchema.extend({ modelKey: key.nullable().optional() }).optional(),
+      // Media asset ids are not portable: models and sounds travel by key.
+      prop3d: prop3dStyleSchema
+        .omit({ soundAssetIds: true })
+        .extend({
+          modelKey: key.nullable().optional(),
+          soundKeys: z.array(key).max(PROP3D_MAX_SOUNDS).optional(),
+        })
+        .optional(),
     })
     .default({}),
 });
@@ -183,6 +226,8 @@ export const seatMapFileSchema = z
     view3d: planSeatView3dSchema.optional(),
     /** Versions 3 / 4: the GLB models of the 3D view and of 3D objects (optional at export). */
     models: z.array(planModelSchema).max(SEAT_MAP_MODELS_MAX_COUNT).default([]),
+    /** Sounds of 3D objects; only present when the plan uses some and exports its files. */
+    sounds: z.array(planSoundSchema).max(SEAT_MAP_SOUNDS_MAX_COUNT).optional(),
   })
   .superRefine((file, ctx) => {
     const symbols = new Set(file.symbols.map((s) => s.key));
@@ -235,7 +280,27 @@ export const seatMapFileSchema = z
       if (m.file !== undefined && file.version < 4)
         fail(['models', i, 'file'], 'Model files need file version 4');
     });
-    if (file.models.reduce((n, m) => n + m.sizeBytes, 0) > SEAT_MAP_MODELS_MAX_BYTES) {
+    const soundList = file.sounds ?? [];
+    dupKeys(
+      'sounds',
+      soundList.map((s) => s.key),
+    );
+    if (soundList.length > 0 && file.version < 3) fail(['sounds'], 'Sounds need file version 3');
+    soundList.forEach((s, i) => {
+      if ((s.data === undefined) === (s.file === undefined))
+        fail(['sounds', i], 'A sound needs exactly one of data / file');
+      if (s.file !== undefined && file.version < 4)
+        fail(['sounds', i, 'file'], 'Sound files need file version 4');
+    });
+    const soundKeys = new Set(soundList.map((s) => s.key));
+    file.plan.elements.forEach((e, i) =>
+      e.style.prop3d?.soundKeys?.forEach((ref, j) => {
+        if (!soundKeys.has(ref))
+          fail(['plan', 'elements', i, 'style', 'prop3d', 'soundKeys', j], 'Unknown sound key');
+      }),
+    );
+    const embedded = [...file.models, ...soundList].reduce((n, m) => n + m.sizeBytes, 0);
+    if (embedded > SEAT_MAP_MODELS_MAX_BYTES) {
       fail(['models'], 'The models are too large in total');
     }
     modelRef(file.view3d?.modelKey, ['view3d', 'modelKey']);
@@ -286,6 +351,8 @@ export function planToDocument(
     imageIds: ReadonlyMap<string, string>;
     /** Model key of the file → media asset id (3D models). */
     modelIds: ReadonlyMap<string, string>;
+    /** Sound key of the file → media asset id; a key that is not in the map is dropped. */
+    soundIds?: ReadonlyMap<string, string>;
     backgroundAssetId: string | null;
   },
 ) {
@@ -340,11 +407,16 @@ export function planToDocument(
           ...style,
           ...(style.prop3d
             ? (() => {
-                const { modelKey, ...prop3d } = style.prop3d;
+                const { modelKey, soundKeys, ...prop3d } = style.prop3d;
+                // Two keys with identical bytes share one asset: no duplicate ids.
+                const sounds = [
+                  ...new Set((soundKeys ?? []).flatMap((k) => map.soundIds?.get(k) ?? [])),
+                ];
                 return {
                   prop3d: {
                     ...prop3d,
                     modelAssetId: modelKey ? (map.modelIds.get(modelKey) ?? null) : null,
+                    ...(sounds.length ? { soundAssetIds: sounds } : {}),
                   },
                 };
               })()

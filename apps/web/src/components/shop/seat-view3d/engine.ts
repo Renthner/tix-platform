@@ -29,6 +29,7 @@ import type { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { createGlbLoader } from './glb-loader';
 import { applyLightEffects, isLightEffect, limitModelLights } from './light-effects';
 import { VIEW3D_RENDER } from './render-constants';
+import { SoundingObjects, type SoundingPart } from './sounding-objects';
 
 /** Seat data the viewer needs (a subset of `PublicSeat`, also fed from the admin editor document). */
 export interface ViewerSeat {
@@ -130,6 +131,8 @@ export class SeatViewEngine {
   private propsGroup = new THREE.Group();
   private stairsGroup = new THREE.Group();
   private objectsGroup = new THREE.Group();
+  private sounding: SoundingObjects;
+  private hoverTimer: ReturnType<typeof setTimeout> | undefined;
   private hallMeshes: HallMesh[] = [];
   private hallSides = new WeakMap<THREE.Material, THREE.Side>();
   private focusDistGoal: number | null = null;
@@ -247,6 +250,21 @@ export class SeatViewEngine {
     this.marker.rotation.x = Math.PI;
     this.marker.visible = false;
     this.scene.add(this.marker);
+
+    this.sounding = new SoundingObjects(
+      this.objectsGroup,
+      this.camera,
+      () => [
+        this.hallHolder,
+        this.propsGroup,
+        this.stairsGroup,
+        this.objectsGroup,
+        // Not the selection ring and contact shadow: flat decals on the floor.
+        ...this.chairMeshes,
+        ...(this.markerMesh ? [this.markerMesh] : []),
+      ],
+      () => this.invalidate(),
+    );
 
     // Embedded textures go through <img> (CSP img-src blob:), see createGlbLoader.
     this.loader = createGlbLoader();
@@ -815,7 +833,8 @@ export class SeatViewEngine {
   /**
    * PROP_3D plan elements: every mesh of a model becomes ONE instanced mesh covering all placements
    * of that asset (one load and one draw call per mesh and asset). Geometry / materials belong to
-   * the cached asset and are not disposed here.
+   * the cached asset and are not disposed here. Objects with sounds are built one by one instead
+   * (see `SoundingObjects`), so that a click can deform exactly that one.
    */
   private buildObjects(input: SceneInput, loaded: Map<string, THREE.Group | null>) {
     this.clearObjects();
@@ -830,29 +849,36 @@ export class SeatViewEngine {
         new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 1, 0), placement.yaw),
         new THREE.Vector3(placement.scale, placement.scale, placement.scale),
       );
+      const soundIds = el.style.prop3d?.soundAssetIds;
+      if (soundIds?.length) {
+        this.sounding.add({
+          placement: matrix,
+          parts: modelParts(loaded.get(id)!),
+          soundIds,
+          wobble: el.style.prop3d?.wobble ?? 1,
+        });
+        continue;
+      }
       const list = byAsset.get(id);
       if (list) list.push(matrix);
       else byAsset.set(id, [matrix]);
     }
     const combined = new THREE.Matrix4();
     for (const [id, placements] of byAsset) {
-      const model = loaded.get(id)!;
-      model.updateMatrixWorld(true);
-      model.traverse((o) => {
-        const mesh = o as THREE.Mesh;
-        if (!mesh.isMesh || (mesh as unknown as THREE.SkinnedMesh).isSkinnedMesh) return;
-        const instanced = new THREE.InstancedMesh(mesh.geometry, mesh.material, placements.length);
+      for (const part of modelParts(loaded.get(id)!)) {
+        const instanced = new THREE.InstancedMesh(part.geometry, part.material, placements.length);
         placements.forEach((p, i) =>
-          instanced.setMatrixAt(i, combined.multiplyMatrices(p, matrixInModel(model, mesh))),
+          instanced.setMatrixAt(i, combined.multiplyMatrices(p, part.local)),
         );
         instanced.instanceMatrix.needsUpdate = true;
         instanced.frustumCulled = false;
         this.objectsGroup.add(instanced);
-      });
+      }
     }
   }
 
   private clearObjects() {
+    this.sounding.clear();
     for (const child of [...this.objectsGroup.children]) {
       this.objectsGroup.remove(child);
       (child as THREE.InstancedMesh).dispose();
@@ -979,6 +1005,8 @@ export class SeatViewEngine {
         n++;
       }
       mesh.count = n;
+      // Raycasts cache it; the instances have just moved.
+      mesh.boundingSphere = null;
       mesh.instanceMatrix.needsUpdate = true;
       if (mesh.instanceColor) mesh.instanceColor.needsUpdate = true;
     }
@@ -1037,6 +1065,7 @@ export class SeatViewEngine {
       }
     }
     this.markerMesh.count = nm;
+    this.markerMesh.boundingSphere = null;
     this.ringMesh.count = nr;
     this.shadowMesh.count = ns;
     for (const m of [this.markerMesh, this.ringMesh, this.shadowMesh]) {
@@ -1298,6 +1327,28 @@ export class SeatViewEngine {
     this.invalidate();
   }
 
+  // ── Sounding objects ─────────────────────────────────────────────────────
+
+  private soundingAt(clientX: number, clientY: number, tolerance: number) {
+    const rect = this.renderer.domElement.getBoundingClientRect();
+    return this.sounding.pick(
+      clientX - rect.left,
+      clientY - rect.top,
+      rect.width,
+      rect.height,
+      tolerance,
+    );
+  }
+
+  private setHoverCursor(over: boolean) {
+    this.renderer.domElement.style.cursor = over ? 'pointer' : '';
+  }
+
+  private cancelHover() {
+    clearTimeout(this.hoverTimer);
+    this.hoverTimer = undefined;
+  }
+
   // ── Input ────────────────────────────────────────────────────────────────
 
   private bindInput(canvas: HTMLCanvasElement) {
@@ -1314,6 +1365,7 @@ export class SeatViewEngine {
     let tap: { t: number; x: number; y: number; moved: boolean } | null = null;
     let lastTap: { t: number; x: number; y: number } | null = null;
     let lastMid: { x: number; y: number } | null = null;
+    let hover = { x: 0, y: 0 };
     const mid = () => {
       const [a, b] = [...this.pointers.values()];
       return { x: (a!.x + b!.x) / 2, y: (a!.y + b!.y) / 2 };
@@ -1329,10 +1381,27 @@ export class SeatViewEngine {
     });
     on('contextmenu', (e) => e.preventDefault());
 
+    on('pointerleave', () => {
+      this.cancelHover();
+      this.setHoverCursor(false);
+    });
+
     on('pointerdown', (e) => {
+      this.cancelHover();
+      this.setHoverCursor(false);
       if (e.button === 1) e.preventDefault();
       canvas.focus({ preventScroll: true });
       canvas.setPointerCapture(e.pointerId);
+      if (e.button === 0) {
+        const rect = canvas.getBoundingClientRect();
+        this.sounding.preloadNear(
+          e.clientX - rect.left,
+          e.clientY - rect.top,
+          rect.width,
+          rect.height,
+          e.pointerType === 'mouse' ? 14 : 24,
+        );
+      }
       this.pointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
       panning.set(e.pointerId, e.button === 1 || e.button === 2 || (e.button === 0 && e.shiftKey));
       this.cancelFocusAnimation();
@@ -1354,7 +1423,18 @@ export class SeatViewEngine {
     });
     on('pointermove', (e) => {
       const prev = this.pointers.get(e.pointerId);
-      if (!prev) return;
+      if (!prev) {
+        if (e.pointerType !== 'mouse' || e.buttons !== 0) return;
+        hover = { x: e.clientX, y: e.clientY };
+        // Throttled: a raycast through a detailed hall is not free.
+        this.hoverTimer ??= setTimeout(() => {
+          this.hoverTimer = undefined;
+          const over = this.soundingAt(hover.x, hover.y, 14);
+          if (over) this.sounding.preload(over);
+          this.setHoverCursor(!!over);
+        }, 60);
+        return;
+      }
       const cur = { x: e.clientX, y: e.clientY };
       this.pointers.set(e.pointerId, cur);
       if (tap && Math.hypot(cur.x - tap.x, cur.y - tap.y) > 6) tap.moved = true;
@@ -1405,6 +1485,11 @@ export class SeatViewEngine {
       }
       // Two quick taps / clicks without moving: fly the target there.
       if (e.type === 'pointerup' && tap && !tap.moved && e.button === 0 && !e.shiftKey) {
+        // A short click / tap on an object with sounds (inside the gesture, for the audio).
+        if (e.timeStamp - tap.t <= 600) {
+          const hit = this.soundingAt(tap.x, tap.y, e.pointerType === 'mouse' ? 14 : 24);
+          if (hit) this.sounding.trigger(hit);
+        }
         if (
           lastTap &&
           tap.t - lastTap.t < 400 &&
@@ -1473,6 +1558,12 @@ export class SeatViewEngine {
       } else if (key === 'Home') {
         e.preventDefault();
         this.resetView();
+      } else if ((key === 'Enter' || key === ' ') && !e.repeat) {
+        const hit = this.sounding.pickCentre(canvas.clientWidth, canvas.clientHeight);
+        if (hit) {
+          e.preventDefault();
+          this.sounding.trigger(hit);
+        }
       }
     });
   }
@@ -1522,6 +1613,8 @@ export class SeatViewEngine {
     this.propsGroup.clear();
     this.clearStairs();
     this.clearObjects();
+    this.sounding.dispose();
+    this.cancelHover();
     this.hallHolder.clear();
     for (const o of [this.ground, this.grid]) {
       if (!o) continue;
@@ -1538,6 +1631,22 @@ export class SeatViewEngine {
     this.renderer.forceContextLoss();
     this.renderer.domElement.remove();
   }
+}
+
+/** The meshes of a model with their transform inside it (skinned meshes are not supported). */
+function modelParts(model: THREE.Group): SoundingPart[] {
+  model.updateMatrixWorld(true);
+  const parts: SoundingPart[] = [];
+  model.traverse((o) => {
+    const mesh = o as THREE.Mesh;
+    if (!mesh.isMesh || (mesh as unknown as THREE.SkinnedMesh).isSkinnedMesh) return;
+    parts.push({
+      geometry: mesh.geometry,
+      material: mesh.material,
+      local: matrixInModel(model, mesh),
+    });
+  });
+  return parts;
 }
 
 /** The seat closest to the middle of all seats (plan coordinates). */

@@ -3,10 +3,15 @@ import { sql } from 'drizzle-orm';
 import {
   MODEL_MAX_BYTES,
   SEAT_MAP_ARCHIVE_MODELS_DIR,
+  SEAT_MAP_ARCHIVE_SOUNDS_DIR,
   MODEL_MIME,
   SEAT_MAP_MODELS_MAX_BYTES,
   SEAT_MAP_MODELS_MAX_COUNT,
+  SEAT_MAP_SOUNDS_MAX_COUNT,
+  SOUND_MAX_BYTES,
+  detectAudio,
   type PlanModel,
+  type PlanSound,
   type SeatMapFile,
 } from '@tix/shared';
 import { DomainError, type CoreContext } from '../context';
@@ -14,7 +19,7 @@ import { getMediaAsset, loadMediaBytes, uploadMediaAssetDetailed } from '../medi
 import { GLB_REJECTION_MESSAGE, checkGlbOnce, sha256Once } from '../media-glb';
 
 /**
- * 3D models in plan files (file version 3): export collects every GLB the plan references once
+ * 3D models and object sounds in plan files: export collects every file the plan references once
  * (by hash), import verifies and stores them through the normal media upload path.
  */
 
@@ -46,15 +51,25 @@ function invalid(key: string, reason: string): DomainError {
  * the copy that `seatMapFileSchema.parse` makes.
  */
 const modelBytes = new WeakMap<object, Map<string, Uint8Array>>();
+/** Sound bytes, kept apart: a sound key may equal a model key. */
+const soundBytes = new WeakMap<object, Map<string, Uint8Array>>();
 
 export function attachModelBytes(file: object, bytes: Map<string, Uint8Array>): void {
   modelBytes.set(file, bytes);
 }
 
-/** Moves the attached model bytes of `from` to `to` (a re-parsed copy); returns `to`. */
+export function attachSoundBytes(file: object, bytes: Map<string, Uint8Array>): void {
+  soundBytes.set(file, bytes);
+}
+
+/** Moves the attached model and sound bytes of `from` to `to` (a re-parsed copy); returns `to`. */
 export function carryModelBytes<T extends object>(from: unknown, to: T): T {
-  const bytes = from && typeof from === 'object' ? modelBytes.get(from) : undefined;
-  if (bytes) modelBytes.set(to, bytes);
+  if (from && typeof from === 'object') {
+    const models = modelBytes.get(from);
+    if (models) modelBytes.set(to, models);
+    const sounds = soundBytes.get(from);
+    if (sounds) soundBytes.set(to, sounds);
+  }
   return to;
 }
 
@@ -126,6 +141,63 @@ export async function uploadPlanModels(
   return ids;
 }
 
+/** Verifies one embedded sound like an upload would: declared size, SHA-256 and magic bytes. */
+function checkPlanSound(file: SeatMapFile, sound: PlanSound): Uint8Array {
+  const fail = (reason: string) =>
+    new DomainError('SEATMAP_SOUND_INVALID', `The sound "${sound.key}" is invalid`, 422, {
+      key: sound.key,
+      reason,
+    });
+  let attached = soundBytes.get(file);
+  let bytes = attached?.get(sound.key);
+  if (!bytes) {
+    if (sound.data === undefined) throw fail('FILE_MISSING');
+    bytes = new Uint8Array(Buffer.from(sound.data, 'base64'));
+    if (!attached) {
+      attached = new Map();
+      soundBytes.set(file, attached);
+    }
+    attached.set(sound.key, bytes);
+  }
+  if (bytes.byteLength !== sound.sizeBytes) throw fail('SIZE_MISMATCH');
+  if (bytes.byteLength > SOUND_MAX_BYTES) throw fail('TOO_LARGE');
+  if (sha256Once(bytes) !== sound.sha256) throw fail('HASH_MISMATCH');
+  if (!detectAudio(bytes)) throw fail('UNSUPPORTED_TYPE');
+  return bytes;
+}
+
+/** Checks every embedded sound before anything is stored. */
+export function checkPlanSounds(file: SeatMapFile): void {
+  for (const sound of file.sounds ?? []) checkPlanSound(file, sound);
+}
+
+/** Stores the referenced sounds as OBJECT_SOUND assets (like `uploadPlanModels`). */
+export async function uploadPlanSounds(
+  ctx: CoreContext,
+  file: SeatMapFile,
+  userId: string | null,
+  created: string[],
+): Promise<Map<string, string>> {
+  const ids = new Map<string, string>();
+  const wanted = new Set(
+    file.plan.elements.flatMap((e) =>
+      e.type === 'PROP_3D' ? (e.style.prop3d?.soundKeys ?? []) : [],
+    ),
+  );
+  for (const sound of file.sounds ?? []) {
+    if (!wanted.has(sound.key)) continue;
+    const { row, inserted } = await uploadMediaAssetDetailed(ctx, {
+      kind: 'OBJECT_SOUND',
+      bytes: checkPlanSound(file, sound),
+      fileName: sound.filename,
+      userId,
+    });
+    if (inserted) created.push(row.id);
+    ids.set(sound.key, row.id);
+  }
+  return ids;
+}
+
 /**
  * Pins the media assets a plan import is about to reference (`FOR SHARE`, inside the import
  * transaction): a concurrent cleanup of another failed import (`deleteMediaAsset` takes the row
@@ -174,14 +246,45 @@ export function modelArchivePath(sha256: string, fileName: string, taken: Readon
   return `${SEAT_MAP_ARCHIVE_MODELS_DIR}${sha256}.glb`;
 }
 
+/** Archive path of a sound: `sounds/<sha-8>-<sanitised name>.<ext>` (extension from the bytes). */
+function soundArchivePath(
+  sha256: string,
+  fileName: string,
+  ext: string,
+  taken: ReadonlySet<string>,
+) {
+  const stem =
+    fileName
+      .replace(/\.[A-Za-z0-9]{1,5}$/, '')
+      .normalize('NFKD')
+      .replace(/[^A-Za-z0-9._-]+/g, '-')
+      .replace(/^[-.]+|[-.]+$/g, '')
+      .slice(0, 80) || 'sound';
+  for (const n of [8, 16, 64]) {
+    const path = `${SEAT_MAP_ARCHIVE_SOUNDS_DIR}${sha256.slice(0, n)}-${stem}.${ext}`;
+    if (!taken.has(path)) return path;
+  }
+  return `${SEAT_MAP_ARCHIVE_SOUNDS_DIR}${sha256}.${ext}`;
+}
+
+function tooLargeToExport(): DomainError {
+  return new DomainError(
+    'SEATMAP_MODELS_TOO_LARGE',
+    'The 3D models and sounds of this plan are too large to export (limit: 300 models, 90 sounds, 64 MiB in total)',
+    413,
+  );
+}
+
 /**
  * Collects the GLB models of a plan for the export; every distinct file appears once.
  * `base64`: bytes embedded in the JSON (file version 3, legacy); `files`: bytes kept in `files`
  * for the ZIP archive and referenced by path (version 4, no base64 inflation).
+ * Sounds of 3D objects are collected the same way (`soundKeyOf`).
  */
 export class PlanModelExporter {
   readonly models: PlanModel[] = [];
-  /** Archive path → GLB bytes (mode `files`). */
+  readonly sounds: PlanSound[] = [];
+  /** Archive path → GLB / sound bytes (mode `files`). */
   readonly files = new Map<string, Uint8Array>();
   private readonly byAsset = new Map<string, string | null>();
   private readonly bySha = new Map<string, string>();
@@ -210,11 +313,7 @@ export class PlanModelExporter {
         this.models.length + 1 > SEAT_MAP_MODELS_MAX_COUNT ||
         this.total > SEAT_MAP_MODELS_MAX_BYTES
       ) {
-        throw new DomainError(
-          'SEATMAP_MODELS_TOO_LARGE',
-          'The 3D models of this plan are too large to export (limit: 300 models, 64 MiB in total)',
-          413,
-        );
+        throw tooLargeToExport();
       }
       key = `mdl${this.models.length + 1}`;
       this.bySha.set(sha256, key);
@@ -230,6 +329,50 @@ export class PlanModelExporter {
         const file = modelArchivePath(sha256, asset.fileName, new Set(this.files.keys()));
         this.files.set(file, bytes);
         this.models.push({ ...base, file });
+      }
+    }
+    this.byAsset.set(assetId, key);
+    return key;
+  }
+
+  /** Sound key of a media asset (null: not a stored OBJECT_SOUND asset any more). */
+  async soundKeyOf(assetId: string): Promise<string | null> {
+    if (this.byAsset.has(assetId)) return this.byAsset.get(assetId)!;
+    const asset = await getMediaAsset(this.ctx, assetId);
+    if (!asset || asset.kind !== 'OBJECT_SOUND') {
+      this.byAsset.set(assetId, null);
+      return null;
+    }
+    const { bytes } = await loadMediaBytes(this.ctx, assetId);
+    const type = detectAudio(bytes);
+    if (!type) {
+      this.byAsset.set(assetId, null);
+      return null;
+    }
+    const sha256 = sha256Of(bytes);
+    let key = this.bySha.get(sha256);
+    if (!key) {
+      this.total += bytes.byteLength;
+      if (
+        this.sounds.length + 1 > SEAT_MAP_SOUNDS_MAX_COUNT ||
+        this.total > SEAT_MAP_MODELS_MAX_BYTES
+      ) {
+        throw tooLargeToExport();
+      }
+      key = `snd${this.sounds.length + 1}`;
+      this.bySha.set(sha256, key);
+      const base = {
+        key,
+        filename: asset.fileName.slice(0, 200),
+        sha256,
+        sizeBytes: bytes.byteLength,
+      };
+      if (this.mode === 'base64') {
+        this.sounds.push({ ...base, data: Buffer.from(bytes).toString('base64') });
+      } else {
+        const file = soundArchivePath(sha256, asset.fileName, type.ext, new Set(this.files.keys()));
+        this.files.set(file, bytes);
+        this.sounds.push({ ...base, file });
       }
     }
     this.byAsset.set(assetId, key);

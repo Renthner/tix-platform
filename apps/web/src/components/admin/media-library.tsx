@@ -1,7 +1,13 @@
 'use client';
 
 import type { MediaUsageType } from '@tix/core';
-import { isModelMediaKind, isPubliclyServedMediaKind, type MediaAssetKind } from '@tix/shared';
+import {
+  SOUND_ACCEPT_ATTRIBUTE,
+  isAudioMediaKind,
+  isModelMediaKind,
+  isPubliclyServedMediaKind,
+  type MediaAssetKind,
+} from '@tix/shared';
 import { Check, Copy, Download, ExternalLink, ImageOff, Trash2, Upload } from 'lucide-react';
 import { useFormatter, useTranslations } from 'next-intl';
 import { useRouter } from 'next/navigation';
@@ -72,6 +78,16 @@ export function MediaGrid({ items }: { items: MediaCard[] }) {
               <div className="h-40 overflow-hidden rounded-t-xl bg-muted/40">
                 <ModelPreview assetId={m.id} name={m.fileName} />
               </div>
+            ) : isAudioMediaKind(m.kind) ? (
+              <div className="flex h-40 items-center justify-center rounded-t-xl bg-muted/40 px-3">
+                <audio
+                  controls
+                  preload="none"
+                  src={`/api/media/${m.id}`}
+                  aria-label={m.fileName}
+                  className="w-full"
+                />
+              </div>
             ) : (
               <a
                 href={`/api/media/${m.id}`}
@@ -141,11 +157,14 @@ export function MediaGrid({ items }: { items: MediaCard[] }) {
                 {isPubliclyServedMediaKind(m.kind) && (
                   <CopyButton value={`/api/media/${m.id}`} label={t('copyUrl')} />
                 )}
-                <Button asChild size="sm" variant="outline">
-                  <a href={`/api/media/${m.id}`} target="_blank" rel="noreferrer">
-                    <ExternalLink /> {t('open')}
-                  </a>
-                </Button>
+                {/* Sounds play in the card (the media CSP blocks the browser's own player page). */}
+                {!isAudioMediaKind(m.kind) && (
+                  <Button asChild size="sm" variant="outline">
+                    <a href={`/api/media/${m.id}`} target="_blank" rel="noreferrer">
+                      <ExternalLink /> {t('open')}
+                    </a>
+                  </Button>
+                )}
                 <Button asChild size="sm" variant="outline">
                   <a href={`/api/media/${m.id}?download=1`}>
                     <Download /> {t('download')}
@@ -326,7 +345,7 @@ export function MediaUploadForm({
             type="file"
             multiple
             required
-            accept="image/png,image/jpeg,image/webp,.glb,model/gltf-binary"
+            accept={`image/png,image/jpeg,image/webp,.glb,model/gltf-binary,${SOUND_ACCEPT_ATTRIBUTE}`}
           />
         </Field>
       </div>

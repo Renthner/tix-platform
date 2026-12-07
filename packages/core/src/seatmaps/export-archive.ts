@@ -7,13 +7,16 @@ import {
   SEAT_MAP_ARCHIVE_MAX_ENTRIES,
   SEAT_MAP_ARCHIVE_MODELS_DIR,
   SEAT_MAP_ARCHIVE_README_NAME,
+  SEAT_MAP_ARCHIVE_SOUNDS_DIR,
   SEAT_MAP_FILE_BASE_BYTES,
   SEAT_MAP_MODELS_MAX_BYTES,
+  SOUND_MAX_BYTES,
 } from '@tix/shared';
 import { DomainError } from '../context';
 
 /**
- * Plan archive (`*.tixplan.zip`): `plan.tixplan.json` + `models/<sha8>-<name>.glb` + `README.txt`.
+ * Plan archive (`*.tixplan.zip`): `plan.tixplan.json` + `models/<sha8>-<name>.glb` +
+ * `sounds/<sha8>-<name>.(mp3|ogg|wav|m4a)` + `README.txt`.
  *
  * Reading never touches the file system: the central directory is parsed here (ZIP64, encrypted
  * and multi-disk archives are refused), only the exact names above are accepted (so path
@@ -26,11 +29,14 @@ import { DomainError } from '../context';
 
 const MAX_README_BYTES = 64 * 1024;
 const MODEL_PATH = /^models\/[A-Za-z0-9._-]{1,200}\.glb$/;
+const SOUND_PATH = /^sounds\/[A-Za-z0-9._-]{1,200}\.(mp3|ogg|wav|m4a)$/;
 
 export interface PlanArchive {
   json: Uint8Array;
   /** Archive path (`models/…glb`) → GLB bytes. */
   models: Map<string, Uint8Array>;
+  /** Archive path (`sounds/…`) → sound bytes. */
+  sounds: Map<string, Uint8Array>;
 }
 
 /** Local file header (or the end-of-central-directory of an empty archive). */
@@ -140,19 +146,20 @@ export function readPlanArchive(bytes: Uint8Array): PlanArchive {
     const lower = name.toLowerCase();
     if (seen.has(lower)) throw bad('DUPLICATE_ENTRY');
     seen.add(lower);
-    // The (empty) folder entry some tools add.
-    if (name === SEAT_MAP_ARCHIVE_MODELS_DIR) continue;
+    // The (empty) folder entries some tools add.
+    if (name === SEAT_MAP_ARCHIVE_MODELS_DIR || name === SEAT_MAP_ARCHIVE_SOUNDS_DIR) continue;
     let cap: number;
     if (name === SEAT_MAP_ARCHIVE_JSON_NAME) cap = SEAT_MAP_FILE_BASE_BYTES;
     else if (name === SEAT_MAP_ARCHIVE_README_NAME) cap = MAX_README_BYTES;
     else if (MODEL_PATH.test(name)) cap = MODEL_MAX_BYTES;
+    else if (SOUND_PATH.test(name)) cap = SOUND_MAX_BYTES;
     else throw bad('UNEXPECTED_ENTRY', 'The plan archive contains unexpected files');
     if (method !== 0 && method !== 8) throw bad('UNSUPPORTED_COMPRESSION');
     if (originalSize > cap) throw tooLarge('A file in the plan archive is too large', { name });
-    if (MODEL_PATH.test(name)) {
+    if (MODEL_PATH.test(name) || SOUND_PATH.test(name)) {
       modelTotal += originalSize;
       if (modelTotal > SEAT_MAP_MODELS_MAX_BYTES) {
-        throw tooLarge('The models in the plan archive are too large in total');
+        throw tooLarge('The models and sounds in the plan archive are too large in total');
       }
     }
     // Stored entries are exactly as long as declared. A deflate stream's size is not bounded by
@@ -196,10 +203,12 @@ export function readPlanArchive(bytes: Uint8Array): PlanArchive {
   const json = files.get(SEAT_MAP_ARCHIVE_JSON_NAME);
   if (!json) throw bad('MISSING_PLAN', `The plan archive has no ${SEAT_MAP_ARCHIVE_JSON_NAME}`);
   const models = new Map<string, Uint8Array>();
+  const sounds = new Map<string, Uint8Array>();
   for (const [name, data] of files) {
     if (MODEL_PATH.test(name)) models.set(name, data);
+    else if (SOUND_PATH.test(name)) sounds.set(name, data);
   }
-  return { json, models };
+  return { json, models, sounds };
 }
 
 const README = `Seat plan archive
@@ -209,12 +218,13 @@ plan.tixplan.json   The seat plan (sections, rows, seats, symbols, images, 3D vi
 models/*.glb        The 3D models the plan uses, as ordinary binary glTF files.
                     Each file appears once; the file name starts with the first
                     characters of its SHA-256 hash.
+sounds/*            Sounds of 3D objects (MP3, OGG, WAV or M4A), named the same way.
 
 To edit a model: open the .glb file in a glTF editor (for example Blender), export it
 as .glb again, upload it in the media library and select it in the 3D view.
 
 Do not rename entries and do not add files: the importer only accepts
-plan.tixplan.json and models/*.glb.
+plan.tixplan.json, models/*.glb and sounds/*.
 `;
 
 export interface PlanArchiveStreamOptions {
@@ -236,7 +246,8 @@ function incompressible(data: Uint8Array): boolean {
 
 /**
  * The archive as a byte stream, written one 256 KiB slice per pull (the models are never copied
- * into a single buffer). Models that do not compress are stored.
+ * into a single buffer). Files that do not compress are stored. `models` holds every binary entry
+ * of the plan (models and sounds, keyed by archive path).
  */
 export function planArchiveStream(
   json: Uint8Array,

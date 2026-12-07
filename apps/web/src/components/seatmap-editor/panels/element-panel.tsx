@@ -1,6 +1,8 @@
 'use client';
 
 import {
+  PROP3D_MAX_SOUNDS,
+  PROP3D_MAX_WOBBLE,
   STAIRS_DEFAULT_RISE_METRES,
   elementLabelHandlePoint,
   footprintFitPx,
@@ -14,6 +16,7 @@ import { useTranslations } from 'next-intl';
 import { useEffect, useState } from 'react';
 import { toast } from 'sonner';
 import { ModelPicker } from '@/components/admin/model-picker';
+import { SoundPicker } from '@/components/admin/sound-picker';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { glbBounds } from '../glb-bounds';
@@ -62,6 +65,19 @@ export function ElementPanel({
   const prop3d = resolveProp3dStyle(element.style);
   const setProp3d = (patch: Partial<Prop3dStyle>, key: string) =>
     setStyle({ prop3d: { ...prop3d, ...patch } }, `prop3d:${key}`);
+  // From the latest document (uploads finish later); every add / remove is its own undo step.
+  const changeSounds = (change: (ids: string[]) => string[]) =>
+    apply((d) => {
+      const e = d.elements.find((x) => x.id === id);
+      if (!e) return d;
+      const current = resolveProp3dStyle(e.style);
+      const next = change(current.soundAssetIds ?? []).slice(0, PROP3D_MAX_SOUNDS);
+      const style = {
+        ...e.style,
+        prop3d: { ...current, soundAssetIds: next.length ? next : undefined },
+      };
+      return patchEntity(d, 'elements', id, { style });
+    });
   const fitFootprint = async () => {
     if (!prop3d.modelAssetId || g.type !== 'rect') return;
     setFitting(true);
@@ -180,6 +196,29 @@ export function ElementPanel({
             min={-360}
             max={360}
             onChange={(v) => v !== null && setProp3d({ yawOffsetDeg: v }, 'yaw')}
+          />
+          <SoundPicker
+            key={id}
+            label={t('fields.prop3dSounds')}
+            value={prop3d.soundAssetIds ?? []}
+            onAdd={(added) => changeSounds((ids) => [...new Set([...ids, ...added])])}
+            onRemove={(removed) => changeSounds((ids) => ids.filter((x) => x !== removed))}
+          />
+          <p className="text-xs text-muted-foreground">{t('hints.prop3dSounds')}</p>
+          <NumberField
+            label={t('fields.prop3dWobble')}
+            hint={t('hints.prop3dWobble')}
+            value={prop3d.wobble ?? 1}
+            min={0}
+            max={PROP3D_MAX_WOBBLE}
+            step={0.1}
+            onChange={(v) =>
+              v !== null &&
+              v >= 0 &&
+              v <= PROP3D_MAX_WOBBLE &&
+              // 1 is the default and is not stored.
+              setProp3d({ wobble: v === 1 ? undefined : v }, 'wobble')
+            }
           />
         </PanelSection>
       )}

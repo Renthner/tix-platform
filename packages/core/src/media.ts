@@ -8,6 +8,9 @@ import {
   MEDIA_MAX_PIXELS,
   MODEL_MAX_BYTES,
   MODEL_MIME,
+  SOUND_MAX_BYTES,
+  detectAudio,
+  isAudioMediaKind,
   isModelMediaKind,
   isPublicMediaKind,
   type MediaAssetKind,
@@ -154,6 +157,7 @@ export async function uploadMediaAssetDetailed(
   const { bytes } = input;
   if (bytes.byteLength === 0) throw new DomainError('MEDIA_EMPTY', 'The file is empty', 422);
   if (isModelMediaKind(input.kind)) return uploadModelAsset(ctx, input);
+  if (isAudioMediaKind(input.kind)) return uploadSoundAsset(ctx, input);
   if (bytes.byteLength > MEDIA_MAX_BYTES) {
     throw new DomainError('MEDIA_TOO_LARGE', 'The image is too large (max 10 MB)', 413);
   }
@@ -223,6 +227,36 @@ export async function uploadMediaAssetDetailed(
 }
 
 /**
+ * Sound of a 3D object (MP3, OGG, WAV, M4A): the type comes from the magic bytes, stored as is.
+ * No variants (`variantsProcessedAt` is set at insert so the backfill never picks it up).
+ */
+async function uploadSoundAsset(
+  ctx: CoreContext,
+  input: UploadMediaInput,
+): Promise<{ row: MediaAssetRow; inserted: boolean }> {
+  const { bytes } = input;
+  if (bytes.byteLength > SOUND_MAX_BYTES) {
+    throw new DomainError('MEDIA_TOO_LARGE', 'The sound is too large (max 2 MB)', 413);
+  }
+  const type = detectAudio(bytes);
+  if (!type) {
+    throw new DomainError(
+      'MEDIA_UNSUPPORTED_TYPE',
+      'Only MP3, OGG, WAV and M4A sounds are supported',
+      422,
+    );
+  }
+  requireCapability(ctx, 'storage');
+  const sha256 = createHash('sha256').update(bytes).digest('hex');
+  const known = await findMediaAssetByHash(ctx.db, input.kind, sha256);
+  if (known) return { row: known, inserted: false };
+  // Public demo: no new files from visitors.
+  await assertDemoUploadAllowed(ctx.db, input.userId);
+
+  return storeAsIs(ctx, input, { sha256, ext: type.ext, mime: type.mime });
+}
+
+/**
  * 3D hall model (GLB): validated structurally, stored as is. No image decoding, no variants
  * (`variantsProcessedAt` is set at insert so the backfill never picks it up).
  */
@@ -234,7 +268,7 @@ async function uploadModelAsset(
   if (bytes.byteLength > MODEL_MAX_BYTES) {
     throw new DomainError('MEDIA_TOO_LARGE', 'The model is too large (max 64 MB)', 413);
   }
-  const storage = requireCapability(ctx, 'storage');
+  requireCapability(ctx, 'storage');
   const sha256 = sha256Once(bytes);
   // Fast path: an identical model exists (also allowed in the public demo, e.g. re-importing an
   // exported plan); it was validated when it was stored.
@@ -249,17 +283,30 @@ async function uploadModelAsset(
     });
   }
 
+  return storeAsIs(ctx, input, { sha256, ext: 'glb', mime: MODEL_MIME });
+}
+
+/**
+ * Stores a validated non-image file (3D model, sound) unchanged. Concurrent uploads of the same
+ * file take turns (advisory lock on kind + hash, released at commit): exactly one of them inserts,
+ * the others reuse its row, so `inserted` is reliable.
+ */
+async function storeAsIs(
+  ctx: CoreContext,
+  input: UploadMediaInput,
+  { sha256, ext, mime }: { sha256: string; ext: string; mime: string },
+): Promise<{ row: MediaAssetRow; inserted: boolean }> {
+  const { bytes } = input;
+  const storage = requireCapability(ctx, 'storage');
   const year = new Date().getUTCFullYear();
-  const objectKey = `media/${input.kind.toLowerCase()}/${year}/${sha256}-${randomBytes(4).toString('hex')}.glb`;
-  // Concurrent uploads of the same model take turns (advisory lock on kind + hash, released at
-  // commit): exactly one of them inserts, the others reuse its row, so `inserted` is reliable.
-  const result = await withTransaction(ctx.db, async (tx) => {
+  const objectKey = `media/${input.kind.toLowerCase()}/${year}/${sha256}-${randomBytes(4).toString('hex')}.${ext}`;
+  return withTransaction(ctx.db, async (tx) => {
     await tx.execute(
       sql`SELECT pg_advisory_xact_lock(hashtextextended(${`media-model:${input.kind}:${sha256}`}, 0))`,
     );
     const winner = await findMediaAssetByHash(tx, input.kind, sha256);
     if (winner) return { row: winner, inserted: false };
-    await storage.put('assets', objectKey, bytes, MODEL_MIME);
+    await storage.put('assets', objectKey, bytes, mime);
     const now = new Date();
     const [row] = await tx
       .insert(mediaAssets)
@@ -267,8 +314,8 @@ async function uploadModelAsset(
         kind: input.kind,
         bucket: 'assets',
         objectKey,
-        fileName: safeFileName(input.fileName, 'glb'),
-        mimeType: MODEL_MIME,
+        fileName: safeFileName(input.fileName, ext),
+        mimeType: mime,
         sizeBytes: bytes.byteLength,
         sha256,
         masterSha256: sha256,
@@ -283,7 +330,6 @@ async function uploadModelAsset(
     if (!row) throw new Error('Media asset insert returned no row');
     return { row, inserted: true };
   });
-  return result;
 }
 
 /**

@@ -288,6 +288,7 @@ export async function swapEventSeatPlan(
           prepared,
           imageIds: uploads!.imageIds,
           modelIds: uploads!.modelIds,
+          soundIds: uploads!.soundIds,
           backgroundAssetId: uploads!.backgroundAssetId,
           userId: input.userId,
           name,

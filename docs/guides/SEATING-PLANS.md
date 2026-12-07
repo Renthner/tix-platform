@@ -108,7 +108,7 @@ selectable for a counter sale.
 
 - **Export** on a master plan downloads a plan file with blocks, rows, seats, elements, entrances,
   custom symbols and the background image. Price categories are exported as name and colour. The
-  export dialog has an **Include 3D models** option (on by default). With it the download is a
+  export dialog has an **Include 3D models and sounds** option (on by default). With it the download is a
   **ZIP archive** (`<name>.tixplan.zip`, file version 4) containing `plan.tixplan.json`, one
   ordinary `.glb` file per distinct model in `models/` (named `<hash>-<name>.glb`, so you can
   take a model out, edit it in a glTF editor and upload it again) and a `README.txt`. Without the
@@ -116,7 +116,7 @@ selectable for a counter sale.
   to be picked again after importing it.
 - **Import** accepts a ZIP archive (recognised by its content, not by its name), a plain JSON
   file, and older files with base64-embedded models (version 3). The archive is checked before
-  anything is stored: only `plan.tixplan.json` and `models/*.glb` are accepted (no other names,
+  anything is stored: only `plan.tixplan.json`, `models/*.glb` and `sounds/*` are accepted (no other names,
   folders or `..`), every model must match its SHA-256 in the plan and be a valid GLB, and the
   limits below apply. Limits: at most 400 archive entries, 300 models, 64 MB per model and **64 MB
   of models in total**, 40 MB for the plan JSON, a compression ratio of at most 200:1 for large

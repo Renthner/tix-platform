@@ -337,6 +337,7 @@
         "SEATMAP_UPLOAD_BUSY": "Es laufen gerade andere Plan-Uploads. Bitte versuche es gleich noch einmal.",
         "SEATMAP_UPLOAD_FAILED": "Der Upload war unvollständig oder zu langsam. Bitte versuche es erneut.",
         "SEATMAP_MODEL_INVALID": "Ein 3D-Modell in der Datei ist beschädigt oder ungültig (Prüfsumme, Größe oder Format).",
+        "SEATMAP_SOUND_INVALID": "Ein Sound in der Datei ist beschädigt oder ungültig (Prüfsumme, Größe oder Format).",
         "SEATMAP_ARCHIVE_INVALID": "Das Plan-Archiv (ZIP) ist beschädigt, hat unerwarteten Inhalt oder passt nicht zur Plandatei.",
         "SEATMAP_ARCHIVE_TOO_LARGE": "Eine Datei im Plan-Archiv oder die Modelle insgesamt sind zu groß.",
         "MEDIA_UNSUPPORTED_TYPE": "Ein Bild in der Datei ist weder PNG, JPEG noch WebP.",
@@ -363,10 +364,10 @@
       "export": "Exportieren",
       "exportTitle": "Plan exportieren",
       "exportDescription": "Lädt „{name}“ als Plandatei herunter, die in diese oder eine andere Installation importiert werden kann.",
-      "exportIncludeModels": "3D-Modelle einbeziehen",
+      "exportIncludeModels": "3D-Modelle und Sounds einbeziehen",
       "exportIncludeModelsHint": "Die Datei ist dann ein ZIP-Archiv mit dem Plan und den Saal-, Stuhl- und Objektmodellen der 3D-Ansicht als einzelne .glb-Dateien (bis etwa 130 MB Modelle), sodass du sie einzeln bearbeiten kannst. Ohne Modelle erhältst du eine kleine .tixplan.json-Datei.",
       "exportErrors": {
-        "SEATMAP_MODELS_TOO_LARGE": "Die 3D-Modelle dieses Plans sind zu groß für den Export (Limit: 64 MB insgesamt). Exportiere ohne Modelle oder verkleinere sie.",
+        "SEATMAP_MODELS_TOO_LARGE": "Die 3D-Modelle und Sounds dieses Plans sind zu groß für den Export (Limit: 64 MB insgesamt, 90 Sounds). Exportiere ohne sie oder verkleinere sie.",
         "FORBIDDEN": "Du darfst diesen Plan nicht exportieren.",
         "GENERIC": "Der Plan konnte nicht exportiert werden."
       },
@@ -930,6 +931,7 @@
         "SEATMAP_UPLOAD_BUSY": "Es laufen gerade andere Plan-Uploads. Bitte versuche es gleich noch einmal.",
         "SEATMAP_UPLOAD_FAILED": "Der Upload war unvollständig oder zu langsam. Bitte versuche es erneut.",
         "SEATMAP_MODEL_INVALID": "Ein 3D-Modell in der Datei ist beschädigt oder ungültig (Prüfsumme, Größe oder Format).",
+        "SEATMAP_SOUND_INVALID": "Ein Sound in der Datei ist beschädigt oder ungültig (Prüfsumme, Größe oder Format).",
         "SEATMAP_ARCHIVE_INVALID": "Das Plan-Archiv (ZIP) ist beschädigt, hat unerwarteten Inhalt oder passt nicht zur Plandatei.",
         "SEATMAP_ARCHIVE_TOO_LARGE": "Eine Datei im Plan-Archiv oder die Modelle insgesamt sind zu groß.",
         "MEDIA_UNSUPPORTED_TYPE": "Ein Bild in der Datei ist kein PNG-, JPEG- oder WebP-Bild.",
@@ -1180,6 +1182,36 @@
     "errors": {
       "save": "Die 3D-Ansicht konnte nicht gespeichert werden. Prüfe die Werte.",
       "demo": "Änderungen sind in der öffentlichen Demo ausgeschaltet."
+    },
+    "soundPicker": {
+      "none": "Noch keine Sounds verknüpft.",
+      "upload": "Sounds hochladen",
+      "uploading": "Wird hochgeladen…",
+      "library": "Aus Mediathek wählen",
+      "title": "Sounds wählen",
+      "description": "MP3-, OGG-, WAV- und M4A-Dateien der Mediathek.",
+      "search": "Nach Dateiname suchen",
+      "empty": "Keine Sounds gefunden. Lade zuerst eine Audiodatei hoch.",
+      "loadFailed": "Die Mediathek konnte nicht geladen werden.",
+      "add": "Hinzufügen",
+      "added": "Hinzugefügt",
+      "play": "{name} abspielen",
+      "stop": "{name} anhalten",
+      "remove": "{name} entfernen",
+      "playFailed": "Der Sound konnte nicht abgespielt werden.",
+      "tooMany": "Ein Objekt kann höchstens {max} Sounds haben.",
+      "previous": "Zurück",
+      "next": "Weiter",
+      "page": "Seite {page} von {total}",
+      "errors": {
+        "generic": "Der Upload ist fehlgeschlagen. Bitte versuche es erneut.",
+        "MEDIA_EMPTY": "Die Datei ist leer.",
+        "MEDIA_TOO_LARGE": "Der Sound ist zu groß (max. 2 MB).",
+        "MEDIA_UNSUPPORTED_TYPE": "Nur MP3-, OGG-, WAV- und M4A-Dateien werden unterstützt.",
+        "FILE_REQUIRED": "Wähle eine Audiodatei.",
+        "FORBIDDEN": "Du darfst keine Sounds hochladen.",
+        "DEMO_MODE": "In der öffentlichen Demo sind Uploads abgeschaltet."
+      }
     },
     "picker": {
       "none": "Keine Datei gewählt",
@@ -2042,6 +2074,7 @@
       "EVENT_IMAGE": "Veranstaltungsbild",
       "VENUE_BACKGROUND": "Spielstätten-Hintergrund",
       "VENUE_MODEL": "3D-Hallenmodell",
+      "OBJECT_SOUND": "Objekt-Sound",
       "TICKET_BACKGROUND": "Ticket-Hintergrund",
       "LOGO": "Logo / Favicon",
       "WALLET_IMAGE": "Wallet-Bild",

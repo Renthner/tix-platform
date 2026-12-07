@@ -170,6 +170,19 @@ Zwei Elementtypen im Sitzplan-Editor erscheinen in der 3D-Ansicht:
 **Drehkonvention:** eine positive Drehung (`rotY`) dreht die Vorderseite (+Z) eines Modells in
 Richtung +X. Das gilt auch für Objekte im 3D-Editor.
 
+### Sounds beim Anklicken
+
+Ein 3D-Objekt kann Sounds abspielen: Füge in seinen Eigenschaften unter **Sounds beim Anklicken**
+bis zu 12 hinzu (mehrere Dateien auf einmal hochladen oder aus der Mediathek wählen). Wer das
+Objekt in der 3D-Ansicht anklickt, hört zufällig einen davon, während das Objekt wackelt. Die
+**Wackelstärke** (0 bis 2, Standard 1) bestimmt, wie stark es sich bewegt; bei 0 bleibt es ruhig.
+
+- Formate: MP3, OGG, WAV und M4A, höchstens 2 MB je Datei. Nicht jeder Browser spielt jedes Format
+  ab; am sichersten ist MP3.
+- Hochgeladene Sounds sind öffentlich wie die 3D-Modelle. Verwende nur Aufnahmen, die du
+  veröffentlichen darfst.
+- Ein Sound, den ein Plan verwendet, kann in der Mediathek nicht gelöscht werden.
+
 ### Ein Element im Shop-Plan ausblenden
 
 Aktiviere **Im 2D-Shopplan ausblenden** in den Eigenschaften des Elements. Das Element
@@ -220,9 +233,9 @@ die glTF-Datei direkt (Kegel mit Vertex-Alpha, Höfe, Lichtflecken und Spotlicht
 
 ## 6. Export, Import und Modelle austauschen
 
-- Der **Export** eines Master-Plans hat die Option **3D-Modelle einbeziehen**. Damit ist der
+- Der **Export** eines Master-Plans hat die Option **3D-Modelle und Sounds einbeziehen**. Damit ist der
   Download ein ZIP-Archiv (`.tixplan.zip`, Dateiversion 4) mit `plan.tixplan.json` und den
-  Modellen als normale `.glb`-Dateien in `models/`. Ohne die Option erhältst du eine kleine
+  Modellen als normale `.glb`-Dateien in `models/` (Sounds von 3D-Objekten in `sounds/`). Ohne die Option erhältst du eine kleine
   `.tixplan.json` und musst die Modelle nach dem Import erneut wählen.
 - Der **Import** akzeptiert das ZIP und reine JSON-Dateien der Versionen 1 bis 4. **Ältere
   Programmversionen können neue Plandateien nicht importieren**, aktualisiere zuerst die
@@ -259,5 +272,5 @@ die glTF-Datei direkt (Kegel mit Vertex-Alpha, Höfe, Lichtflecken und Spotlicht
 | Ein Balkon steht im Erdgeschoss                           | Dem Block eine eigene Zuordnung mit der richtigen **Bodenhöhe** geben.                                                                       |
 | Der Besucher sieht keine 3D-Schaltfläche                  | Die Ansicht ist für die Veranstaltung aus (Tab Verkaufseinstellungen) oder der Plan hat kein Hallenmodell.                                   |
 | „Dieser Browser kann kein 3D anzeigen“                    | Kein WebGL (altes Gerät, Hardwarebeschleunigung aus). Besucher können Plätze weiterhin im Plan wählen.                                       |
-| Import eines Plans aus einem ZIP schlägt fehl             | Das Archiv ist beschädigt, enthält andere Dateien als `plan.tixplan.json` und `models/*.glb` oder überschreitet die Grenzen.                 |
+| Import eines Plans aus einem ZIP schlägt fehl             | Das Archiv ist beschädigt, enthält andere Dateien als `plan.tixplan.json`, `models/*.glb` und `sounds/*` oder überschreitet die Grenzen.     |
 | Upload eines großen Plans hinter einem Proxy schlägt fehl | Body-Limit des Proxys erhöhen, siehe [INSTALL.de.md](../operations/INSTALL.de.md) (nginx `client_max_body_size`; Cloudflare erlaubt 100 MB). |

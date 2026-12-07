@@ -142,6 +142,10 @@ export const stairsStyleSchema = z
   .strict();
 export type StairsStyle = z.infer<typeof stairsStyleSchema>;
 
+/** Most sounds one 3D object can link, and the strongest jiggle. */
+export const PROP3D_MAX_SOUNDS = 12;
+export const PROP3D_MAX_WOBBLE = 2;
+
 /**
  * Parameters of a PROP_3D element: any 3D object (PA, FOH, instrument, podium …) placed on the plan.
  * Rect geometry = footprint + rotation. The model's origin sits at the floor centre of the
@@ -158,6 +162,17 @@ export const prop3dStyleSchema = z
     /** Extra rotation around the vertical axis on top of the element rotation, degrees. */
     yawOffsetDeg: z.number().min(-360).max(360).default(0),
     label: z.string().trim().max(120).optional(),
+    /**
+     * OBJECT_SOUND media assets: a click on the object in the 3D view plays a random one (absent
+     * in portable plan files, which carry `soundKeys` instead).
+     */
+    soundAssetIds: z
+      .array(z.uuid())
+      .max(PROP3D_MAX_SOUNDS)
+      .refine((ids) => new Set(ids).size === ids.length, 'Duplicate sound')
+      .optional(),
+    /** Strength of the jiggle on click; omitted = 1, 0 = no movement. */
+    wobble: z.number().min(0).max(PROP3D_MAX_WOBBLE).optional(),
   })
   .strict();
 export type Prop3dStyle = z.infer<typeof prop3dStyleSchema>;

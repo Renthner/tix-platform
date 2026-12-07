@@ -8,6 +8,12 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html) with pre-r
 
 ## [Unreleased]
 
+Database migration 0051 (new media kind).
+
+### Added
+
+- 3D seat view: **sounds on click** for 3D objects (up to 12 MP3, OGG, WAV or M4A files of at most 2 MB each) with an adjustable wobble strength. Plan archives carry the sounds in `sounds/`; plans that use them cannot be imported by older versions.
+
 ## [1.0.0-beta.7] - 2026-12-06
 
 No database migration.

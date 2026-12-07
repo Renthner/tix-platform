@@ -28,9 +28,19 @@ export function isModelMediaKind(kind: MediaAssetKind): boolean {
   return MODEL_MEDIA_KINDS.includes(kind);
 }
 
+/**
+ * Sounds of 3D objects (played on click in the shop's 3D view): delivered to anyone like the
+ * models, but not images – no variants, no image picker.
+ */
+export const AUDIO_MEDIA_KINDS: readonly MediaAssetKind[] = ['OBJECT_SOUND'];
+
+export function isAudioMediaKind(kind: MediaAssetKind): boolean {
+  return AUDIO_MEDIA_KINDS.includes(kind);
+}
+
 /** Whether `/api/media/<id>` serves the asset without an admin session. */
 export function isPubliclyServedMediaKind(kind: MediaAssetKind): boolean {
-  return isPublicMediaKind(kind) || isModelMediaKind(kind);
+  return isPublicMediaKind(kind) || isModelMediaKind(kind) || isAudioMediaKind(kind);
 }
 
 /** Where a picked image is used: `public` = delivered to anyone (shop), `private` = admin / generators only. */
@@ -42,8 +52,8 @@ export type MediaVisibility = 'public' | 'private';
  * field); private contexts accept any image (documents are never images to pick).
  */
 export function isMediaKindAllowed(kind: MediaAssetKind, visibility: MediaVisibility): boolean {
-  // Documents and 3D models are never "images to pick" (models have their own picker).
-  if (kind === 'DOCUMENT' || isModelMediaKind(kind)) return false;
+  // Documents, 3D models and sounds are never "images to pick" (they have their own pickers).
+  if (kind === 'DOCUMENT' || isModelMediaKind(kind) || isAudioMediaKind(kind)) return false;
   return visibility === 'public' ? isPublicMediaKind(kind) : true;
 }
 
@@ -59,6 +69,50 @@ export const MEDIA_MAX_PIXELS = 80_000_000;
 /** 3D hall model (binary glTF 2.0): own size limit, no image dimensions. */
 export const MODEL_MAX_BYTES = 64 * 1024 * 1024;
 export const MODEL_MIME = 'model/gltf-binary';
+/** Sound of a 3D object (a short effect): own size limit. */
+export const SOUND_MAX_BYTES = 2 * 1024 * 1024;
+export const SOUND_ACCEPTED_MIME = ['audio/mpeg', 'audio/ogg', 'audio/wav', 'audio/mp4'] as const;
+export type SoundMime = (typeof SOUND_ACCEPTED_MIME)[number];
+export const SOUND_EXTENSIONS = {
+  'audio/mpeg': 'mp3',
+  'audio/ogg': 'ogg',
+  'audio/wav': 'wav',
+  'audio/mp4': 'm4a',
+} as const satisfies Record<SoundMime, string>;
+export type SoundExtension = (typeof SOUND_EXTENSIONS)[SoundMime];
+/** `accept` attribute of sound file inputs. */
+export const SOUND_ACCEPT_ATTRIBUTE =
+  '.mp3,.ogg,.wav,.m4a,audio/mpeg,audio/ogg,audio/wav,audio/mp4';
+
+/** Major brands of MP4 containers that carry audio (HEIC / AVIF share the `ftyp` box). */
+const MP4_BRANDS = ['M4A ', 'M4B ', 'mp41', 'mp42', 'isom', 'iso2', 'iso4', 'iso5', 'iso6', 'dash'];
+
+/**
+ * Detects MP3, OGG, WAV or MP4 audio from the magic bytes (the declared MIME type and the file
+ * extension are never trusted); null for anything else.
+ */
+export function detectAudio(bytes: Uint8Array): { mime: SoundMime; ext: SoundExtension } | null {
+  const text = (offset: number, length: number) =>
+    String.fromCharCode(...bytes.subarray(offset, offset + length));
+  const found = (mime: SoundMime) => ({ mime, ext: SOUND_EXTENSIONS[mime] });
+  if (bytes.byteLength < 12) return null;
+  if (text(0, 4) === 'OggS') return found('audio/ogg');
+  if (text(0, 4) === 'RIFF' && text(8, 4) === 'WAVE') return found('audio/wav');
+  if (text(4, 4) === 'ftyp') return MP4_BRANDS.includes(text(8, 4)) ? found('audio/mp4') : null;
+  if (text(0, 3) === 'ID3') return found('audio/mpeg');
+  // MPEG audio frame: 11 sync bits, version not reserved (01), layer not reserved (00; that also
+  // excludes raw AAC/ADTS), bitrate and sample rate not the invalid values.
+  const [a = 0, b = 0, c = 0] = bytes;
+  const frame =
+    a === 0xff &&
+    (b & 0xe0) === 0xe0 &&
+    (b & 0x18) !== 0x08 &&
+    (b & 0x06) !== 0 &&
+    (c & 0xf0) !== 0xf0 &&
+    (c & 0x0c) !== 0x0c;
+  return frame ? found('audio/mpeg') : null;
+}
+
 /** Largest accepted upload of any kind (the route pre-checks against it before the kind is known). */
 export const MEDIA_UPLOAD_MAX_BYTES = Math.max(MEDIA_MAX_BYTES, MODEL_MAX_BYTES);
 export const MEDIA_ACCEPTED_MIME = ['image/png', 'image/jpeg', 'image/webp'] as const;

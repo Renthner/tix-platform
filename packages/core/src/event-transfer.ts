@@ -867,6 +867,7 @@ export async function importEvent(
           prepared: planSymbols,
           imageIds: planUploads!.imageIds,
           modelIds: planUploads!.modelIds,
+          soundIds: planUploads!.soundIds,
           backgroundAssetId: planUploads!.backgroundAssetId,
           userId: input.userId,
           name: title.slice(0, 120),

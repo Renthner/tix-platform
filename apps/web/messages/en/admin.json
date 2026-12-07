@@ -337,6 +337,7 @@
         "SEATMAP_UPLOAD_BUSY": "Other plan uploads are running. Please try again in a moment.",
         "SEATMAP_UPLOAD_FAILED": "The upload was incomplete or too slow. Please try again.",
         "SEATMAP_MODEL_INVALID": "A 3D model in the file is damaged or not valid (checksum, size or format).",
+        "SEATMAP_SOUND_INVALID": "A sound in the file is damaged or not valid (checksum, size or format).",
         "SEATMAP_ARCHIVE_INVALID": "The plan archive (ZIP) is damaged, has unexpected contents or does not match its plan file.",
         "SEATMAP_ARCHIVE_TOO_LARGE": "A file in the plan archive, or the models in total, are too large.",
         "MEDIA_UNSUPPORTED_TYPE": "An image in the file is not a PNG, JPEG or WebP image.",
@@ -363,10 +364,10 @@
       "export": "Export",
       "exportTitle": "Export plan",
       "exportDescription": "Downloads “{name}” as a plan file that can be imported into this or another installation.",
-      "exportIncludeModels": "Include 3D models",
+      "exportIncludeModels": "Include 3D models and sounds",
       "exportIncludeModelsHint": "The file then is a ZIP archive with the plan and the hall, chair and object models of the 3D view as separate .glb files (up to about 130 MB of models), so you can edit them individually. Without models you get a small .tixplan.json file.",
       "exportErrors": {
-        "SEATMAP_MODELS_TOO_LARGE": "The 3D models of this plan are too large to export (limit: 64 MB in total). Export without models or reduce them.",
+        "SEATMAP_MODELS_TOO_LARGE": "The 3D models and sounds of this plan are too large to export (limit: 64 MB in total, 90 sounds). Export without them or reduce them.",
         "FORBIDDEN": "You are not allowed to export this plan.",
         "GENERIC": "The plan could not be exported."
       },
@@ -930,6 +931,7 @@
         "SEATMAP_UPLOAD_BUSY": "Other plan uploads are running. Please try again in a moment.",
         "SEATMAP_UPLOAD_FAILED": "The upload was incomplete or too slow. Please try again.",
         "SEATMAP_MODEL_INVALID": "A 3D model in the file is damaged or not valid (checksum, size or format).",
+        "SEATMAP_SOUND_INVALID": "A sound in the file is damaged or not valid (checksum, size or format).",
         "SEATMAP_ARCHIVE_INVALID": "The plan archive (ZIP) is damaged, has unexpected contents or does not match its plan file.",
         "SEATMAP_ARCHIVE_TOO_LARGE": "A file in the plan archive, or the models in total, are too large.",
         "MEDIA_UNSUPPORTED_TYPE": "An image in the file is not a PNG, JPEG or WebP image.",
@@ -1180,6 +1182,36 @@
     "errors": {
       "save": "The 3D view could not be saved. Check the values.",
       "demo": "Changes are switched off in the public demo."
+    },
+    "soundPicker": {
+      "none": "No sounds linked yet.",
+      "upload": "Upload sounds",
+      "uploading": "Uploading…",
+      "library": "Choose from library",
+      "title": "Choose sounds",
+      "description": "MP3, OGG, WAV and M4A files of the media library.",
+      "search": "Search by file name",
+      "empty": "No sounds found. Upload an audio file first.",
+      "loadFailed": "The media library could not be loaded.",
+      "add": "Add",
+      "added": "Added",
+      "play": "Play {name}",
+      "stop": "Stop {name}",
+      "remove": "Remove {name}",
+      "playFailed": "The sound could not be played.",
+      "tooMany": "An object can have at most {max} sounds.",
+      "previous": "Previous",
+      "next": "Next",
+      "page": "Page {page} of {total}",
+      "errors": {
+        "generic": "The upload failed. Please try again.",
+        "MEDIA_EMPTY": "The file is empty.",
+        "MEDIA_TOO_LARGE": "The sound is too large (max. 2 MB).",
+        "MEDIA_UNSUPPORTED_TYPE": "Only MP3, OGG, WAV and M4A files are supported.",
+        "FILE_REQUIRED": "Choose an audio file.",
+        "FORBIDDEN": "You are not allowed to upload sounds.",
+        "DEMO_MODE": "Uploads are switched off in the public demo."
+      }
     },
     "picker": {
       "none": "No file chosen",
@@ -2042,6 +2074,7 @@
       "EVENT_IMAGE": "Event image",
       "VENUE_BACKGROUND": "Venue background",
       "VENUE_MODEL": "3D hall model",
+      "OBJECT_SOUND": "Object sound",
       "TICKET_BACKGROUND": "Ticket background",
       "LOGO": "Logo / favicon",
       "WALLET_IMAGE": "Wallet image",

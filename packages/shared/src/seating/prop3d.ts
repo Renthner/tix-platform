@@ -32,6 +32,8 @@ export function resolveProp3dStyle(style: Pick<ElementStyle, 'prop3d'>): Prop3dS
     scale: style.prop3d?.scale ?? 1,
     yawOffsetDeg: style.prop3d?.yawOffsetDeg ?? 0,
     ...(style.prop3d?.label ? { label: style.prop3d.label } : {}),
+    ...(style.prop3d?.soundAssetIds?.length ? { soundAssetIds: style.prop3d.soundAssetIds } : {}),
+    ...(style.prop3d?.wobble !== undefined ? { wobble: style.prop3d.wobble } : {}),
   };
 }
 
@@ -49,7 +51,6 @@ export function prop3dElements<T extends { type: string } & Prop3dElementInput>(
   );
 }
 
-/** Every model asset id referenced by PROP_3D elements (for validation / media usage). */
 /**
  * Drops the type-specific style keys that do not belong to the element's type (`stairs` outside
  * STAIRS, `prop3d` outside PROP_3D), so a 3D model reference can never hide in another element.
@@ -67,12 +68,25 @@ export function stripForeignTypeStyle<S extends Pick<ElementStyle, 'stairs' | 'p
   } as S;
 }
 
+/** Every model asset id referenced by PROP_3D elements (for validation / media usage). */
 export function prop3dAssetIds(
   elements: readonly { type: string; style: Pick<ElementStyle, 'prop3d'> }[],
 ): string[] {
   const ids = new Set<string>();
   for (const e of elements) {
     if (e.type === 'PROP_3D' && e.style.prop3d?.modelAssetId) ids.add(e.style.prop3d.modelAssetId);
+  }
+  return [...ids];
+}
+
+/** Every sound asset id referenced by PROP_3D elements (for validation / media usage). */
+export function prop3dSoundIds(
+  elements: readonly { type: string; style: Pick<ElementStyle, 'prop3d'> }[],
+): string[] {
+  const ids = new Set<string>();
+  for (const e of elements) {
+    if (e.type !== 'PROP_3D') continue;
+    for (const id of e.style.prop3d?.soundAssetIds ?? []) ids.add(id);
   }
   return [...ids];
 }
