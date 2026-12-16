@@ -1,0 +1,310 @@
+{
+  "title": "System",
+  "description": "Live-Status der Anwendung, Datenbank, von Redis, der Job-Warteschlangen und des Echtzeit-Dienstes.",
+  "updated": "Aktualisiert {time}",
+  "refreshing": "Aktualisierung alle {seconds} Sekunden",
+  "pause": "Pausieren",
+  "resume": "Fortsetzen",
+  "refreshNow": "Jetzt aktualisieren",
+  "loadFailed": "Der Status konnte nicht geladen werden. Es werden die letzten Werte angezeigt.",
+  "collectErrors": "Nicht erfassbar: {blocks}",
+  "blocks": {
+    "postgres": "Datenbank",
+    "redis": "Redis",
+    "queues": "Job-Warteschlangen",
+    "waitingRoom": "Warteraum",
+    "seatLocks": "Platzsperren",
+    "realtime": "Echtzeit-Dienst",
+    "workers": "Worker",
+    "backlog": "Rückstände"
+  },
+  "unavailable": "Nicht verfügbar",
+  "overview": {
+    "app": "Anwendung",
+    "version": "Version {version}",
+    "uptime": "Läuft seit {duration}",
+    "memory": "Speicher {rss} (Heap {heap})",
+    "shopCache": "Shop-Cache: {ratio} Treffer, {entries} Einträge ({state})",
+    "database": "Datenbankverbindungen",
+    "databaseDetail": "von {max} erlaubten, {size}",
+    "redisMemory": "Redis-Speicher",
+    "redisMemoryDetail": "{clients} Clients, {ops} Operationen pro Sekunde",
+    "redisUnlimited": "kein Limit gesetzt",
+    "sockets": "Echtzeit-Verbindungen",
+    "socketsDetail": "{instances, plural, one {# Gateway} other {# Gateways}}",
+    "shopSessions": "Besucher im Shop",
+    "shopSessionsDetail": "aktiv in den letzten 45 Sekunden",
+    "seatLocks": "Plätze in Warenkörben",
+    "seatLocksDetail": "Sitz- und Stehplätze",
+    "backlog": "Wartende Jobs",
+    "backlogDetail": "wartend, laufend oder verzögert"
+  },
+  "process": {
+    "title": "Auslastung des Web-Prozesses",
+    "description": "Werte aus dem Arbeitsspeicher des Web-Prozesses, der diese Aktualisierung beantwortet hat. Bei mehreren Web-Prozessen (TIX_WEB_PROCESSES) zeigt jede Aktualisierung den Prozess, der gerade geantwortet hat.",
+    "pid": "Prozess {pid}",
+    "pool": "Datenbank-Pool",
+    "poolDetail": "{inUse} in Benutzung, {idle} frei, {max} erlaubt",
+    "waiting": "Anfragen, die auf eine Verbindung warten",
+    "loopLag": "Event-Loop-Verzögerung (p99)",
+    "loopLagDetail": "Median {p50} ms, schlechtester Wert {max} ms",
+    "cpu": "CPU-Zeit seit dem Start",
+    "ms": "{value} ms",
+    "seconds": "{value} s",
+    "poolHint": "Anfragen warten auf eine Verbindung: WEB_DATABASE_POOL_MAX erhöhen (Verbindungsbudget beachten).",
+    "loopHint": "Eine hohe Event-Loop-Verzögerung bedeutet, dass dieser Prozess an der CPU hängt: mehr Web-Prozesse einsetzen (TIX_WEB_PROCESSES)."
+  },
+  "postgres": {
+    "title": "PostgreSQL",
+    "version": "Version",
+    "connections": "Verbindungen",
+    "size": "Datenbankgröße",
+    "longestQuery": "Am längsten laufende Abfrage",
+    "seconds": "{value} s"
+  },
+  "redis": {
+    "title": "Redis",
+    "version": "Version",
+    "memory": "Belegter Speicher",
+    "clients": "Verbundene Clients",
+    "ops": "Operationen pro Sekunde",
+    "hitRatio": "Trefferquote",
+    "uptime": "Laufzeit"
+  },
+  "queues": {
+    "title": "Job-Warteschlangen",
+    "description": "Hintergrundjobs des Workers (BullMQ).",
+    "queue": "Warteschlange",
+    "waiting": "Wartend",
+    "active": "Laufend",
+    "delayed": "Verzögert",
+    "failed": "Fehlgeschlagen",
+    "names": {
+      "maintenance": "Aufräumarbeiten",
+      "seat-locks": "Platzsperren",
+      "bank-sync": "Bank-Abruf",
+      "dunning": "Zahlungserinnerungen",
+      "documents": "Dokumente",
+      "email": "E-Mail",
+      "refunds": "Erstattungen",
+      "backups": "Backups",
+      "privacy": "Datenschutz",
+      "media": "Bildvarianten",
+      "alerts": "Admin-Warnungen",
+      "waitlist": "Warteliste"
+    }
+  },
+  "failedJobs": {
+    "title": "Zuletzt fehlgeschlagene Jobs",
+    "none": "Keine fehlgeschlagenen Jobs.",
+    "queue": "Warteschlange",
+    "job": "Job",
+    "reason": "Grund",
+    "attempts": "Versuche",
+    "time": "Fehlgeschlagen am"
+  },
+  "waitingRoom": {
+    "title": "Warteraum",
+    "none": "Es ist kein Warteraum aktiv.",
+    "event": "Veranstaltung",
+    "waiting": "Wartend",
+    "lobby": "Lobby",
+    "active": "Im Shop"
+  },
+  "seatLocks": {
+    "title": "Platzsperren",
+    "none": "Aktuell sind keine Plätze in Warenkörben gehalten.",
+    "event": "Veranstaltung",
+    "seats": "Sitzplätze",
+    "standing": "Stehplätze"
+  },
+  "realtime": {
+    "title": "Echtzeit-Dienst",
+    "instances": "Meldende Gateways",
+    "sockets": "Verbundene Clients",
+    "notReporting": "Kein Gateway meldet seinen Status. Der Echtzeit-Dienst ist ausgefallen oder läuft noch in einer Version ohne diese Funktion."
+  },
+  "workers": {
+    "title": "Worker",
+    "none": "Es läuft kein Worker: Jobs, E-Mails und die Bereinigung von Platzsperren ruhen.",
+    "id": "Worker",
+    "version": "Version",
+    "lastBeat": "Letztes Lebenszeichen",
+    "leader": "Leader",
+    "leaderHint": "Der Leader führt die Platzsperren-Bereinigung und den Warteraum-Takt aus. Wann welche Schleife zuletzt lief, wird nicht erfasst.",
+    "noLeader": "Kein Worker hält die Leader-Lease."
+  },
+  "backlog": {
+    "title": "Offene Punkte",
+    "emailPending": "E-Mails wartend auf Versand",
+    "emailFailed": "E-Mails fehlgeschlagen",
+    "openRefunds": "Offene Erstattungen",
+    "unmatchedBank": "Bankumsätze zuzuordnen",
+    "refundsLink": "Offene Erstattungen",
+    "bankLink": "Bankumsätze"
+  },
+  "metrics": {
+    "title": "Prometheus-Metriken",
+    "enabled": "Der Metriken-Endpunkt /api/metrics ist aktiv.",
+    "disabled": "Der Metriken-Endpunkt /api/metrics ist abgeschaltet. Lege unter Einstellungen, Sicherheit ein Token an, um ihn zu aktivieren.",
+    "link": "Einstellungen: Sicherheit"
+  },
+  "units": {
+    "days": "{count} T",
+    "hours": "{count} Std",
+    "minutes": "{count} Min",
+    "seconds": "{count} Sek"
+  },
+  "security": {
+    "title": "Monitoring",
+    "description": "Optionaler Prometheus-Endpunkt mit den Zahlen der Seite System.",
+    "statusOn": "Aktiv",
+    "statusOff": "Aus",
+    "intro": "Rufe /api/metrics mit dem Header Authorization: Bearer <Token> ab. Ohne Token existiert der Endpunkt nicht.",
+    "generate": "Neues Token erzeugen",
+    "regenerate": "Token ersetzen",
+    "remove": "Token entfernen (abschalten)",
+    "removeConfirm": "Den Metriken-Endpunkt abschalten? Monitoring-Werkzeuge verlieren den Zugriff.",
+    "tokenTitle": "Dein neues Token",
+    "tokenHint": "Kopiere es jetzt. Es wird nur einmal angezeigt und kann nicht erneut gelesen werden.",
+    "copy": "Kopieren",
+    "copied": "Kopiert",
+    "failed": "Das Token konnte nicht gespeichert werden."
+  },
+  "alerts": {
+    "types": {
+      "BACKUP_FAILED": {
+        "name": "Sicherung fehlgeschlagen",
+        "description": "Eine geplante oder manuelle Sicherung oder der Upload zum externen Ziel ist fehlgeschlagen, oder die automatische Probe-Wiederherstellung der neuesten Sicherung ist fehlgeschlagen."
+      },
+      "BACKUP_OVERDUE": {
+        "name": "Sicherung überfällig",
+        "description": "Keine erfolgreiche Sicherung in der erwarteten Zeit, obwohl geplante Sicherungen eingeschaltet sind."
+      },
+      "DISK_LOW": {
+        "name": "Speicher wird knapp",
+        "description": "Der Speicherplatz des Worker-Containers oder der Datenbank + Dateien liegt über dem Schwellenwert."
+      },
+      "JOBS_FAILING": {
+        "name": "Hintergrundaufgaben fehlerhaft",
+        "description": "Viele Hintergrundaufgaben sind in der letzten Stunde fehlgeschlagen oder warten zu lange."
+      },
+      "EMAIL_DELIVERY_FAILING": {
+        "name": "E-Mail-Versand fehlerhaft",
+        "description": "E-Mails sind endgültig fehlgeschlagen (z. B. falsche SMTP-Einstellungen)."
+      },
+      "REVIEW_CASES_OPEN": {
+        "name": "Offene Klärfälle (Tagesübersicht)",
+        "description": "Banktransaktionen liegen seit mehreren Tagen in der Klärfall-Liste."
+      },
+      "BANK_SYNC_FAILING": {
+        "name": "Bankabruf fehlerhaft",
+        "description": "Eine Bankverbindung ließ sich seit mehreren Stunden nicht abrufen oder wartet auf eine TAN."
+      },
+      "PAYMENT_PROVIDER_ERRORS": {
+        "name": "Fehler beim Zahlungsanbieter",
+        "description": "PayPal lehnt die Zugangsdaten ab oder automatische Erstattungen sind fehlgeschlagen."
+      },
+      "REFUNDS_OPEN": {
+        "name": "Offene manuelle Erstattungen (Tagesübersicht)",
+        "description": "Manuelle Erstattungen warten seit mehreren Tagen auf eine Überweisung."
+      },
+      "PAID_CANCELLED_EVENT": {
+        "name": "Zahlung für abgesagte Veranstaltung",
+        "description": "Eine Bestellung wurde bezahlt, nachdem eine ihrer Veranstaltungen abgesagt wurde (z. B. späte PayPal-Zahlung oder Überweisung)."
+      },
+      "UPDATE_AVAILABLE": {
+        "name": "Update verfügbar",
+        "description": "Für deinen Update-Kanal ist eine neuere Version verfügbar."
+      }
+    },
+    "groups": {
+      "SYSTEM": "System",
+      "FINANCE": "Zahlungen & Bank"
+    },
+    "account": {
+      "title": "Warn-E-Mails",
+      "description": "Wähle, welche Warnungen du per E-Mail an deine Konto-Adresse bekommst. Welche Warnungen angeboten werden, hängt von deiner Rolle ab.",
+      "none": "Für deine Rolle gibt es keine Warnungen.",
+      "defaultHint": "Du hast noch nichts geändert: Es gelten die Standardwerte deiner Rolle.",
+      "customHint": "Deine eigene Auswahl gilt.",
+      "globalOff": "Warn-E-Mails sind für die ganze Installation ausgeschaltet (Einstellungen → Benachrichtigungen).",
+      "save": "Speichern",
+      "reset": "Auf Standard der Rolle zurücksetzen"
+    },
+    "history": {
+      "title": "Warnverlauf",
+      "description": "Die letzten 50 Warnungen: wann ein Problem zuerst bemerkt wurde, wann zuletzt gemailt wurde und ob es behoben ist.",
+      "empty": "Bisher keine Warnungen.",
+      "type": "Warnung",
+      "firstSeen": "Zuerst bemerkt",
+      "lastSent": "Zuletzt gemailt",
+      "status": "Status",
+      "open": "Offen",
+      "resolved": "Behoben {time}",
+      "neverSent": "nicht gemailt",
+      "times": "{count, plural, one {# Mail} other {# Mails}}"
+    },
+    "settings": {
+      "title": "Warn-E-Mails",
+      "description": "Admins bekommen eine E-Mail, wenn etwas Aufmerksamkeit braucht. Jeder Admin wählt die Warnungen auf seiner eigenen Kontoseite; die Texte lassen sich unter E-Mail-Vorlagen bearbeiten.",
+      "enabled": "Warn-E-Mails senden",
+      "enabledHint": "Hauptschalter: Ist er aus, wird nichts geprüft oder gesendet.",
+      "sendResolved": "Kurzen Hinweis senden, wenn sich eine Warnung erledigt hat",
+      "cooldownHours": "Bestehende Warnung wiederholen nach (Stunden)",
+      "maxMailsPerHour": "Höchstens Warn-E-Mails pro Stunde",
+      "maxMailsPerHourHint": "Alle Empfänger zusammen. Zurückgehaltene Warnungen werden später gesendet.",
+      "digestTime": "Uhrzeit der Tagesübersichten",
+      "digestTimeHint": "Zeitzone des Shops. Gilt für offene Klärfälle und offene manuelle Erstattungen.",
+      "diskUsedPercent": "Speicherwarnung ab (% belegt)",
+      "storageCapacityGb": "Kapazität für Datenbank + Dateien (GB)",
+      "storageCapacityGbHint": "0 = nicht prüfen. Die Festplatte des Datenbankservers selbst sieht der Worker nicht – trage den Platz ein, den du dafür eingeplant hast.",
+      "diskPaths": "Verzeichnisse des Worker-Containers, die geprüft werden",
+      "diskPathsHint": "Durch Kommas getrennt. Nicht eingebundene Verzeichnisse werden übersprungen.",
+      "failedJobsPerHour": "Fehlgeschlagene Hintergrundaufgaben pro Stunde",
+      "queueBacklogMinutes": "Älteste wartende Aufgabe (Minuten)",
+      "failedEmailsPer24h": "Endgültig fehlgeschlagene E-Mails in 24 Stunden",
+      "backupOverdueFactor": "Sicherung überfällig nach (× Planintervall)",
+      "reviewCaseDays": "Klärfälle offen seit (Tagen)",
+      "bankSyncHours": "Bankabruf fehlerhaft seit (Stunden)",
+      "paymentErrorHours": "PayPal-Zugangsdatenfehler zählen für (Stunden)",
+      "refundOpenDays": "Manuelle Erstattungen offen seit (Tagen)",
+      "thresholds": "Schwellenwerte"
+    }
+  },
+  "loadTest": {
+    "title": "Lasttest-Modus",
+    "description": "Zeitlich begrenzter Schalter für einen realistischen Lasttest gegen diesen Server (siehe docs/operations/LOAD-TEST.de.md).",
+    "statusOn": "Aktiv",
+    "statusOff": "Aus",
+    "until": "Endet {time}",
+    "intro": "Solange der Modus aktiv ist, überspringen Anfragen mit dem Header X-Tix-Loadtest und dem untenstehenden Token ausschließlich die IP-bezogenen Durchsatzlimits des Shops (Sitzplatz-Anfragen, Kasse, Shop-Eintritt, Realtime-Token). Login, Zwei-Faktor, Scanner, Limits je Sitzung, je E-Mail-Adresse und je Code, die Sitzplatzsperre und alle Bestellgrenzen gelten weiter. Der Modus endet von selbst, jeder Schritt steht im Audit-Log.",
+    "duration": "Dauer (Minuten)",
+    "durationHint": "5 bis 240 Minuten. Der Modus schaltet sich automatisch ab.",
+    "password": "Dein Passwort (Bestätigung)",
+    "enable": "Lasttest-Modus aktivieren",
+    "disable": "Jetzt deaktivieren",
+    "disableConfirm": "Lasttest-Modus deaktivieren? Ein laufender Lastgenerator unterliegt wieder den IP-Limits.",
+    "tokenTitle": "Lasttest-Token",
+    "tokenHint": "Jetzt kopieren und dem Lastgenerator übergeben (--loadtest-token). Es wird nur einmal angezeigt und kann nicht erneut gelesen werden.",
+    "copy": "Kopieren",
+    "copied": "Kopiert",
+    "banner": "Der Lasttest-Modus ist bis {time} aktiv. IP-Limits werden für den Lastgenerator übersprungen.",
+    "bannerLink": "Öffnen",
+    "errors": {
+      "failed": "Die Anfrage ist fehlgeschlagen.",
+      "WRONG_PASSWORD": "Das Passwort ist nicht korrekt.",
+      "TWO_FACTOR_REQUIRED": "Richte zuerst eine Authenticator-App oder einen Passkey in deinem Konto ein.",
+      "LOADTEST_ACTIVE": "Es läuft bereits ein Lasttest.",
+      "RATE_LIMITED": "Zu viele Versuche. Bitte versuche es später erneut.",
+      "TWO_FACTOR_CODE_REQUIRED": "Gib den Code deiner Authenticator-App (oder einen Wiederherstellungscode) ein oder bestätige mit einem Passkey.",
+      "TWO_FACTOR_INVALID": "Der Code ist nicht korrekt.",
+      "PASSKEY_INVALID": "Der Passkey konnte nicht überprüft werden. Bitte versuche es erneut.",
+      "ACCOUNT_LOCKED": "Das Konto ist vorübergehend gesperrt."
+    },
+    "code": "Authenticator- oder Wiederherstellungscode",
+    "passkeyHint": "Statt eines Codes kannst du mit deinem Passkey bestätigen.",
+    "passkeySubmit": "Mit Passkey aktivieren"
+  },
+  "monitoringSettings": "Monitoring-Einstellungen"
+}

@@ -1,0 +1,572 @@
+name: Release
+
+# Cut a release: update scripts/release/VERSION and CHANGELOG.md (node scripts/release/set-version.mjs <version>),
+# commit, then push the tag  v<version>  (see docs/operations/RELEASES.md).
+on:
+  push:
+    tags:
+      - 'v*.*.*'
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: Existing tag to (re-)release, e.g. v0.1.0
+        required: true
+        type: string
+      force_ci:
+        description: Always re-run the CI checks, even if CI already passed for the tagged commit
+        required: false
+        default: false
+        type: boolean
+
+concurrency:
+  group: release-${{ inputs.tag || github.ref_name }}
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+env:
+  TAG: ${{ inputs.tag || github.ref_name }}
+
+jobs:
+  verify:
+    name: Verify tag and changelog
+    runs-on: ${{ (vars.CI_RUNS_ON != '' && github.actor != 'dependabot[bot]') && fromJSON(vars.CI_RUNS_ON) || 'ubuntu-latest' }}
+    outputs:
+      version: ${{ steps.v.outputs.version }}
+      version_code: ${{ steps.v.outputs.version_code }}
+      prerelease: ${{ steps.v.outputs.prerelease }}
+      sha: ${{ steps.v.outputs.sha }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: refs/tags/${{ env.TAG }}
+          persist-credentials: false
+
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 24
+
+      - name: Re-runs must start from the tag
+        if: ${{ github.event_name == 'workflow_dispatch' && github.ref != format('refs/tags/{0}', inputs.tag) }}
+        run: |
+          echo "::error::Run this workflow from the tag (Use workflow from: $TAG), not from $GITHUB_REF_NAME: the cosign identity must be release.yml@refs/tags/v*."
+          exit 1
+
+      - name: Check scripts/release/VERSION, package versions and tag
+        id: v
+        run: |
+          node scripts/release/set-version.mjs --check "$TAG"
+          read -r version code < <(node scripts/release/set-version.mjs --print)
+          node scripts/release/changelog-section.mjs "$version" > /dev/null
+          echo "version=$version" >> "$GITHUB_OUTPUT"
+          echo "version_code=$code" >> "$GITHUB_OUTPUT"
+          echo "sha=$(git rev-parse HEAD)" >> "$GITHUB_OUTPUT"
+          # MAJOR 0 (initial development) is always a pre-release, even without a suffix.
+          if [[ "$version" == *-* || "$version" == 0.* ]]; then echo "prerelease=true" >> "$GITHUB_OUTPUT"; else echo "prerelease=false" >> "$GITHUB_OUTPUT"; fi
+
+  # Release needs only ONE CI run per commit: if ci.yml already succeeded on `main` for exactly the
+  # tagged commit (the push that carried the version bump), that result is reused. Otherwise (no run,
+  # e.g. the tag points at an untested commit) the full CI runs below via workflow_call. A run that is
+  # still in progress is awaited; a failed run fails the release. `force_ci` always re-runs.
+  ci-gate:
+    name: CI result for the tagged commit
+    needs: verify
+    runs-on: ${{ (vars.CI_RUNS_ON != '' && github.actor != 'dependabot[bot]') && fromJSON(vars.CI_RUNS_ON) || 'ubuntu-latest' }}
+    timeout-minutes: 45
+    permissions:
+      contents: read
+      actions: read
+    outputs:
+      mode: ${{ steps.gate.outputs.mode }}
+    env:
+      GH_TOKEN: ${{ github.token }}
+      SHA: ${{ needs.verify.outputs.sha }}
+      FORCE_CI: ${{ inputs.force_ci && 'true' || 'false' }}
+    steps:
+      - name: Look for a successful CI run of the tagged commit
+        id: gate
+        run: |
+          if [ "$FORCE_CI" = true ]; then
+            echo "force_ci set: running CI again"; echo "mode=run" >> "$GITHUB_OUTPUT"; exit 0
+          fi
+          deadline=$((SECONDS + 1800))
+          while true; do
+            runs=$(gh api -X GET "repos/$GITHUB_REPOSITORY/actions/workflows/ci.yml/runs"               -f head_sha="$SHA" -f branch=main -f event=push -f per_page=50               --jq '[.workflow_runs[] | {id, status, conclusion}]')
+            echo "ci.yml runs for $SHA on main: $runs"
+            if [ "$(jq '[.[] | select(.conclusion == "success")] | length' <<< "$runs")" -gt 0 ]; then
+              echo "Reusing the successful CI run: no second CI run"; echo "mode=reuse" >> "$GITHUB_OUTPUT"; exit 0
+            fi
+            if [ "$(jq 'length' <<< "$runs")" -eq 0 ]; then
+              echo "No CI run for this commit on main: running CI as part of the release"; echo "mode=run" >> "$GITHUB_OUTPUT"; exit 0
+            fi
+            if [ "$(jq '[.[] | select(.status != "completed")] | length' <<< "$runs")" -eq 0 ]; then
+              echo "::error::CI for $SHA on main did not succeed. Fix it (re-run the failed jobs) before releasing, or start this workflow with force_ci."
+              exit 1
+            fi
+            if [ "$SECONDS" -ge "$deadline" ]; then
+              echo "::error::CI for $SHA is still running after 30 minutes."; exit 1
+            fi
+            echo "CI still running, waiting..."; sleep 30
+          done
+
+  ci:
+    name: CI
+    needs: [verify, ci-gate]
+    if: ${{ needs.ci-gate.outputs.mode == 'run' }}
+    uses: ./.github/workflows/ci.yml
+    with:
+      ref: refs/tags/${{ inputs.tag || github.ref_name }}
+
+  android:
+    name: Android release APK
+    needs: [verify, ci-gate, ci]
+    # `ci` is skipped when the gate reused an earlier successful CI run (a skipped need would skip this job).
+    if: ${{ !cancelled() && needs.verify.result == 'success' && needs.ci-gate.result == 'success' && (needs.ci.result == 'success' || needs.ci.result == 'skipped') }}
+    runs-on: ${{ (vars.CI_RUNS_ON != '' && github.actor != 'dependabot[bot]') && fromJSON(vars.CI_RUNS_ON) || 'ubuntu-latest' }}
+    timeout-minutes: 40
+    # The signing secrets live in the GitHub Environment `release` (docs/operations/RELEASES.md, Protecting the signing key).
+    environment: release
+    permissions:
+      contents: read
+    env:
+      HAS_KEYSTORE: ${{ secrets.ANDROID_KEYSTORE_BASE64 != '' && secrets.ANDROID_KEYSTORE_PASSWORD != '' && secrets.ANDROID_KEY_ALIAS != '' && secrets.ANDROID_KEY_PASSWORD != '' }}
+      VERSION: ${{ needs.verify.outputs.version }}
+      VERSION_CODE: ${{ needs.verify.outputs.version_code }}
+    steps:
+      # A release without the signed APK is not acceptable (devices update from the GitHub release).
+      - name: Require signing secrets
+        if: env.HAS_KEYSTORE != 'true'
+        run: |
+          echo "::error::ANDROID_KEYSTORE_BASE64 / ANDROID_KEYSTORE_PASSWORD / ANDROID_KEY_ALIAS / ANDROID_KEY_PASSWORD are missing in the 'release' environment (see docs/operations/RELEASES.md, Protecting the signing key)."
+          exit 1
+
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: refs/tags/${{ env.TAG }}
+          persist-credentials: false
+
+      - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
+        with:
+          distribution: temurin
+          java-version: 21
+
+      - uses: android-actions/setup-android@be39fa834029ff78f1a44aa3bb0819b8fc2bd8fd # v4.0.4
+        with:
+          # The default ('tools platform-tools') fails: the legacy 'tools' package no longer exists.
+          packages: platform-tools
+
+      - name: Install SDK packages
+        run: sdkmanager "platforms;android-37.0" "build-tools;36.1.0"
+
+      - uses: gradle/actions/setup-gradle@e8fca55a592a1b6a1217db26eec54c8faaf5aceb # v6.5.0
+
+      - name: Decode keystore
+        env:
+          KEYSTORE_B64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+        run: |
+          printf '%s' "$KEYSTORE_B64" | base64 -d > "$RUNNER_TEMP/tix-release.jks"
+          echo "TIX_KEYSTORE_FILE=$RUNNER_TEMP/tix-release.jks" >> "$GITHUB_ENV"
+
+      - name: Build signed release APK
+        working-directory: apps/android
+        env:
+          TIX_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          TIX_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+          TIX_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
+        run: |
+          chmod +x gradlew
+          ./gradlew --no-daemon --console=plain :app:assembleRelease "-Ptix.versionName=$VERSION" "-Ptix.versionCode=$VERSION_CODE" "-Ptix.updateRepository=$GITHUB_REPOSITORY"
+          mkdir -p "$GITHUB_WORKSPACE/dist"
+          cp app/build/outputs/apk/release/app-release.apk "$GITHUB_WORKSPACE/dist/tix-checkin-$VERSION.apk"
+          "$ANDROID_HOME/build-tools/36.1.0/apksigner" verify --print-certs "$GITHUB_WORKSPACE/dist/tix-checkin-$VERSION.apk" | grep -E "certificate SHA-256 digest"
+
+      - name: Delete keystore
+        if: always() && env.HAS_KEYSTORE == 'true'
+        run: rm -f "$RUNNER_TEMP/tix-release.jks"
+
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: android-apk
+          path: dist/tix-checkin-*.apk
+          if-no-files-found: error
+
+  attest-apk:
+    name: Attest APK
+    needs: [verify, android]
+    # Explicit condition: the CI job may be skipped (reused CI run), which would otherwise skip this job.
+    if: ${{ !cancelled() && needs.verify.result == 'success' && needs.android.result == 'success' }}
+    runs-on: ${{ (vars.CI_RUNS_ON != '' && github.actor != 'dependabot[bot]') && fromJSON(vars.CI_RUNS_ON) || 'ubuntu-latest' }}
+    permissions:
+      contents: read
+      id-token: write # build provenance attestation (Sigstore)
+      attestations: write
+    steps:
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: android-apk
+          path: dist
+
+      - uses: actions/attest-build-provenance@4d101475d8b20a2381f78447822ac1eab6504dd8 # v4.2.2
+        with:
+          subject-path: dist/tix-checkin-*.apk
+
+  # One build per platform of the single `tix` image, each on a native runner (no QEMU: the Next.js build and the
+  # native `sharp` install would take far too long emulated). Every build pushes by digest only;
+  # the `merge` job assembles the multi-arch index, signs it and scans it.
+  docker:
+    name: Build tix (${{ matrix.arch }})
+    needs: [verify, ci-gate, ci, android]
+    if: ${{ !cancelled() && needs.verify.result == 'success' && needs.ci-gate.result == 'success' && (needs.ci.result == 'success' || needs.ci.result == 'skipped') && needs.android.result == 'success' }}
+    # CI_RUNS_ON (optional override) applies to amd64 only; arm64 always uses GitHub's arm runner.
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 60
+    permissions:
+      contents: read
+      packages: write
+    strategy:
+      fail-fast: false
+      matrix:
+        arch: [amd64, arm64]
+        include:
+          - arch: amd64
+            platform: linux/amd64
+            runner: ${{ (vars.CI_RUNS_ON != '' && github.actor != 'dependabot[bot]') && fromJSON(vars.CI_RUNS_ON) || 'ubuntu-latest' }}
+          - arch: arm64
+            platform: linux/arm64
+            runner: ubuntu-24.04-arm
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: refs/tags/${{ env.TAG }}
+          persist-credentials: false
+
+      - name: Image name
+        id: name
+        run: echo "repo=ghcr.io/${GITHUB_REPOSITORY_OWNER,,}/tix" >> "$GITHUB_OUTPUT"
+
+      - uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069 # v4.4.1
+
+      - uses: docker/login-action@8aa5831fb8d48d8f76594c7ddde61ae58019f550 # v4.8.0
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Labels
+        id: meta
+        uses: docker/metadata-action@dc802804100637a589fabce1cb79ff13a1411302 # v6.2.0
+        with:
+          images: ${{ steps.name.outputs.repo }}
+          flavor: latest=false
+          # The source label links the package to this repository (package page, visibility, permissions).
+          labels: |
+            org.opencontainers.image.version=${{ needs.verify.outputs.version }}
+            org.opencontainers.image.licenses=AGPL-3.0-only
+            org.opencontainers.image.source=${{ github.server_url }}/${{ github.repository }}
+
+      - name: Build and push by digest
+        id: build
+        uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7.4.0
+        with:
+          context: .
+          file: docker/Dockerfile
+          target: app
+          platforms: ${{ matrix.platform }}
+          labels: ${{ steps.meta.outputs.labels }}
+          # Built-in repository: default of the update check and the admin's AGPL source-code link.
+          build-args: |
+            TIX_UPDATE_REPOSITORY=${{ github.repository }}
+          provenance: mode=max
+          sbom: true
+          outputs: type=image,name=${{ steps.name.outputs.repo }},push-by-digest=true,name-canonical=true,push=true
+          # Registry cache (one per architecture): works on any runner without the GitHub cache service.
+          cache-from: type=registry,ref=${{ steps.name.outputs.repo }}:buildcache-${{ matrix.arch }}
+          cache-to: type=registry,ref=${{ steps.name.outputs.repo }}:buildcache-${{ matrix.arch }},mode=max
+
+      - name: Export digest
+        env:
+          DIGEST: ${{ steps.build.outputs.digest }}
+        run: |
+          mkdir -p "$RUNNER_TEMP/digests"
+          touch "$RUNNER_TEMP/digests/${DIGEST#sha256:}"
+
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: digests-${{ matrix.arch }}
+          path: ${{ runner.temp }}/digests/*
+          if-no-files-found: error
+          retention-days: 1
+
+  # Multi-arch index: tag it with the version, sign it (keyless cosign, by digest) and scan
+  # it. The moving channel tags are created later by `promote` from this very index.
+  merge:
+    name: Publish tix
+    needs: [verify, docker]
+    if: ${{ !cancelled() && needs.docker.result == 'success' }}
+    runs-on: ${{ (vars.CI_RUNS_ON != '' && github.actor != 'dependabot[bot]') && fromJSON(vars.CI_RUNS_ON) || 'ubuntu-latest' }}
+    timeout-minutes: 30
+    permissions:
+      contents: read
+      packages: write
+      id-token: write # keyless cosign signing (Sigstore / Fulcio)
+    steps:
+      - name: Image name
+        id: name
+        run: echo "repo=ghcr.io/${GITHUB_REPOSITORY_OWNER,,}/tix" >> "$GITHUB_OUTPUT"
+
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          path: ${{ runner.temp }}/digests
+          pattern: digests-*
+          merge-multiple: true
+
+      - uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069 # v4.4.1
+
+      - uses: docker/login-action@8aa5831fb8d48d8f76594c7ddde61ae58019f550 # v4.8.0
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Create multi-arch index
+        id: index
+        working-directory: ${{ runner.temp }}/digests
+        env:
+          REPO: ${{ steps.name.outputs.repo }}
+          VERSION: ${{ needs.verify.outputs.version }}
+        run: |
+          [ "$(find . -type f | wc -l)" = 2 ] || { echo "expected one digest per architecture (amd64, arm64)"; find . -type f; exit 1; }
+          # shellcheck disable=SC2046
+          docker buildx imagetools create \
+            --annotation "index:org.opencontainers.image.version=$VERSION" \
+            --annotation "index:org.opencontainers.image.licenses=AGPL-3.0-only" \
+            --annotation "index:org.opencontainers.image.source=$GITHUB_SERVER_URL/$GITHUB_REPOSITORY" \
+            -t "$REPO:$VERSION" $(printf "$REPO@sha256:%s " *)
+          digest=$(docker buildx imagetools inspect "$REPO:$VERSION" --format '{{json .Manifest}}' | jq -r .digest)
+          [[ "$digest" == sha256:* ]] || { echo "could not determine the index digest"; exit 1; }
+          echo "digest=$digest" >> "$GITHUB_OUTPUT"
+          echo "$REPO:$VERSION -> $digest"
+          docker buildx imagetools inspect "$REPO:$VERSION"
+
+      - uses: sigstore/cosign-installer@881c63bd87e38389154debd8331404ce7ca8a3ab # v4.1.4
+
+      - name: Sign the index (keyless)
+        env:
+          REF: ${{ steps.name.outputs.repo }}@${{ steps.index.outputs.digest }}
+        run: cosign sign --yes "$REF"
+
+  # Report only: findings never block the release (docs/operations/RELEASES.md, Security scanning). Separate job
+  # with a read-only package token: the scanner never sees the signing or write credentials.
+  scan:
+    name: Scan tix
+    needs: [verify, merge]
+    if: ${{ !cancelled() && needs.merge.result == 'success' }}
+    runs-on: ${{ (vars.CI_RUNS_ON != '' && github.actor != 'dependabot[bot]') && fromJSON(vars.CI_RUNS_ON) || 'ubuntu-latest' }}
+    timeout-minutes: 20
+    permissions:
+      contents: read
+      packages: read
+      security-events: write
+    env:
+      VERSION: ${{ needs.verify.outputs.version }}
+    steps:
+      - uses: docker/login-action@8aa5831fb8d48d8f76594c7ddde61ae58019f550 # v4.8.0
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Image digest
+        id: ref
+        run: |
+          repo="ghcr.io/${GITHUB_REPOSITORY_OWNER,,}/tix"
+          digest=$(docker buildx imagetools inspect "$repo:$VERSION" --format '{{json .Manifest}}' | jq -r .digest)
+          [[ "$digest" == sha256:* ]] || { echo "no digest for $repo:$VERSION"; exit 1; }
+          echo "ref=$repo@$digest" >> "$GITHUB_OUTPUT"
+
+      - name: Trivy scan (CRITICAL, HIGH)
+        id: trivy
+        continue-on-error: true
+        uses: aquasecurity/trivy-action@ed142fd0673e97e23eac54620cfb913e5ce36c25 # v0.36.0
+        env:
+          TRIVY_USERNAME: ${{ github.actor }}
+          TRIVY_PASSWORD: ${{ secrets.GITHUB_TOKEN }}
+        with:
+          image-ref: ${{ steps.ref.outputs.ref }}
+          format: sarif
+          output: trivy-tix.sarif
+          severity: CRITICAL,HIGH
+          ignore-unfixed: true
+          limit-severities-for-sarif: true
+          exit-code: '0'
+
+      - name: Upload Trivy results
+        if: ${{ always() && steps.trivy.outcome == 'success' }}
+        continue-on-error: true
+        uses: github/codeql-action/upload-sarif@819595899d1cfe1cc8699600736abce75d59edb3 # v4.39.6
+        with:
+          sarif_file: trivy-tix.sarif
+          category: trivy-image-tix
+
+  release:
+    name: GitHub Release
+    needs: [verify, ci-gate, ci, android, attest-apk, merge]
+    if: ${{ !cancelled() && needs.verify.result == 'success' && needs.ci-gate.result == 'success' && (needs.ci.result == 'success' || needs.ci.result == 'skipped') && needs.merge.result == 'success' && needs.android.result == 'success' && needs.attest-apk.result == 'success' }}
+    runs-on: ${{ (vars.CI_RUNS_ON != '' && github.actor != 'dependabot[bot]') && fromJSON(vars.CI_RUNS_ON) || 'ubuntu-latest' }}
+    permissions:
+      contents: write
+      id-token: write # build provenance attestation of the deploy bundle
+      attestations: write
+    env:
+      VERSION: ${{ needs.verify.outputs.version }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: refs/tags/${{ env.TAG }}
+          # All tags: channel-tags.mjs needs them to decide whether this is the highest stable release.
+          fetch-depth: 0
+          persist-credentials: false
+
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 24
+
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: android-apk
+          path: dist
+
+      # docker-compose.yml (three services) + .env.example for running the published image; also
+      # zipped together with the S3 example and a README (docs/operations/RELEASES.md).
+      - name: Deploy bundle
+        run: |
+          mkdir -p dist bundle
+          node scripts/release/deploy-bundle.mjs "$VERSION" bundle
+          cp "bundle/tix-deploy-$VERSION.zip" dist/
+          cp "bundle/tix-deploy-$VERSION/docker-compose.yml" dist/docker-compose.yml
+          # GitHub renames release assets with a leading dot ("default.env.example"): publish it as env.example.
+          cp "bundle/tix-deploy-$VERSION/.env.example" dist/env.example
+          cp "bundle/tix-deploy-$VERSION/tix-update.sh" dist/tix-update.sh
+          chmod 755 dist/tix-update.sh
+
+      - name: Attest deploy files provenance
+        uses: actions/attest-build-provenance@4d101475d8b20a2381f78447822ac1eab6504dd8 # v4.2.2
+        with:
+          subject-path: |
+            dist/tix-deploy-*.zip
+            dist/docker-compose.yml
+            dist/env.example
+            dist/tix-update.sh
+
+      # Pre-releases (suffix or MAJOR 0) are never "latest"; a stable release only if it is the highest stable version.
+      - name: GitHub latest flag
+        id: latest
+        run: |
+          make_latest=false
+          if [[ "$VERSION" != *-* && "$VERSION" != 0.* ]] && node scripts/release/channel-tags.mjs "$VERSION" | grep -qx latest; then
+            make_latest=true
+          fi
+          echo "make_latest=$make_latest" >> "$GITHUB_OUTPUT"
+
+      - name: Checksums and release notes
+        run: |
+          mkdir -p dist
+          owner="${GITHUB_REPOSITORY_OWNER,,}"
+          (cd dist && shopt -s nullglob && sha256sum docker-compose.yml env.example tix-update.sh tix-deploy-*.zip tix-checkin-*.apk > SHA256SUMS.txt)
+          if ls dist/tix-checkin-*.apk > /dev/null 2>&1; then
+            apk_note="The Android check-in app is attached as \`tix-checkin-$VERSION.apk\` (verify with \`SHA256SUMS.txt\`). Upload it in the admin portal under Scanners to distribute it to devices."
+          else
+            apk_note="> **Note:** no Android APK is attached to this release because the APK signing secrets are not configured in the repository. See docs/operations/RELEASES.md for how to add a locally signed APK."
+          fi
+          {
+            node scripts/release/changelog-section.mjs "$VERSION"
+            echo
+            echo "## Quick start"
+            echo
+            echo "Download \`docker-compose.yml\` and \`env.example\` from this release (nothing else is needed), save \`env.example\` as \`.env\`, fill in the three required values, run \`docker compose pull && docker compose up -d\` and create the admin with \`docker compose run --rm tix create-admin --email you@example.org --name \"Your Name\"\`. The image speaks plain HTTP on port 8080: put your own reverse proxy in front and set \`TRUSTED_PROXIES\` (see the README inside \`tix-deploy-$VERSION.zip\`). Requires Docker Compose 2.23.1 or newer. Later updates: download \`tix-update.sh\` once and run \`./tix-update.sh\` next to the compose file. Updates and backups: see the same README."
+            echo
+            echo "## Install"
+            echo
+            echo "Container image (linux/amd64, linux/arm64; signed with cosign, verification in docs/operations/RELEASES.md):"
+            echo
+            echo '```'
+            echo "ghcr.io/$owner/tix:$VERSION"
+            echo '```'
+            echo
+            echo "To run it on a server, use the two files from the quick start above. Moving tags (\`next\`, \`stable\`, \`latest\`, \`alpha\`, \`beta\`, \`rc\`, \`X\`, \`X.Y\`; \`stable\`/\`latest\` start with 1.0.0) are described in docs/operations/RELEASES.md (Channels)."
+            echo
+            echo "$apk_note"
+          } > release-notes.md
+
+      - name: Create or update release
+        uses: softprops/action-gh-release@76df9a0d4636bcedaa4271df5a97749b18adabf5 # v3.0.6
+        with:
+          tag_name: ${{ env.TAG }}
+          name: TIX Platform v${{ needs.verify.outputs.version }}
+          body_path: release-notes.md
+          prerelease: ${{ needs.verify.outputs.prerelease == 'true' }}
+          make_latest: ${{ steps.latest.outputs.make_latest }}
+          files: |
+            dist/tix-checkin-*.apk
+            dist/tix-deploy-*.zip
+            dist/docker-compose.yml
+            dist/env.example
+            dist/tix-update.sh
+            dist/SHA256SUMS.txt
+          fail_on_unmatched_files: false
+
+  # Moving tags are set only after everything else succeeded (images pushed, GitHub Release exists).
+  # scripts/release/channel-tags.mjs decides per tag whether this version is the highest SemVer of
+  # its group, so an older line (1.0.1 after 1.1.0) never moves next / latest / stable / X.
+  promote:
+    name: Moving tags
+    needs: [verify, merge, release]
+    if: ${{ !cancelled() && needs.verify.result == 'success' && needs.merge.result == 'success' && needs.release.result == 'success' }}
+    runs-on: ${{ (vars.CI_RUNS_ON != '' && github.actor != 'dependabot[bot]') && fromJSON(vars.CI_RUNS_ON) || 'ubuntu-latest' }}
+    permissions:
+      contents: read
+      packages: write
+      id-token: write # cosign signing, only if a retag yields a new digest
+    env:
+      VERSION: ${{ needs.verify.outputs.version }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: refs/tags/${{ env.TAG }}
+          fetch-depth: 0
+          persist-credentials: false
+
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 24
+
+      - uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069 # v4.4.1
+
+      - uses: docker/login-action@8aa5831fb8d48d8f76594c7ddde61ae58019f550 # v4.8.0
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+
+      - uses: sigstore/cosign-installer@881c63bd87e38389154debd8331404ce7ca8a3ab # v4.1.4
+
+      # Tags are created from the signed index DIGEST. `imagetools create` normally reproduces the
+      # identical index (same digest, so the signature stays valid); should it ever produce a different
+      # digest, that new digest is signed as well, so every published tag always points to a signed image.
+      - name: Retag
+        run: |
+          mapfile -t moving < <(node scripts/release/channel-tags.mjs "$VERSION")
+          echo "Moving tags for $VERSION: ${moving[*]:-(none)}"
+          digest_of() { docker buildx imagetools inspect "$1" --format '{{json .Manifest}}' | jq -r .digest; }
+          repo="ghcr.io/${GITHUB_REPOSITORY_OWNER,,}/tix"
+          digest=$(digest_of "$repo:$VERSION")
+          [[ "$digest" == sha256:* ]] || { echo "no digest for $repo:$VERSION"; exit 1; }
+          for tag in "${moving[@]}"; do
+            docker buildx imagetools create -t "$repo:$tag" "$repo@$digest"
+            new=$(digest_of "$repo:$tag")
+            if [ "$new" != "$digest" ]; then
+              echo "::warning::$repo:$tag has digest $new (expected $digest); signing it too"
+              cosign sign --yes "$repo@$new"
+            fi
+          done

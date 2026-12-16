@@ -1,0 +1,277 @@
+{
+  "title": "E-mail templates",
+  "description": "Texts of the transactional e-mails per language. An event can override a template with its own text.",
+  "columns": {
+    "template": "Template",
+    "english": "English",
+    "german": "German",
+    "overrides": "Event overrides"
+  },
+  "status": {
+    "default": "Default text",
+    "customized": "Customised",
+    "inactive": "Inactive",
+    "missing": "Missing (default is used)"
+  },
+  "edit": "Edit",
+  "noOverrides": "None",
+  "keys": {
+    "ORDER_CONFIRMATION_BANK_TRANSFER": {
+      "name": "Order confirmation (bank transfer)",
+      "description": "Sent after ordering with Vorkasse: bank details and payment reference."
+    },
+    "PAYMENT_RECEIVED_TICKETS": {
+      "name": "Payment received & tickets",
+      "description": "Sent when an order is paid: invoice and ticket PDFs attached."
+    },
+    "PAYMENT_REMINDER": {
+      "name": "Payment reminder",
+      "description": "Dunning e-mail for unpaid bank-transfer orders."
+    },
+    "ORDER_CANCELLED": {
+      "name": "Order cancelled",
+      "description": "Sent when an order is cancelled or expires."
+    },
+    "REFUND_CONFIRMATION": {
+      "name": "Refund confirmation",
+      "description": "Sent when a refund or credit note was issued."
+    },
+    "TICKETS_RESENT": {
+      "name": "Tickets resent",
+      "description": "Sent when an admin or the customer requests the tickets again."
+    },
+    "CUSTOMER_EMAIL_VERIFICATION": {
+      "name": "Customer account: confirm e-mail",
+      "description": "Link to verify the e-mail address of a customer account."
+    },
+    "CUSTOMER_PASSWORD_RESET": {
+      "name": "Customer account: reset password",
+      "description": "Link to choose a new password."
+    },
+    "CUSTOMER_LOGIN_LINK": {
+      "name": "Customer account: sign-in link",
+      "description": "One-time link to sign in without a password."
+    },
+    "SMTP_TEST": {
+      "name": "SMTP test message",
+      "description": "Sent by “Send test e-mail” in the e-mail settings."
+    },
+    "ADMIN_INVITE": {
+      "name": "Admin portal: invitation",
+      "description": "Invitation with a one-time link to set the password."
+    },
+    "ADMIN_PASSWORD_RESET": {
+      "name": "Admin portal: reset password",
+      "description": "Link to choose a new admin password."
+    },
+    "ADDITIONAL_PAYMENT_REQUEST": {
+      "name": "Additional payment request",
+      "description": "Sent when an admin changes tickets to a higher tariff: old and new price, link to confirm and pay."
+    },
+    "ADDITIONAL_PAYMENT_REMINDER": {
+      "name": "Additional payment reminder",
+      "description": "One reminder for an unpaid tariff-change request."
+    },
+    "ADDITIONAL_PAYMENT_CANCELLED": {
+      "name": "Additional payment withdrawn",
+      "description": "Sent when a tariff-change request is cancelled: nothing has to be paid."
+    },
+    "ADDITIONAL_PAYMENT_RECEIVED": {
+      "name": "Additional payment received",
+      "description": "Sent when an additional payment (tariff change) is booked: amount received, old and new tariff per ticket, explanation of the invoice correction, new invoice and new tickets attached."
+    },
+    "ADDITIONAL_PAYMENT_SETTLED_BY_CREDIT": {
+      "name": "Tariff changed – settled with credit",
+      "description": "Sent when a tariff change is settled completely with an overpayment the customer already made: nothing to pay, old and new tariff per ticket, invoice correction and new tickets attached."
+    },
+    "ADMIN_ALERT": {
+      "name": "Admin warning",
+      "description": "Warning e-mail to admins when something needs attention (backup, disk, failed jobs, bank …)."
+    },
+    "ADMIN_ALERT_RESOLVED": {
+      "name": "Admin warning: resolved",
+      "description": "Short note that a warning has cleared by itself."
+    },
+    "ADMIN_PASSKEY_ADDED": {
+      "name": "Admin: passkey added",
+      "description": "Security notice to an admin when a passkey was added to their account."
+    },
+    "WAITLIST_CONFIRM": {
+      "name": "Waiting list: confirm e-mail",
+      "description": "Double opt-in: link to confirm a waiting list entry."
+    },
+    "WAITLIST_AVAILABLE": {
+      "name": "Waiting list: tickets available",
+      "description": "Sent to everybody on the waiting list when tickets become available again."
+    },
+    "WAITLIST_REMOVED": {
+      "name": "Waiting list: removed",
+      "description": "Sent when an admin removes somebody from the waiting list."
+    },
+    "EVENT_CANCELLED": {
+      "name": "Event cancelled",
+      "description": "Sent to every buyer (and the order e-mail) when an event is cancelled: refund information and credit note. Edit it before cancelling an event."
+    },
+    "EVENT_POSTPONED": {
+      "name": "Event postponed",
+      "description": "Sent to all buyers and holders of passed-on tickets when an event is postponed. Tickets stay valid. Holders get their ticket link instead of the order link."
+    },
+    "ORDER_MESSAGE": {
+      "name": "Message to the buyer of an order",
+      "description": "Frame of the free-text messages an admin sends from an order. The text itself is written per message."
+    },
+    "EVENT_MESSAGE": {
+      "name": "Message to all buyers of an event",
+      "description": "Frame of the free-text bulk messages sent from the event tab \"Communication\" to buyers and holders of passed-on tickets (holders get their ticket link instead of the order link)."
+    },
+    "ORDER_EMAIL_CHANGED": {
+      "name": "Order e-mail changed (new address)",
+      "description": "Sent to the new address when an admin changes the e-mail address of an order. Contains the new order link."
+    },
+    "ORDER_EMAIL_CHANGED_OLD": {
+      "name": "Order e-mail changed (old address)",
+      "description": "Notice to the previous address. Contains no order link."
+    },
+    "TICKET_TRANSFER_RECEIVED": {
+      "name": "Ticket passed on to you",
+      "description": "Sent to the recipient of a transferred ticket: ticket page, PDF and wallet links, optional message of the sender. Contains no order data."
+    },
+    "TICKET_TRANSFER_SENT": {
+      "name": "Ticket passed on – confirmation",
+      "description": "Sent to the buyer after they passed a ticket on: who received it and that the old QR code is no longer valid."
+    },
+    "TICKET_HOLDER_UPDATED": {
+      "name": "Ticket updated (recipient)",
+      "description": "Sent to the holder of a handed-over ticket when its QR code changed (seat or tariff change, key rotation, payment re-booked). Contains no order data."
+    },
+    "TICKET_HOLDER_CANCELLED": {
+      "name": "Ticket no longer valid (recipient)",
+      "description": "Sent to the holder of a handed-over ticket when the ticket was cancelled, refunded or reassigned. Contains no order data."
+    },
+    "EVENT_CANCELLED_HOLDER": {
+      "name": "Event cancelled (recipient)",
+      "description": "Sent to the holder of a handed-over ticket when the event is cancelled: the ticket is void and the money goes to the original buyer, so the holder settles any refund with them. Contains no order or buyer data."
+    },
+    "CUSTOMER_EMAIL_CHANGED_ORDERS": {
+      "name": "Customer e-mail changed, orders moved (new address)",
+      "description": "Sent once to the new address when an admin changes a customer's e-mail address and moves the orders along. Lists the moved orders with their new links."
+    },
+    "CUSTOMER_EMAIL_CHANGED_OLD": {
+      "name": "Customer e-mail changed (old address)",
+      "description": "Notice to the previous address when the orders were moved along. Contains the order numbers only – no links and not the new address."
+    }
+  },
+  "page": {
+    "global": "Global template",
+    "overrideFor": "Override for event: {event}",
+    "overrideHint": "This text is used instead of the global template for orders of this event.",
+    "languages": "Language",
+    "noOverrideYet": "This event has no own text for this template yet. Create an override – it starts as a copy of the global template.",
+    "createOverride": "Create override",
+    "deleteOverride": "Delete override",
+    "deleteOverrideTitle": "Delete this override?",
+    "deleteOverrideDescription": "The global template is used for this event again. The text of the override is lost.",
+    "overridesTitle": "Event overrides",
+    "overridesDescription": "Give single events their own text for this template and language.",
+    "chooseEvent": "Choose an event…",
+    "noEvents": "There are no events without an override.",
+    "openOverride": "Edit override"
+  },
+  "editor": {
+    "subject": "Subject",
+    "subjectHint": "Placeholders such as {example} are allowed.",
+    "active": "Template active",
+    "activeHint": "Inactive templates are skipped; another language or the global template is used instead.",
+    "body": "Message",
+    "modeVisual": "Visual",
+    "modeSource": "HTML source",
+    "visualLabel": "E-mail content",
+    "visualScope": "The visual editor edits the message content. Header and footer of the layout are changed in the HTML source.",
+    "sourceLabel": "HTML source",
+    "sourceHint": "Full HTML document. Tables and inline styles are the most reliable way to build e-mails. Unsafe elements (scripts, forms, frames, external styles) are removed when saving.",
+    "lossy": "The visual editor cannot show this message exactly (for example unusual tables or markup it does not know). You can keep editing in the HTML source, or open the visual editor anyway – unsupported markup may then be simplified as soon as you edit there.",
+    "lossyAnyway": "Open visual editor anyway",
+    "noVisual": "This document has a custom layout – edit it in the HTML source.",
+    "linkAsButton": "Show link as button",
+    "linkHint": "https://…, mailto:…, tel:… or a placeholder such as {example}.",
+    "plainText": "Plain-text version",
+    "plainTextHint": "Shown by mail programs that cannot display HTML. Leave empty to generate it from the HTML automatically.",
+    "generateText": "Generate from HTML",
+    "save": "Save template",
+    "resetToDefault": "Reset to default",
+    "resetTitle": "Reset to the default text?",
+    "resetDescription": "Subject and body are replaced by the shipped default. Your changes are lost.",
+    "resetConfirm": "Reset",
+    "isDefault": "This is the unchanged default text.",
+    "customized": "This text was changed.",
+    "unsaved": "Unsaved changes",
+    "savedWarnings": "Saved. Please check the notes below."
+  },
+  "placeholders": {
+    "title": "Placeholders",
+    "hint": "Click to insert at the cursor. Values are escaped automatically.",
+    "html": "generated block",
+    "helpersTitle": "Conditions",
+    "helpersHint": "Show text only when a value exists: {ifExample}, or only when it is empty: {unlessExample}.",
+    "groups": {
+      "shop": "Shop & organiser",
+      "customer": "Customer",
+      "order": "Order",
+      "tickets": "Tickets",
+      "account": "Account links",
+      "smtpTest": "Test",
+      "adjustment": "Additional payment",
+      "alert": "Admin alert",
+      "passkey": "Passkey",
+      "waitlist": "Waiting list",
+      "transfer": "Ticket transfer",
+      "event": "Event notice",
+      "message": "Message"
+    }
+  },
+  "preview": {
+    "title": "Preview",
+    "hint": "Rendered with sample order data.",
+    "html": "HTML",
+    "text": "Plain text",
+    "subject": "Subject",
+    "loading": "Updating…",
+    "unavailable": "No preview while the template has errors.",
+    "sendTest": "Send test e-mail",
+    "sendTestHint": "Sends the current (unsaved) text with sample data to {email}.",
+    "testSent": "Test e-mail sent to {to}.",
+    "testKinds": {
+      "auth": "The mail server rejected the login. Check the user name and password (many providers require an app password).",
+      "connection": "No connection to the mail server. Check host and port and whether a firewall blocks outgoing SMTP.",
+      "timeout": "The mail server did not respond in time or closed the connection. Check host, port and firewall, then try again.",
+      "dns": "The host name could not be resolved. Check the spelling of the SMTP host.",
+      "tls": "The secure connection failed. Port 465 normally needs SSL/TLS, port 587 uses STARTTLS; also check the server certificate.",
+      "recipientRejected": "The mail server rejected the recipient address. Check the address and the sender permissions.",
+      "reservedDomain": "Nothing was sent: the recipient domain is reserved for examples and testing (e.g. example.com, .test) and cannot receive e-mail. Use a real address.",
+      "other": "The mail could not be sent. See the technical detail below."
+    },
+    "testDetail": "Technical detail:",
+    "testInvalid": "The template cannot be sent yet. Fix the errors first.",
+    "testNotConfigured": "SMTP is not configured yet. Set it up under Settings → E-mail first.",
+    "emptyText": "The plain-text version is generated from the HTML when the e-mail is sent."
+  },
+  "issues": {
+    "errorsTitle": "The template cannot be saved",
+    "warningsTitle": "Notes",
+    "syntax": "{field}: {detail}",
+    "unknownPlaceholder": "{field}: “{placeholder}” is not available in this template and will be empty.",
+    "unavailablePlaceholder": "{field}: “{placeholder}” is not available here.",
+    "fields": {
+      "subject": "Subject",
+      "bodyHtml": "HTML",
+      "bodyText": "Plain text"
+    },
+    "syntaxErrors": {
+      "emptyPlaceholder": "Empty placeholder at position {offset}.",
+      "missingName": "“{keyword}” needs a variable name.",
+      "unexpectedElse": "Unexpected '{{'else'}}' without an open condition.",
+      "unexpectedClose": "Unexpected '{{'{keyword}'}}' without a matching opening tag.",
+      "unclosedSection": "Unclosed '{{'#{kind} …'}}' – the closing tag is missing."
+    }
+  }
+}

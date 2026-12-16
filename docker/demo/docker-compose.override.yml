@@ -1,0 +1,87 @@
+# TIX Platform - public demo kit (docs/operations/DEMO.md)
+#
+# Lives next to the release docker-compose.yml (same folder, read automatically): turns the
+# installation into a public demo – demo mode, a mail catcher instead of real e-mail, Caddy for
+# HTTPS and memory limits for a small (e.g. Oracle Cloud Always Free Ampere A1) server.
+# The whole demo is wiped and seeded again by reset-demo.sh (systemd timer).
+
+services:
+  tix:
+    environment:
+      # Banner, demo admin on the login page, guards, mail catcher, no PayPal / bank / updates.
+      TIX_DEMO_MODE: '1'
+      TIX_DEMO_SMTP_HOST: mailpit
+      TIX_DEMO_SMTP_PORT: '1025'
+      # A fresh, empty database after every reset: nothing to back up before migrations.
+      SKIP_PRE_UPDATE_BACKUP: '1'
+    mem_limit: ${TIX_MEM_LIMIT:-3g}
+    depends_on:
+      mailpit:
+        condition: service_started
+
+  postgres:
+    mem_limit: ${POSTGRES_MEM_LIMIT:-1g}
+
+  redis:
+    mem_limit: ${REDIS_MEM_LIMIT:-512m}
+
+  # Catches every e-mail of the demo (nothing is ever delivered). The web UI is published on the
+  # server's loopback interface only – open it through an SSH tunnel (DEMO.md), never publicly:
+  # visitors' order e-mails would be readable by everybody.
+  mailpit:
+    image: axllent/mailpit:v1.27
+    restart: unless-stopped
+    security_opt:
+      - no-new-privileges:true
+    environment:
+      MP_MAX_MESSAGES: '500'
+    ports:
+      - 127.0.0.1:${MAILPIT_UI_PORT:-8025}:8025
+    mem_limit: 256m
+    logging:
+      driver: json-file
+      options:
+        max-size: 10m
+        max-file: '3'
+
+  # HTTPS (Let's Encrypt) for DEMO_DOMAIN. Keeps running during a reset and answers with a short
+  # "being reset" page meanwhile. Its volumes hold the certificates: reset-demo.sh never removes
+  # them (Let's Encrypt limits how often a certificate can be issued).
+  caddy:
+    image: caddy:2.10-alpine
+    restart: unless-stopped
+    security_opt:
+      - no-new-privileges:true
+    cap_drop:
+      - ALL
+    cap_add:
+      - NET_BIND_SERVICE
+    environment:
+      DEMO_DOMAIN: ${DEMO_DOMAIN:?set DEMO_DOMAIN in .env (e.g. demo.example.org)}
+    ports:
+      - ${DEMO_HTTP_PORT:-80}:80
+      - ${DEMO_HTTPS_PORT:-443}:443
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy-data:/data
+      - caddy-config:/config
+    mem_limit: 256m
+    logging:
+      driver: json-file
+      options:
+        max-size: 10m
+        max-file: '3'
+
+volumes:
+  # The demo kit folder as a label: reset-demo.sh removes only volumes it created itself.
+  tix-data:
+    labels:
+      org.tix.demo.kit-dir: ${TIX_DEMO_KIT_DIR:-}
+  postgres-data:
+    labels:
+      org.tix.demo.kit-dir: ${TIX_DEMO_KIT_DIR:-}
+  redis-data:
+    labels:
+      org.tix.demo.kit-dir: ${TIX_DEMO_KIT_DIR:-}
+  caddy-data:
+  caddy-config:

@@ -1,0 +1,17 @@
+# TIX Platform - public demo kit (docs/operations/DEMO.md).
+# Install: copy to /etc/systemd/system/ (adjust the two paths if the kit is not in /opt/tix-demo),
+# then `systemctl daemon-reload && systemctl enable --now tix-demo-reset.timer`.
+[Unit]
+Description=Reset the TIX public demo (wipe and seed again)
+Wants=network-online.target
+After=network-online.target docker.service
+Requires=docker.service
+
+[Service]
+Type=oneshot
+WorkingDirectory=/opt/tix-demo
+ExecStart=/opt/tix-demo/reset-demo.sh
+# Pulling images, migrations and the seed take a few minutes on a small server.
+TimeoutStartSec=45min
+# A failed reset is logged (journalctl -u tix-demo-reset.service) and retried by the next timer
+# run. To be alerted, add OnFailure=<your notification unit> to the [Unit] section.

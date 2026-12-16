@@ -1,0 +1,263 @@
+{
+  "title": "Checkout",
+  "loginRequired": "Please sign in or create a customer account to complete your order.",
+  "login": "Sign in",
+  "register": "Create account",
+  "backToCart": "Back to cart",
+  "optional": "optional",
+  "contact": {
+    "title": "Your details",
+    "firstName": "First name",
+    "lastName": "Last name",
+    "email": "E-mail address",
+    "emailHint": "Your confirmation and tickets are sent to this address.",
+    "phone": "Phone",
+    "note": "Note for the organiser",
+    "phoneHint": "Please enter a valid phone number (digits, spaces and + ( ) / - .).",
+    "demoEmailHint": "Public demo: use a made-up e-mail address – all demo orders are visible to every visitor."
+  },
+  "address": {
+    "title": "Billing address",
+    "toggle": "Add a billing address (e.g. for an invoice to a company)",
+    "company": "Company",
+    "street": "Street and number",
+    "line2": "Address line 2",
+    "postalCode": "Postal code",
+    "city": "City",
+    "country": "Country"
+  },
+  "payment": {
+    "title": "Payment method",
+    "noneAvailable": "No payment method is available for the tickets in your cart. Please contact the organiser.",
+    "feesIncluded": "incl. {amount} fees",
+    "methods": {
+      "PAYPAL": {
+        "label": "PayPal",
+        "description": "Pay securely with your PayPal account, card or other methods offered by PayPal. Your tickets are confirmed immediately."
+      },
+      "BANK_TRANSFER": {
+        "label": "Bank transfer (prepayment)",
+        "description": "Your seats are reserved for you. You receive the bank details and your personal payment reference right after ordering."
+      }
+    },
+    "unavailable": {
+      "DISABLED": "Currently not available.",
+      "NOT_CONFIGURED": "Currently not available.",
+      "TOO_CLOSE_TO_EVENT": "Not available any more because the event starts soon.",
+      "EVENT_DISABLED": "Not offered for an event in your cart."
+    }
+  },
+  "summary": {
+    "title": "Your order",
+    "reservedFor": "Reserved for",
+    "total": "Total",
+    "vat": "incl. {rate}% VAT",
+    "graceNote": "Your reservation was extended once by {minutes} minutes for checking out.",
+    "discount": "Discount code {codes}"
+  },
+  "terms": "I accept the <terms>terms and conditions</terms> and have read the <privacy>privacy policy</privacy>.",
+  "submit": "Place binding order",
+  "submitPayPal": "Place binding order and pay with PayPal",
+  "submitHintPayPal": "You will be forwarded to PayPal to complete the payment.",
+  "submitHintBankTransfer": "You receive the payment details on the next page and by e-mail.",
+  "item": {
+    "row": "Row {label}",
+    "seat": "Seat {label}",
+    "standing": "Standing",
+    "admission": "Admission",
+    "proof": "proof required"
+  },
+  "proofNote": "Reduced tickets: please bring your proof of eligibility – it is checked at the entrance.",
+  "order": {
+    "metaTitle": "Your order",
+    "title": "Order {number}",
+    "placedAt": "Placed on {date}",
+    "status": {
+      "PENDING": "Awaiting payment",
+      "AWAITING_PAYMENT": "Awaiting bank transfer",
+      "PAID": "Paid",
+      "CANCELLED": "Cancelled",
+      "EXPIRED": "Expired",
+      "REFUNDED": "Refunded",
+      "PARTIALLY_REFUNDED": "Partially refunded"
+    },
+    "paypalNotice": {
+      "pending": "PayPal is still processing your payment. We will confirm your order by e-mail as soon as it is completed.",
+      "cancelled": "The PayPal payment was cancelled. Your seats are still reserved – you can try again below.",
+      "failed": "The PayPal payment could not be completed. Please try again or choose another funding source at PayPal.",
+      "expired": "The payment window of this order has expired and the seats were released. If money was taken, it is refunded automatically.",
+      "unavailable": "PayPal is temporarily unavailable. Your seats are reserved – please try again in a moment.",
+      "notavailable": "PayPal payment is currently not available. Your seats stay reserved – please try again later.",
+      "eventcancelled": "An event of this order was cancelled, so the order can no longer be paid. No money was taken."
+    },
+    "walletNotice": {
+      "unavailable": "Adding to the wallet did not work just now. Please try again later or use the PDF ticket."
+    },
+    "paid": {
+      "title": "Thank you – your payment has been received.",
+      "text": "Your order is confirmed. Your tickets are sent to {email}."
+    },
+    "preparing": {
+      "title": "Your tickets are being created …",
+      "text": "This only takes a moment. The page updates automatically.",
+      "timeoutTitle": "Still working on your tickets",
+      "timeoutText": "Your tickets and invoice are not ready yet. Please reload this page in a few minutes – we will also send them to your e-mail address."
+    },
+    "closed": {
+      "CANCELLED": "This order has been cancelled.",
+      "EXPIRED": "This order has expired.",
+      "text": "The seats have been released. If you still want to attend, please place a new order."
+    },
+    "bankTransfer": {
+      "title": "Please transfer the amount",
+      "intro": "Your seats are reserved. Please transfer the amount by {date} at the latest, using the payment reference exactly as shown.",
+      "amount": "Amount",
+      "reference": "Payment reference",
+      "holder": "Account holder",
+      "bank": "Bank",
+      "epcTitle": "Pay with your banking app",
+      "epcQrLabel": "QR code for the bank transfer (GiroCode)",
+      "epcHint": "Scan this GiroCode with your banking app to fill in the transfer automatically. Please check the amount and the payment reference before you confirm.",
+      "noAccount": "You will receive the bank details by e-mail.",
+      "hint": "Only the exact payment reference lets us assign your transfer automatically. Unpaid orders are cancelled after the deadline and the seats are released.",
+      "hintNoCancel": "Only the exact payment reference lets us assign your transfer automatically."
+    },
+    "paypal": {
+      "title": "Complete your payment",
+      "intro": "Your seats are reserved until {time}. Complete the payment with PayPal to confirm your order.",
+      "processing": "Your payment is being processed.",
+      "pay": "Pay with PayPal",
+      "cancel": "Cancel order",
+      "cancelTitle": "Cancel this order?",
+      "cancelText": "Your reserved seats are released immediately and can be bought by others.",
+      "keep": "Keep order",
+      "cancelConfirm": "Cancel order",
+      "cancelled": "Your order has been cancelled.",
+      "cancelling": "Cancelling the order…"
+    },
+    "items": {
+      "title": "Tickets",
+      "row": "Row {label}",
+      "seat": "Seat {label}",
+      "standing": "Standing",
+      "admission": "Admission",
+      "total": "Total",
+      "vat": "incl. {rate}% VAT",
+      "paid": "Paid",
+      "refundedItem": "refunded",
+      "refunded": "Refunded",
+      "discount": "Discount code {codes}"
+    },
+    "documents": {
+      "title": "Documents",
+      "invoice": "Invoice {number} (PDF)",
+      "creditNote": "Credit note {number} (PDF)",
+      "correction": "Invoice correction {number} for {invoice} (PDF)"
+    },
+    "contact": "Questions about your order? Simply reply to the confirmation e-mail sent to {email}.",
+    "copy": "Copy",
+    "copyFailed": "Could not copy to the clipboard.",
+    "tickets": {
+      "title": "Your tickets",
+      "intro": "Show the QR code on your ticket at the entrance – printed, as a PDF on your phone or in your wallet. The code below helps if your ticket has to be looked up manually.",
+      "downloadAll": "All tickets (PDF)",
+      "downloadOne": "Ticket PDF",
+      "downloadOneLabel": "Download ticket {code} as PDF",
+      "addApple": "Add to Apple Wallet",
+      "addGoogle": "Add to Google Wallet"
+    },
+    "refunded": {
+      "title": "This order has been cancelled and refunded.",
+      "text": "The tickets are no longer valid."
+    },
+    "partiallyRefunded": {
+      "title": "Some tickets have been cancelled.",
+      "text": "The cancelled tickets are no longer valid and have been refunded; the remaining tickets stay valid."
+    },
+    "refundedAmount": "Refunded amount: {amount}.",
+    "adjustment": {
+      "title": "Additional payment required",
+      "intro": "The tariff of the following tickets was changed to a higher-priced one.",
+      "reason": "Reason: {reason}",
+      "amount": "Additional payment",
+      "ticketsStayValid": "Your tickets stay valid until the additional payment is settled.",
+      "confirm": "Confirm obligation to pay",
+      "confirmHint": "After you confirm, you can pay by PayPal or bank transfer.",
+      "payPaypal": "Pay with PayPal",
+      "bankTitle": "Pay by bank transfer",
+      "bankHint": "Please use exactly this payment reference so that we can assign your transfer.",
+      "noMethod": "No payment method is available online. Please contact us.",
+      "paypalNotice": {
+        "pending": "PayPal is still processing your payment. We will confirm it by e-mail as soon as it is completed.",
+        "cancelled": "The PayPal payment was cancelled. You can try again below.",
+        "failed": "The PayPal payment could not be completed. Please try again.",
+        "expired": "This additional payment is no longer open. If money was taken, it is refunded automatically.",
+        "unavailable": "PayPal is temporarily unavailable. Please try again in a moment.",
+        "notavailable": "PayPal payment is currently not available. Please try again later.",
+        "eventcancelled": "The event of this additional payment was cancelled. No money was taken."
+      },
+      "difference": "Price difference",
+      "alreadyPaid": "Already paid (overpayment)",
+      "rest": "Remaining amount"
+    },
+    "testBadge": "TEST",
+    "testNotice": "This is a test order placed by an administrator on an unpublished event. It is not a real purchase.",
+    "calendar": {
+      "title": "Calendar and directions",
+      "intro": "Save the date in your calendar and find your way to the venue.",
+      "titleNoVenue": "Calendar",
+      "introNoVenue": "Save the date in your calendar.",
+      "ics": "Add to calendar (.ics)",
+      "google": "Google Calendar",
+      "directions": "Directions"
+    },
+    "selfService": {
+      "changeName": "Change name",
+      "transfer": "Pass on",
+      "nameTitle": "Change name on ticket {code}",
+      "nameText": "The name is printed on the ticket and shown at the entrance. The QR code stays the same.",
+      "nameLabel": "Name on the ticket",
+      "nameSaved": "The name was changed.",
+      "cancel": "Cancel",
+      "save": "Save",
+      "transferTitle": "Pass on ticket {code}",
+      "transferText": "The recipient gets this ticket by e-mail, with a new QR code. You can no longer use the ticket yourself.",
+      "recipientName": "Name of the recipient",
+      "recipientEmail": "E-mail of the recipient",
+      "recipientEmailRepeat": "Repeat the e-mail of the recipient",
+      "recipientEmailMismatch": "The two e-mail addresses do not match.",
+      "message": "Message (optional)",
+      "transferWarning": "The current QR code becomes invalid immediately and is rejected at the entrance. Your order and invoice stay unchanged.",
+      "transferConfirm": "Pass on ticket",
+      "transferred": "The ticket was passed on. The recipient receives an e-mail.",
+      "handBackHint": "To hand the ticket back to the buyer, enter the buyer's e-mail address. The recipient of the previous hand-over is told that the ticket is gone.",
+      "heldBy": "Passed on to {email}",
+      "resend": "Resend to recipient",
+      "resent": "The recipient e-mail was sent again."
+    },
+    "holder": {
+      "metaTitle": "Your ticket",
+      "seat": "Seat",
+      "name": "Name",
+      "code": "Ticket code",
+      "intro": "Show the QR code of the ticket at the entrance – as PDF on your phone or printed.",
+      "pdf": "Ticket PDF",
+      "apple": "Add to Apple Wallet",
+      "google": "Add to Google Wallet",
+      "passOnUntil": "You can pass this ticket on to someone else until {date}.",
+      "transferred": "This ticket was passed on to someone else and is no longer valid.",
+      "void": "This ticket is no longer valid."
+    },
+    "copied": "Copied"
+  },
+  "account": {
+    "title": "Order faster with a customer account",
+    "text": "Sign in to fill in your details automatically and to find all your orders and tickets in one place. Without an account you can simply continue below as a guest.",
+    "login": "Sign in",
+    "register": "Create account",
+    "signedInAs": "Signed in as {name} ({email})",
+    "myAccount": "My account"
+  },
+  "termsField": "Terms and privacy policy",
+  "fixFields": "Please check the marked fields."
+}

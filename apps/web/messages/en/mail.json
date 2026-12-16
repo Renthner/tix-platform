@@ -1,0 +1,232 @@
+{
+  "paymentMethods": {
+    "PAYPAL": "PayPal",
+    "BANK_TRANSFER": "Bank transfer (prepayment)",
+    "CASH": "Cash",
+    "CARD": "Card payment",
+    "COMPLIMENTARY": "Complimentary",
+    "FREE": "No payment due"
+  },
+  "items": {
+    "seat": "Block {section} · Row {row} · Seat {seat}",
+    "seatWithoutRow": "Block {section} · Seat {seat}",
+    "standing": "Standing area · {section}",
+    "admission": "Admission · {section}",
+    "subtotal": "Subtotal",
+    "fees": "Fees",
+    "feeQuantity": "{name} ({quantity} ×)",
+    "total": "Total",
+    "refunded": "Refunded",
+    "remaining": "Remaining",
+    "additionalPayment": "Additional payment",
+    "priceDifference": "Price difference",
+    "creditApplied": "Credited from your earlier payment",
+    "remainingToPay": "Still to pay",
+    "doorsOpen": "Doors open {time}",
+    "discount": "Discount code {codes}"
+  },
+  "invoice": {
+    "title": "Invoice",
+    "creditNoteTitle": "Credit note",
+    "number": "Invoice no.",
+    "creditNoteNumber": "Credit note no.",
+    "date": "Invoice date",
+    "orderNumber": "Order no.",
+    "orderDate": "Order date",
+    "paymentMethod": "Payment method",
+    "customerEmail": "E-mail",
+    "corrects": "Corrects invoice",
+    "heading": "Invoice {number}",
+    "creditNoteHeading": "Credit note {number}",
+    "intro": "Thank you for your order. We invoice you for the following services:",
+    "creditNoteIntro": "We credit you the following amounts:",
+    "correctionIntro": "This credit note corrects invoice {invoice} and cancels it in full. The invoiced services are shown again on the new invoice; no money is paid back.",
+    "position": "Pos.",
+    "description": "Description",
+    "quantity": "Qty",
+    "unitPrice": "Unit price",
+    "taxRate": "VAT",
+    "amount": "Amount",
+    "serviceDate": "Date of supply: {date}",
+    "net": "Net amount",
+    "taxLine": "VAT {rate} on {net}",
+    "gross": "Total amount",
+    "vatId": "VAT ID",
+    "taxNumber": "Tax no.",
+    "register": "Register",
+    "representatives": "Represented by",
+    "page": "Page {page} of {pages}",
+    "notes": {
+      "serviceDate": "Unless stated otherwise, the date of supply is the invoice date.",
+      "paid": "Paid in full on {date} via {method}. Thank you!",
+      "paidAdditional": "Previously paid: {previous}. Additional payment: {additional} (received {date}, {method}). The invoice total of {total} is paid in full; nothing is due.",
+      "paidByCredit": "Previously paid: {previous} (including the overpayment of {credit}, which was credited against the tariff change). The invoice total of {total} is paid in full; nothing is due.",
+      "paidAdditionalCredit": "Previously paid: {previous} (including the overpayment of {credit}, which was credited against the tariff change). Additional payment: {additional} (received {date}, {method}). The invoice total of {total} is paid in full; nothing is due.",
+      "overpaymentLeft": "A further overpayment of {amount} remains with the order."
+    },
+    "fileName": "Invoice-{number}.pdf",
+    "creditNoteFileName": "Credit-note-{number}.pdf",
+    "anonymousBuyer": "Walk-in customer",
+    "discountLine": "Discount code {codes}"
+  },
+  "ticket": {
+    "date": "Date",
+    "time": "Time",
+    "doors": "Doors",
+    "venue": "Venue",
+    "seat": "Seat",
+    "block": "Block",
+    "row": "Row",
+    "entrance": "Entrance",
+    "order": "Order",
+    "ticket": "Ticket",
+    "category": "Category",
+    "price": "Price",
+    "name": "Name",
+    "rowSeat": "Row {row} · Seat {seat}",
+    "seatOnly": "Seat {seat}",
+    "standing": "Standing area",
+    "admission": "Admission",
+    "fileName": "Tickets-{number}.pdf",
+    "singleFileName": "Ticket-{code}.pdf",
+    "sample": "Sample"
+  },
+  "wallet": {
+    "event": "Event",
+    "date": "Date",
+    "doors": "Doors",
+    "block": "Block",
+    "row": "Row",
+    "seat": "Seat",
+    "standing": "Standing area",
+    "admission": "Admission",
+    "place": "Place",
+    "category": "Category",
+    "tariff": "Ticket type",
+    "ticketCode": "Ticket code",
+    "order": "Order",
+    "attendee": "Attendee",
+    "venue": "Venue",
+    "downloadPdf": "Download PDF",
+    "addApple": "Add to Apple Wallet",
+    "addGoogle": "Add to Google Wallet"
+  },
+  "test": {
+    "subjectPrefix": "[TEST]",
+    "notice": "TEST ORDER – this e-mail belongs to a test order placed by an administrator. It is not a real purchase.",
+    "watermark": "TEST ORDER"
+  },
+  "alerts": {
+    "BACKUP_FAILED": {
+      "failed": {
+        "title": "Backup failed",
+        "summary": "The last backup could not be completed: {reason}. Until a backup succeeds, recent changes are not protected."
+      },
+      "external": {
+        "title": "Backup upload to the external target failed",
+        "summary": "The backup was created locally but could not be uploaded to the external target: {reason}"
+      },
+      "probe": {
+        "title": "Test restore of the newest backup failed",
+        "summary": "The newest backup could not be restored into a test database: {reason}. It may be damaged or incomplete, so it could fail when you really need it. Open \"Backups\" for details and create a new backup."
+      }
+    },
+    "BACKUP_OVERDUE": {
+      "last": {
+        "title": "No recent backup",
+        "summary": "The last successful backup is from {lastBackup}. A scheduled backup should have run within {hours} hours."
+      },
+      "never": {
+        "title": "No backup yet",
+        "summary": "Scheduled backups are switched on, but no backup has been created within {hours} hours."
+      }
+    },
+    "DISK_LOW": {
+      "filesystem": {
+        "title": "Disk space is running low ({path})",
+        "summary": "{usedPercent} % of {path} is used ({used} of {total}, {free} free) on the worker container."
+      },
+      "storage": {
+        "title": "Storage is almost full",
+        "summary": "The database and the files use {usedPercent} % of the configured capacity ({used} of {total}; database {database}, files {files})."
+      }
+    },
+    "JOBS_FAILING": {
+      "failed": {
+        "title": "Background jobs are failing",
+        "summary": "{count} background jobs failed within the last hour, most of them in the queue “{queue}”. Last error: {reason}"
+      },
+      "backlog": {
+        "title": "Background jobs are piling up",
+        "summary": "In the queue “{queue}” the oldest job has been waiting for {minutes} minutes. The worker may be stopped or overloaded."
+      }
+    },
+    "EMAIL_DELIVERY_FAILING": {
+      "default": {
+        "title": "E-mails cannot be delivered",
+        "summary": "{count} e-mails failed permanently within the last 24 hours. Last error: {reason}. Check the e-mail settings and send a test e-mail."
+      }
+    },
+    "REVIEW_CASES_OPEN": {
+      "default": {
+        "title": "Bank transactions need your review",
+        "summary": "{count} bank transactions have been waiting in the review list (Klärfälle) for several days."
+      }
+    },
+    "BANK_SYNC_FAILING": {
+      "failed": {
+        "title": "Bank sync is failing ({connection})",
+        "summary": "The connection “{connection}” could not be synchronised for several hours. Last error: {reason}"
+      },
+      "tan": {
+        "title": "Bank sync waits for a TAN ({connection})",
+        "summary": "The connection “{connection}” has been waiting for a TAN for several hours, so no new payments are imported."
+      }
+    },
+    "PAYMENT_PROVIDER_ERRORS": {
+      "credentials": {
+        "title": "PayPal rejects the stored credentials",
+        "summary": "PayPal ({environment}) rejected the client ID / secret. Payments and refunds with PayPal do not work until the credentials are corrected under Settings → Payments."
+      },
+      "refunds": {
+        "title": "Automatic refunds failed",
+        "summary": "{count} PayPal refunds failed. Last error: {reason}. Open the refunds list to retry or handle them manually."
+      }
+    },
+    "REFUNDS_OPEN": {
+      "default": {
+        "title": "Refunds are waiting for a transfer",
+        "summary": "{count} manual refunds have been open for several days. Transfer the money and mark them as done."
+      }
+    },
+    "PAID_CANCELLED_EVENT": {
+      "default": {
+        "title": "Payments received for a cancelled event",
+        "summary": "{count} orders were paid after one of their events was cancelled ({orders}). Their tickets are not issued. Start the event cancellation again to cancel and refund them."
+      }
+    },
+    "UPDATE_AVAILABLE": {
+      "default": {
+        "title": "Update available: {latest}",
+        "summary": "Version {latest} is available (installed: {current})."
+      }
+    }
+  },
+  "paymentQr": {
+    "caption": "Scan with your banking app (GiroCode)",
+    "alt": "GiroCode for the bank transfer"
+  },
+  "calendar": {
+    "title": "Add to your calendar",
+    "ics": "Add to calendar (.ics)",
+    "google": "Google Calendar",
+    "directions": "Directions",
+    "doors": "Doors open {time}",
+    "organizer": "Organiser: {name}",
+    "eventPage": "Event page"
+  },
+  "movedOrders": {
+    "order": "Order {number}",
+    "viewOrder": "View order"
+  }
+}

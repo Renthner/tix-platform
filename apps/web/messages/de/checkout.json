@@ -1,0 +1,263 @@
+{
+  "title": "Kasse",
+  "loginRequired": "Bitte melde dich an oder lege ein Kundenkonto an, um deine Bestellung abzuschließen.",
+  "login": "Anmelden",
+  "register": "Konto anlegen",
+  "backToCart": "Zurück zum Warenkorb",
+  "optional": "optional",
+  "contact": {
+    "title": "Deine Angaben",
+    "firstName": "Vorname",
+    "lastName": "Nachname",
+    "email": "E-Mail-Adresse",
+    "emailHint": "An diese Adresse schicken wir deine Bestätigung und deine Tickets.",
+    "phone": "Telefon",
+    "note": "Nachricht an den Veranstalter",
+    "phoneHint": "Bitte gib eine gültige Telefonnummer an (Ziffern, Leerzeichen und + ( ) / - .).",
+    "demoEmailHint": "Öffentliche Demo: Nimm eine ausgedachte E-Mail-Adresse – alle Demo-Bestellungen sind für alle Besucher:innen sichtbar."
+  },
+  "address": {
+    "title": "Rechnungsadresse",
+    "toggle": "Rechnungsadresse angeben (z. B. für eine Rechnung an eine Firma)",
+    "company": "Firma",
+    "street": "Straße und Hausnummer",
+    "line2": "Adresszusatz",
+    "postalCode": "PLZ",
+    "city": "Ort",
+    "country": "Land"
+  },
+  "payment": {
+    "title": "Zahlungsart",
+    "noneAvailable": "Für die Tickets in deinem Warenkorb ist keine Zahlungsart verfügbar. Bitte wende dich an den Veranstalter.",
+    "feesIncluded": "inkl. {amount} Gebühren",
+    "methods": {
+      "PAYPAL": {
+        "label": "PayPal",
+        "description": "Bezahle sicher mit deinem PayPal-Konto, per Karte oder mit anderen von PayPal angebotenen Methoden. Deine Tickets sind sofort bestätigt."
+      },
+      "BANK_TRANSFER": {
+        "label": "Überweisung (Vorkasse)",
+        "description": "Deine Plätze werden für dich reserviert. Bankverbindung und deinen persönlichen Verwendungszweck erhältst du direkt nach der Bestellung."
+      }
+    },
+    "unavailable": {
+      "DISABLED": "Derzeit nicht verfügbar.",
+      "NOT_CONFIGURED": "Derzeit nicht verfügbar.",
+      "TOO_CLOSE_TO_EVENT": "Nicht mehr verfügbar, da die Veranstaltung bald beginnt.",
+      "EVENT_DISABLED": "Für eine Veranstaltung in deinem Warenkorb nicht angeboten."
+    }
+  },
+  "summary": {
+    "title": "Deine Bestellung",
+    "reservedFor": "Reserviert für",
+    "total": "Gesamt",
+    "vat": "inkl. {rate} % MwSt.",
+    "graceNote": "Deine Reservierung wurde für den Bestellvorgang einmalig um {minutes} Minuten verlängert.",
+    "discount": "Rabattcode {codes}"
+  },
+  "terms": "Ich akzeptiere die <terms>AGB</terms> und habe die <privacy>Datenschutzerklärung</privacy> gelesen.",
+  "submit": "Zahlungspflichtig bestellen",
+  "submitPayPal": "Zahlungspflichtig bestellen und mit PayPal bezahlen",
+  "submitHintPayPal": "Du wirst zu PayPal weitergeleitet, um die Zahlung abzuschließen.",
+  "submitHintBankTransfer": "Die Zahlungsdaten erhältst du auf der nächsten Seite und per E-Mail.",
+  "item": {
+    "row": "Reihe {label}",
+    "seat": "Platz {label}",
+    "standing": "Stehplatz",
+    "admission": "Eintritt",
+    "proof": "Nachweis erforderlich"
+  },
+  "proofNote": "Ermäßigte Tickets: Bitte bring deinen Nachweis mit – er wird am Einlass geprüft.",
+  "order": {
+    "metaTitle": "Deine Bestellung",
+    "title": "Bestellung {number}",
+    "placedAt": "Bestellt am {date}",
+    "status": {
+      "PENDING": "Zahlung ausstehend",
+      "AWAITING_PAYMENT": "Überweisung ausstehend",
+      "PAID": "Bezahlt",
+      "CANCELLED": "Storniert",
+      "EXPIRED": "Abgelaufen",
+      "REFUNDED": "Erstattet",
+      "PARTIALLY_REFUNDED": "Teilweise erstattet"
+    },
+    "paypalNotice": {
+      "pending": "PayPal bearbeitet deine Zahlung noch. Sobald sie abgeschlossen ist, bestätigen wir deine Bestellung per E-Mail.",
+      "cancelled": "Die PayPal-Zahlung wurde abgebrochen. Deine Plätze sind weiterhin reserviert – du kannst es unten erneut versuchen.",
+      "failed": "Die PayPal-Zahlung konnte nicht abgeschlossen werden. Bitte versuche es erneut oder wähle bei PayPal eine andere Zahlungsquelle.",
+      "expired": "Das Zahlungsfenster dieser Bestellung ist abgelaufen, die Plätze wurden freigegeben. Falls Geld abgebucht wurde, wird es automatisch erstattet.",
+      "unavailable": "PayPal ist vorübergehend nicht erreichbar. Deine Plätze sind reserviert – bitte versuche es gleich noch einmal.",
+      "notavailable": "Die Zahlung mit PayPal ist gerade nicht möglich. Deine Plätze bleiben reserviert – versuche es später erneut.",
+      "eventcancelled": "Eine Veranstaltung dieser Bestellung wurde abgesagt, deshalb kann die Bestellung nicht mehr bezahlt werden. Es wurde kein Geld abgebucht."
+    },
+    "walletNotice": {
+      "unavailable": "Das Hinzufügen zur Wallet hat gerade nicht geklappt. Bitte versuch es später noch einmal oder nutze das PDF-Ticket."
+    },
+    "paid": {
+      "title": "Vielen Dank – deine Zahlung ist eingegangen.",
+      "text": "Deine Bestellung ist bestätigt. Deine Tickets schicken wir an {email}."
+    },
+    "preparing": {
+      "title": "Deine Tickets werden gerade erstellt …",
+      "text": "Das dauert nur einen Moment. Die Seite aktualisiert sich automatisch.",
+      "timeoutTitle": "Deine Tickets sind noch in Arbeit",
+      "timeoutText": "Deine Tickets und die Rechnung sind noch nicht fertig. Bitte lade diese Seite in ein paar Minuten neu – wir schicken sie dir außerdem per E-Mail."
+    },
+    "closed": {
+      "CANCELLED": "Diese Bestellung wurde storniert.",
+      "EXPIRED": "Diese Bestellung ist abgelaufen.",
+      "text": "Die Plätze wurden freigegeben. Wenn du dabei sein möchtest, gib bitte eine neue Bestellung auf."
+    },
+    "bankTransfer": {
+      "title": "Bitte überweise den Betrag",
+      "intro": "Deine Plätze sind reserviert. Bitte überweise den Betrag bis spätestens {date} und gib den Verwendungszweck genau so an, wie er hier steht.",
+      "amount": "Betrag",
+      "reference": "Verwendungszweck",
+      "holder": "Kontoinhaber",
+      "bank": "Bank",
+      "epcTitle": "Mit der Banking-App bezahlen",
+      "epcQrLabel": "QR-Code für die Überweisung (GiroCode)",
+      "epcHint": "Scanne diesen GiroCode mit deiner Banking-App, dann wird die Überweisung automatisch ausgefüllt. Prüfe bitte Betrag und Verwendungszweck, bevor du bestätigst.",
+      "noAccount": "Die Bankverbindung erhältst du per E-Mail.",
+      "hint": "Nur mit dem exakten Verwendungszweck können wir deine Überweisung automatisch zuordnen. Unbezahlte Bestellungen werden nach Fristablauf storniert und die Plätze freigegeben.",
+      "hintNoCancel": "Nur mit dem exakten Verwendungszweck können wir deine Überweisung automatisch zuordnen."
+    },
+    "paypal": {
+      "title": "Schließe deine Zahlung ab",
+      "intro": "Deine Plätze sind bis {time} Uhr reserviert. Bezahle mit PayPal, um deine Bestellung zu bestätigen.",
+      "processing": "Deine Zahlung wird verarbeitet.",
+      "pay": "Mit PayPal bezahlen",
+      "cancel": "Bestellung abbrechen",
+      "cancelTitle": "Bestellung abbrechen?",
+      "cancelText": "Deine reservierten Plätze werden sofort freigegeben und können von anderen gekauft werden.",
+      "keep": "Bestellung behalten",
+      "cancelConfirm": "Bestellung abbrechen",
+      "cancelled": "Deine Bestellung wurde abgebrochen.",
+      "cancelling": "Bestellung wird storniert…"
+    },
+    "items": {
+      "title": "Tickets",
+      "row": "Reihe {label}",
+      "seat": "Platz {label}",
+      "standing": "Stehplatz",
+      "admission": "Eintritt",
+      "total": "Gesamt",
+      "vat": "inkl. {rate} % MwSt.",
+      "paid": "Bezahlt",
+      "refundedItem": "erstattet",
+      "refunded": "Erstattet",
+      "discount": "Rabattcode {codes}"
+    },
+    "documents": {
+      "title": "Dokumente",
+      "invoice": "Rechnung {number} (PDF)",
+      "creditNote": "Gutschrift {number} (PDF)",
+      "correction": "Rechnungskorrektur {number} zu {invoice} (PDF)"
+    },
+    "contact": "Fragen zu deiner Bestellung? Antworte einfach auf die Bestätigungs-E-Mail an {email}.",
+    "copy": "Kopieren",
+    "copyFailed": "Kopieren in die Zwischenablage nicht möglich.",
+    "tickets": {
+      "title": "Deine Tickets",
+      "intro": "Zeig am Einlass den QR-Code auf deinem Ticket – ausgedruckt, als PDF auf dem Handy oder in deiner Wallet. Der Code darunter hilft, falls dein Ticket manuell gesucht werden muss.",
+      "downloadAll": "Alle Tickets (PDF)",
+      "downloadOne": "Ticket-PDF",
+      "downloadOneLabel": "Ticket {code} als PDF herunterladen",
+      "addApple": "Zu Apple Wallet hinzufügen",
+      "addGoogle": "Zu Google Wallet hinzufügen"
+    },
+    "refunded": {
+      "title": "Diese Bestellung wurde storniert und erstattet.",
+      "text": "Die Tickets sind nicht mehr gültig."
+    },
+    "partiallyRefunded": {
+      "title": "Einzelne Tickets wurden storniert.",
+      "text": "Die stornierten Tickets sind nicht mehr gültig und wurden erstattet; die übrigen Tickets bleiben gültig."
+    },
+    "refundedAmount": "Erstatteter Betrag: {amount}.",
+    "adjustment": {
+      "title": "Nachzahlung erforderlich",
+      "intro": "Der Tarif der folgenden Tickets wurde auf einen höheren Preis geändert.",
+      "reason": "Grund: {reason}",
+      "amount": "Nachzahlung",
+      "ticketsStayValid": "Deine Tickets bleiben gültig, bis die Nachzahlung beglichen ist.",
+      "confirm": "Zahlungspflichtig bestätigen",
+      "confirmHint": "Nach deiner Bestätigung kannst du per PayPal oder Überweisung bezahlen.",
+      "payPaypal": "Mit PayPal bezahlen",
+      "bankTitle": "Per Überweisung bezahlen",
+      "bankHint": "Bitte gib genau diesen Verwendungszweck an, damit wir deine Überweisung zuordnen können.",
+      "noMethod": "Online ist keine Zahlungsart verfügbar. Bitte melde dich bei uns.",
+      "paypalNotice": {
+        "pending": "PayPal verarbeitet deine Zahlung noch. Sobald sie abgeschlossen ist, bestätigen wir sie per E-Mail.",
+        "cancelled": "Die PayPal-Zahlung wurde abgebrochen. Du kannst es unten erneut versuchen.",
+        "failed": "Die PayPal-Zahlung konnte nicht abgeschlossen werden. Bitte versuche es erneut.",
+        "expired": "Diese Nachzahlung ist nicht mehr offen. Wurde Geld abgebucht, wird es automatisch erstattet.",
+        "unavailable": "PayPal ist vorübergehend nicht erreichbar. Bitte versuche es gleich noch einmal.",
+        "notavailable": "Die Zahlung mit PayPal ist gerade nicht möglich. Bitte versuche es später erneut.",
+        "eventcancelled": "Die Veranstaltung dieser Nachzahlung wurde abgesagt. Es wurde kein Geld abgebucht."
+      },
+      "difference": "Preisdifferenz",
+      "alreadyPaid": "Bereits bezahlt (Überzahlung)",
+      "rest": "Restbetrag"
+    },
+    "testBadge": "TEST",
+    "testNotice": "Dies ist eine Testbestellung, die ein Administrator für eine unveröffentlichte Veranstaltung aufgegeben hat. Es handelt sich nicht um einen echten Kauf.",
+    "calendar": {
+      "title": "Kalender und Anfahrt",
+      "intro": "Trage den Termin in deinen Kalender ein und finde den Weg zur Spielstätte.",
+      "titleNoVenue": "Kalender",
+      "introNoVenue": "Trage den Termin in deinen Kalender ein.",
+      "ics": "Zum Kalender hinzufügen (.ics)",
+      "google": "Google Kalender",
+      "directions": "Anfahrt"
+    },
+    "selfService": {
+      "changeName": "Name ändern",
+      "transfer": "Weitergeben",
+      "nameTitle": "Name auf Ticket {code} ändern",
+      "nameText": "Der Name steht auf dem Ticket und wird am Einlass angezeigt. Der QR-Code bleibt gleich.",
+      "nameLabel": "Name auf dem Ticket",
+      "nameSaved": "Der Name wurde geändert.",
+      "cancel": "Abbrechen",
+      "save": "Speichern",
+      "transferTitle": "Ticket {code} weitergeben",
+      "transferText": "Die Empfängerin oder der Empfänger bekommt dieses Ticket per E-Mail, mit neuem QR-Code. Du kannst das Ticket danach selbst nicht mehr nutzen.",
+      "recipientName": "Name der Empfängerin / des Empfängers",
+      "recipientEmail": "E-Mail-Adresse der Empfängerin / des Empfängers",
+      "recipientEmailRepeat": "E-Mail-Adresse der Empfängerin / des Empfängers wiederholen",
+      "recipientEmailMismatch": "Die beiden E-Mail-Adressen stimmen nicht überein.",
+      "message": "Nachricht (optional)",
+      "transferWarning": "Der aktuelle QR-Code wird sofort ungültig und am Einlass abgewiesen. Deine Bestellung und deine Rechnung bleiben unverändert.",
+      "transferConfirm": "Ticket weitergeben",
+      "transferred": "Das Ticket wurde weitergegeben. Der Empfänger bekommt eine E-Mail.",
+      "handBackHint": "Um das Ticket an den Käufer zurückzugeben, gib dessen E-Mail-Adresse ein. Wer das Ticket zuvor bekommen hat, wird informiert, dass es nicht mehr gilt.",
+      "heldBy": "Weitergegeben an {email}",
+      "resend": "Erneut an Empfänger senden",
+      "resent": "Die E-Mail an den Empfänger wurde erneut gesendet."
+    },
+    "holder": {
+      "metaTitle": "Dein Ticket",
+      "seat": "Platz",
+      "name": "Name",
+      "code": "Ticketcode",
+      "intro": "Zeig am Einlass den QR-Code des Tickets – als PDF auf dem Handy oder ausgedruckt.",
+      "pdf": "Ticket-PDF",
+      "apple": "Zu Apple Wallet hinzufügen",
+      "google": "Zu Google Wallet hinzufügen",
+      "passOnUntil": "Du kannst dieses Ticket noch bis {date} an jemand anderen weitergeben.",
+      "transferred": "Dieses Ticket wurde an jemand anderen weitergegeben und ist nicht mehr gültig.",
+      "void": "Dieses Ticket ist nicht mehr gültig."
+    },
+    "copied": "Kopiert"
+  },
+  "account": {
+    "title": "Schneller bestellen mit Kundenkonto",
+    "text": "Melde dich an, damit deine Daten automatisch ausgefüllt werden und du alle Bestellungen und Tickets an einem Ort findest. Ohne Konto bestellst du einfach unten als Gast weiter.",
+    "login": "Anmelden",
+    "register": "Konto erstellen",
+    "signedInAs": "Angemeldet als {name} ({email})",
+    "myAccount": "Mein Konto"
+  },
+  "termsField": "AGB und Datenschutzerklärung",
+  "fixFields": "Bitte prüfe die markierten Felder."
+}

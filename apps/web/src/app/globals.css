@@ -1,0 +1,418 @@
+@import 'tailwindcss';
+@import 'tw-animate-css';
+
+@custom-variant dark (&:is(.dark *));
+
+/*
+ * shadcn/ui design tokens. Brand colours (primary/accent) are overridden at runtime from
+ * the `branding` system setting via inline CSS variables on <html> – never hard-coded here.
+ */
+:root {
+  --radius: 0.625rem;
+  --background: oklch(1 0 0);
+  --foreground: oklch(0.145 0 0);
+  --card: oklch(1 0 0);
+  --card-foreground: oklch(0.145 0 0);
+  --popover: oklch(1 0 0);
+  --popover-foreground: oklch(0.145 0 0);
+  --primary: oklch(0.205 0 0);
+  --primary-foreground: oklch(0.985 0 0);
+  --secondary: oklch(0.97 0 0);
+  --secondary-foreground: oklch(0.205 0 0);
+  --muted: oklch(0.97 0 0);
+  --muted-foreground: oklch(0.5 0 0);
+  --accent: oklch(0.97 0 0);
+  --accent-foreground: oklch(0.205 0 0);
+  --destructive: oklch(0.55 0.24 27);
+  --destructive-foreground: oklch(0.985 0 0);
+  /* Solid red surfaces (buttons, count badges) carrying `destructive-foreground` text. */
+  --destructive-solid: oklch(0.54 0.22 27);
+  /* Semantic status colours: `-soft` = tinted background, `-border`, plain = readable text/icon. */
+  --success: oklch(0.45 0.13 150);
+  --success-soft: oklch(0.96 0.04 150);
+  --success-border: oklch(0.8 0.1 150);
+  --warning: oklch(0.47 0.11 65);
+  --warning-soft: oklch(0.97 0.05 85);
+  --warning-border: oklch(0.82 0.13 80);
+  --info: oklch(0.45 0.16 255);
+  --info-soft: oklch(0.96 0.03 255);
+  --info-border: oklch(0.8 0.09 255);
+  --danger-soft: oklch(0.96 0.03 25);
+  --danger-border: oklch(0.82 0.09 25);
+  /* Always-light surface (e-mail preview, paper, QR codes, user HTML). */
+  --paper: oklch(1 0 0);
+  --paper-foreground: oklch(0.21 0 0);
+  --border: oklch(0.922 0 0);
+  --input: oklch(0.922 0 0);
+  --ring: oklch(0.708 0 0);
+  /* Keyboard focus outline: solid, >= 3:1 against the page (WCAG 2.4.7 / 1.4.11). */
+  --focus: oklch(0.4 0 0);
+  /* Categorical chart palette (admin statistics); colour-blind friendly, readable on card. */
+  --chart-1: #2563eb;
+  --chart-2: #ea580c;
+  --chart-3: #16a34a;
+  --chart-4: #9333ea;
+  --chart-5: #0891b2;
+  --chart-6: #db2777;
+  --chart-7: #ca8a04;
+  --chart-8: #64748b;
+}
+
+/* Re-declares the light tokens for a subtree inside the dark theme (e-mail editor, user HTML). */
+.tix-light-scope {
+  color-scheme: light;
+  --radius: 0.625rem;
+  --background: oklch(1 0 0);
+  --foreground: oklch(0.145 0 0);
+  --card: oklch(1 0 0);
+  --card-foreground: oklch(0.145 0 0);
+  --popover: oklch(1 0 0);
+  --popover-foreground: oklch(0.145 0 0);
+  --primary: oklch(0.205 0 0);
+  --primary-foreground: oklch(0.985 0 0);
+  --secondary: oklch(0.97 0 0);
+  --secondary-foreground: oklch(0.205 0 0);
+  --muted: oklch(0.97 0 0);
+  --muted-foreground: oklch(0.5 0 0);
+  --accent: oklch(0.97 0 0);
+  --accent-foreground: oklch(0.205 0 0);
+  --destructive: oklch(0.55 0.24 27);
+  --destructive-foreground: oklch(0.985 0 0);
+  /* Solid red surfaces (buttons, count badges) carrying `destructive-foreground` text. */
+  --destructive-solid: oklch(0.54 0.22 27);
+  /* Semantic status colours: `-soft` = tinted background, `-border`, plain = readable text/icon. */
+  --success: oklch(0.45 0.13 150);
+  --success-soft: oklch(0.96 0.04 150);
+  --success-border: oklch(0.8 0.1 150);
+  --warning: oklch(0.47 0.11 65);
+  --warning-soft: oklch(0.97 0.05 85);
+  --warning-border: oklch(0.82 0.13 80);
+  --info: oklch(0.45 0.16 255);
+  --info-soft: oklch(0.96 0.03 255);
+  --info-border: oklch(0.8 0.09 255);
+  --danger-soft: oklch(0.96 0.03 25);
+  --danger-border: oklch(0.82 0.09 25);
+  /* Always-light surface (e-mail preview, paper, QR codes, user HTML). */
+  --paper: oklch(1 0 0);
+  --paper-foreground: oklch(0.21 0 0);
+  --border: oklch(0.922 0 0);
+  --input: oklch(0.922 0 0);
+  --ring: oklch(0.708 0 0);
+  /* Categorical chart palette (admin statistics); colour-blind friendly, readable on card. */
+  --chart-1: #2563eb;
+  --chart-2: #ea580c;
+  --chart-3: #16a34a;
+  --chart-4: #9333ea;
+  --chart-5: #0891b2;
+  --chart-6: #db2777;
+  --chart-7: #ca8a04;
+  --chart-8: #64748b;
+}
+
+.dark {
+  --background: oklch(0.145 0 0);
+  --foreground: oklch(0.985 0 0);
+  --card: oklch(0.205 0 0);
+  --card-foreground: oklch(0.985 0 0);
+  --popover: oklch(0.205 0 0);
+  --popover-foreground: oklch(0.985 0 0);
+  --primary: oklch(0.922 0 0);
+  --primary-foreground: oklch(0.205 0 0);
+  --secondary: oklch(0.269 0 0);
+  --secondary-foreground: oklch(0.985 0 0);
+  --muted: oklch(0.269 0 0);
+  --muted-foreground: oklch(0.708 0 0);
+  --accent: oklch(0.269 0 0);
+  --accent-foreground: oklch(0.985 0 0);
+  --destructive: oklch(0.704 0.191 22.216);
+  --destructive-foreground: oklch(0.985 0 0);
+  --destructive-solid: oklch(0.5 0.2 27);
+  --success: oklch(0.82 0.16 150);
+  --success-soft: oklch(0.28 0.06 150);
+  --success-border: oklch(0.45 0.1 150);
+  --warning: oklch(0.85 0.14 85);
+  --warning-soft: oklch(0.29 0.06 75);
+  --warning-border: oklch(0.5 0.1 75);
+  --info: oklch(0.8 0.12 255);
+  --info-soft: oklch(0.28 0.06 255);
+  --info-border: oklch(0.48 0.1 255);
+  --danger-soft: oklch(0.29 0.07 25);
+  --danger-border: oklch(0.5 0.12 25);
+  --paper: oklch(1 0 0);
+  --paper-foreground: oklch(0.21 0 0);
+  --border: oklch(1 0 0 / 10%);
+  --input: oklch(1 0 0 / 15%);
+  --ring: oklch(0.556 0 0);
+  --focus: oklch(0.82 0 0);
+  --chart-1: #60a5fa;
+  --chart-2: #fb923c;
+  --chart-3: #4ade80;
+  --chart-4: #c084fc;
+  --chart-5: #22d3ee;
+  --chart-6: #f472b6;
+  --chart-7: #facc15;
+  --chart-8: #94a3b8;
+}
+
+@theme inline {
+  --radius-sm: calc(var(--radius) - 4px);
+  --radius-md: calc(var(--radius) - 2px);
+  --radius-lg: var(--radius);
+  --radius-xl: calc(var(--radius) + 4px);
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --color-card: var(--card);
+  --color-card-foreground: var(--card-foreground);
+  --color-popover: var(--popover);
+  --color-popover-foreground: var(--popover-foreground);
+  --color-primary: var(--primary);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-secondary: var(--secondary);
+  --color-secondary-foreground: var(--secondary-foreground);
+  --color-muted: var(--muted);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-accent: var(--accent);
+  --color-accent-foreground: var(--accent-foreground);
+  --color-destructive: var(--destructive);
+  --color-destructive-foreground: var(--destructive-foreground);
+  --color-destructive-solid: var(--destructive-solid);
+  --color-success: var(--success);
+  --color-success-soft: var(--success-soft);
+  --color-success-border: var(--success-border);
+  --color-warning: var(--warning);
+  --color-warning-soft: var(--warning-soft);
+  --color-warning-border: var(--warning-border);
+  --color-info: var(--info);
+  --color-info-soft: var(--info-soft);
+  --color-info-border: var(--info-border);
+  --color-danger-soft: var(--danger-soft);
+  --color-danger-border: var(--danger-border);
+  --color-paper: var(--paper);
+  --color-paper-foreground: var(--paper-foreground);
+  --color-border: var(--border);
+  --color-input: var(--input);
+  --color-ring: var(--ring);
+  --color-focus: var(--focus);
+}
+
+html {
+  color-scheme: light dark;
+  /* Native checkboxes, radios and ranges follow the (brand) primary colour. */
+  accent-color: var(--primary);
+}
+html.dark {
+  color-scheme: dark;
+}
+html[data-theme='light'] {
+  color-scheme: light;
+}
+
+/*
+ * The shop's single brand colour (Settings → Appearance): the root layout sets --brand-light /
+ * --brand-dark (computed or overridden dark variant) and the matching text colours on <html>; they
+ * drive the primary tokens in the shop only – the admin portal keeps the neutral palette. The
+ * dark rule is more specific than the light one on purpose (both set the same tokens).
+ */
+html[data-area='shop'] {
+  --primary: var(--brand-light);
+  --primary-foreground: var(--brand-fg-light);
+  --ring: var(--brand-light);
+  /* Brand colour as focus outline only when it reaches 3:1 (brandTokens falls back otherwise). */
+  --focus: var(--brand-focus-light, oklch(0.4 0 0));
+}
+html.dark[data-area='shop'] {
+  --primary: var(--brand-dark);
+  --primary-foreground: var(--brand-fg-dark);
+  --ring: var(--brand-dark);
+  --focus: var(--brand-focus-dark, oklch(0.82 0 0));
+}
+
+/*
+ * Focused elements must not disappear behind the sticky shop header or the fixed selection bar on
+ * phones (WCAG 2.4.11): scrolling into view keeps this much room. The header height is measured at
+ * runtime (--tix-header-h, see StickyHeaderOffset).
+ */
+html[data-area='shop'] {
+  scroll-padding-top: calc(var(--tix-header-h, 4.5rem) + 0.5rem);
+}
+@media (max-width: 1023px) {
+  html[data-area='shop']:has([data-testid='selection-bar']) {
+    scroll-padding-bottom: calc(5rem + env(safe-area-inset-bottom, 0px));
+  }
+}
+
+/* Brand-coloured text (shop name in the header). */
+.tix-brand-text {
+  color: var(--primary);
+}
+
+/*
+ * Shop header images. The logo and the sponsor banner have a configurable height (inline custom
+ * properties); phones scale them down (75%, at most 56px) so the header controls always fit.
+ */
+.tix-header-image {
+  height: var(--tix-h);
+}
+@media (max-width: 639px) {
+  .tix-header-image {
+    height: min(calc(var(--tix-h) * 0.75), 56px);
+  }
+}
+
+@layer base {
+  * {
+    @apply border-border outline-focus;
+  }
+  /* Links and disclosure summaries keep a clearly visible solid focus outline. */
+  :is(a, summary):focus-visible {
+    outline: 2px solid var(--focus);
+    outline-offset: 2px;
+  }
+  body {
+    @apply bg-background text-foreground antialiased;
+  }
+  /* Even line lengths for short headings, no single-word last lines in body copy (ignored where
+     unsupported). In the base layer, so utilities such as `truncate` still win. */
+  h1,
+  h2,
+  h3 {
+    text-wrap: balance;
+  }
+  :is(.rich-text, .tix-rt) :is(p, li) {
+    text-wrap: pretty;
+  }
+}
+
+/* Rendered rich text (event descriptions). */
+.rich-text > * + * {
+  margin-top: 0.6em;
+}
+.rich-text h2 {
+  font-size: 1.35em;
+  font-weight: 600;
+}
+.rich-text h3 {
+  font-size: 1.15em;
+  font-weight: 600;
+}
+.rich-text h4 {
+  font-weight: 600;
+}
+.rich-text ul {
+  list-style: disc;
+  padding-left: 1.4em;
+}
+.rich-text ol {
+  list-style: decimal;
+  padding-left: 1.4em;
+}
+.rich-text blockquote {
+  border-left: 3px solid var(--border);
+  padding-left: 0.9em;
+  color: var(--muted-foreground);
+}
+/* Long German compounds and URLs wrap instead of overflowing narrow blocks. */
+.rich-text {
+  overflow-wrap: break-word;
+}
+.rich-text a {
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  color: var(--primary);
+  overflow-wrap: anywhere;
+}
+.rich-text hr {
+  border-color: var(--border);
+}
+.rich-text code {
+  font-family: ui-monospace, monospace;
+  font-size: 0.9em;
+}
+
+/*
+ * Admin-authored start page HTML is never force-themed: it is rendered on a light sheet so that
+ * the colours the author chose stay readable in the dark theme too.
+ */
+.tix-start-custom {
+  background: var(--paper);
+  color: var(--paper-foreground);
+  border-radius: var(--radius);
+}
+
+/*
+ * Author-chosen text/background colours in rich text were picked on a light page; in the dark
+ * theme they would be unreadable (dark text on dark) so they fall back to the theme colours.
+ */
+.dark :is(.rich-text, .tix-rt) [style*='color'] {
+  color: inherit !important;
+  background-color: transparent !important;
+}
+
+/* Seating plan keyboard focus: the plan always sits on a light sheet, so one dark ring with a white
+   halo (>= 3:1 against the sheet and against every seat colour) works in both themes. */
+[data-seat-nav] {
+  outline: none;
+}
+.tix-seat-focus-halo,
+.tix-seat-focus-ring {
+  display: none;
+  fill: none;
+  pointer-events: none;
+  vector-effect: non-scaling-stroke;
+}
+[data-seat-nav]:focus-visible > .tix-seat-focus-halo,
+[data-seat-nav]:focus-visible > .tix-seat-focus-ring,
+.tix-seat-focus-indicator > .tix-seat-focus-halo,
+.tix-seat-focus-indicator > .tix-seat-focus-ring {
+  display: inline;
+}
+.tix-seat-focus-halo {
+  stroke: #ffffff;
+  stroke-width: 5px;
+}
+.tix-seat-focus-ring {
+  stroke: #111827;
+  stroke-width: 2.5px;
+}
+
+/*
+ * Forced colours (Windows contrast themes): box-shadow focus rings vanish there, so every focused
+ * control gets a system-coloured outline. The seating plan keeps its own colours – they carry the
+ * seat state and category (essential information) – on a fixed white sheet with black text.
+ */
+@media (forced-colors: active) {
+  :focus-visible:not([data-seat-nav]) {
+    outline: 2px solid Highlight;
+    outline-offset: 2px;
+  }
+  .tix-plan-sheet,
+  .tix-swatch {
+    forced-color-adjust: none;
+  }
+  .tix-plan-sheet {
+    background: #ffffff;
+    color: #000000;
+  }
+  .tix-plan-sheet .tix-plan-controls {
+    forced-color-adjust: auto;
+  }
+}
+
+/*
+ * Printing. Pages marked `data-print-view` (cash-up report, shop order page with the bank-transfer
+ * details) print only their content: no admin top bar / sidebar, no shop header, footer or cookie
+ * notice, no buttons. The theme provider switches a dark theme to light for printing.
+ */
+@media print {
+  html {
+    color-scheme: light;
+  }
+  body:has([data-print-view]) aside,
+  body:has([data-print-view]) [data-print-hide],
+  body:has([data-print-view]) [data-testid='admin-topbar'],
+  body:has([data-print-view]) [data-shop-header],
+  body:has([data-print-view]) footer,
+  body:has([data-print-view]) [data-print-view] button {
+    display: none !important;
+  }
+}

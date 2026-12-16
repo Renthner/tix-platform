@@ -1,0 +1,319 @@
+{
+  "layout": {
+    "events": "Veranstaltungen",
+    "mainNavigation": "Hauptnavigation",
+    "legalNavigation": "Rechtliches",
+    "imprint": "Impressum",
+    "privacy": "Datenschutz",
+    "terms": "AGB",
+    "cookies": "Cookies",
+    "findOrder": "Bestellung finden",
+    "poweredBy": "Betrieben mit TIX Platform",
+    "draftBanner": "Entwurf – nur für Super-Admins sichtbar. Bestellungen sind Testbestellungen.",
+    "sponsors": "Sponsoren",
+    "sponsorPrevious": "Vorheriger Sponsor",
+    "sponsorNext": "Nächster Sponsor",
+    "sponsorLink": "Sponsor",
+    "newTab": "(öffnet in einem neuen Tab)",
+    "sponsorPause": "Sponsorenwechsel anhalten",
+    "sponsorPlay": "Sponsorenwechsel fortsetzen"
+  },
+  "cookies": {
+    "notice": "Wir verwenden nur technisch notwendige Cookies (z. B. für deinen Warenkorb).",
+    "learnMore": "Mehr erfahren",
+    "dismiss": "OK",
+    "title": "Cookies",
+    "intro": "Dieser Shop verwendet nur Cookies, die technisch notwendig sind, um seine Funktionen bereitzustellen (zum Beispiel dein Warenkorb, der Warteraum oder die Anmeldung). Deshalb fragen wir nicht nach deiner Einwilligung. Wir setzen keine Cookies zum Tracking oder für Werbung ein.",
+    "shopHeading": "Cookies im Shop",
+    "staffHeading": "Cookies nur für Mitarbeitende",
+    "staffIntro": "Diese Cookies werden erst nach der Anmeldung im Verwaltungsbereich gesetzt.",
+    "columns": {
+      "name": "Name",
+      "purpose": "Zweck",
+      "lifetime": "Laufzeit"
+    },
+    "items": {
+      "session": {
+        "purpose": "Anonyme Sitzung: erkennt deinen Warenkorb und deinen Platz im Warteraum.",
+        "lifetime": "30 Tage"
+      },
+      "queuePass": {
+        "purpose": "Zeigt, dass du aus dem Warteraum eingelassen wurdest (ein Cookie pro Veranstaltung).",
+        "lifetime": "Bis deine Einkaufszeit endet"
+      },
+      "customer": {
+        "purpose": "Hält dich in deinem Kundenkonto angemeldet.",
+        "lifetime": "Vom Shop festgelegt; wird beim Abmelden gelöscht"
+      },
+      "locale": {
+        "purpose": "Merkt sich die gewählte Sprache.",
+        "lifetime": "1 Jahr"
+      },
+      "theme": {
+        "purpose": "Merkt sich das gewählte Farbschema (hell oder dunkel). Wird nur gesetzt, wenn du eines auswählst; sonst gilt das Farbschema deines Geräts.",
+        "lifetime": "1 Jahr"
+      },
+      "notice": {
+        "purpose": "Merkt sich, dass du den Cookie-Hinweis geschlossen hast.",
+        "lifetime": "1 Jahr"
+      },
+      "admin": {
+        "purpose": "Hält Mitarbeitende im Verwaltungsbereich angemeldet.",
+        "lifetime": "Vom Shop festgelegt; wird beim Abmelden gelöscht"
+      },
+      "adminTwoFactor": {
+        "purpose": "Verbindet die Anmeldung zwischen Passwort und Zwei-Faktor-Code.",
+        "lifetime": "5 Minuten"
+      },
+      "editLocale": {
+        "purpose": "Merkt sich die im Verwaltungsbereich gewählte Inhaltssprache.",
+        "lifetime": "90 Tage"
+      },
+      "setupCollapsed": {
+        "purpose": "Merkt sich, dass die Einrichtungs-Checkliste eingeklappt ist.",
+        "lifetime": "1 Jahr"
+      },
+      "settingsGroups": {
+        "purpose": "Merkt sich, welche Gruppen des Einstellungsmenüs aufgeklappt sind.",
+        "lifetime": "1 Jahr"
+      },
+      "queueTest": {
+        "purpose": "Nur für Mitarbeitende: merkt sich, dass ein Super-Admin den Warteraum wie ein Kunde ausprobieren möchte.",
+        "lifetime": "Sitzung"
+      },
+      "signedOut": {
+        "purpose": "Wird beim Abmelden gesetzt, damit die nächste Seite den Browser bitten kann, seinen Cache dieses Shops zu leeren (angemeldete Seiten lassen sich dann nicht mit „Zurück“ wieder anzeigen).",
+        "lifetime": "5 Minuten; wird gelöscht, sobald der Cache geleert wurde"
+      }
+    },
+    "ipHeading": "IP-Adressen",
+    "ip": "Zum Schutz des Shops vor Missbrauch wird die IP-Adresse deiner Anfragen kurzzeitig für eine Mengenbegrenzung verarbeitet. Dafür liegt sie nur in kurzlebigen Zählern und wird nicht dauerhaft gespeichert. Wenn du eine Bestellung aufgibst, wird die IP-Adresse zusätzlich als Teil des Bestelldatensatzes gespeichert.",
+    "privacy": "Weitere Informationen findest du in unserer Datenschutzerklärung.",
+    "noticeLabel": "Cookie-Hinweis"
+  },
+  "legal": {
+    "titles": {
+      "imprint": "Impressum",
+      "privacy": "Datenschutzerklärung",
+      "terms": "Allgemeine Geschäftsbedingungen"
+    }
+  },
+  "home": {
+    "title": "Kommende Veranstaltungen",
+    "empty": "Aktuell sind keine Veranstaltungen im Verkauf.",
+    "fromPrice": "ab {price}",
+    "saleStarts": "Verkauf startet am {date}",
+    "publicSaleStarts": "Freier Verkauf startet am {date}",
+    "filter": {
+      "label": "Veranstaltungen filtern",
+      "search": "Suche",
+      "searchPlaceholder": "Titel, Ort oder Stadt",
+      "month": "Monat",
+      "allMonths": "Alle Monate",
+      "city": "Stadt",
+      "allCities": "Alle Städte",
+      "noMatch": "Keine Veranstaltung passt zu deiner Suche."
+    },
+    "tickets": "Tickets",
+    "ticketsFor": "Tickets: {event}"
+  },
+  "saleState": {
+    "NOT_PUBLISHED": "Nicht verfügbar",
+    "CANCELLED": "Abgesagt",
+    "NOT_STARTED": "Bald erhältlich",
+    "PRESALE": "Vorverkauf",
+    "ON_SALE": "Im Verkauf",
+    "PAUSED": "Pausiert",
+    "ENDED": "Verkauf beendet"
+  },
+  "event": {
+    "postponed": "Verschoben",
+    "doors": "Einlass {time}",
+    "showOnMap": "In Google Maps anzeigen",
+    "addToCalendar": "Zum Kalender hinzufügen"
+  },
+  "chart": {
+    "zoomIn": "Vergrößern",
+    "zoomOut": "Verkleinern",
+    "reset": "Ganzen Plan anzeigen",
+    "ariaLabel": "Saalplan",
+    "remaining": "{count, plural, =0 {ausverkauft} one {# Platz frei} other {# Plätze frei}}",
+    "keyboardHelp": "Saalplan. Mit den Pfeiltasten wechselst du zwischen den Plätzen; am Rand eines Blocks geht es in den benachbarten Block in dieser Richtung weiter. Pos1 und Ende springen an den Anfang oder das Ende einer Reihe, Strg plus Pos1 oder Ende zum ersten oder letzten Platz des Plans, Bild auf und Bild ab wechseln den Block. Enter oder die Leertaste wählt einen Platz aus oder gibt ihn frei (bei einem Stehplatzbereich öffnet sie ihn), Escape verlässt den Plan. Alternativ wählst du die Liste statt des Plans."
+  },
+  "view3d": {
+    "hallButton": "3D-Ansicht der Halle",
+    "seatButton": "Blick von diesem Platz",
+    "seatAria": "Blick vom Platz: {item}",
+    "titleSeat": "Blick von {seat}",
+    "titleHall": "Die Halle in 3D",
+    "help": "Ein grober Eindruck der Halle. Ziehen zum Umschauen, mit mittlerer oder rechter Maustaste oder zwei Fingern bewegen, scrollen oder zoomen mit zwei Fingern, per Doppelklick an eine Stelle gehen oder Pfeiltasten / WASD und Plus / Minus nutzen.",
+    "fromSeat": "Vom Platz",
+    "overview": "Ganze Halle",
+    "loading": "3D-Ansicht wird geladen…",
+    "loadingPercent": "3D-Ansicht wird geladen… {percent} %",
+    "noWebgl": "Dein Browser oder Gerät kann die 3D-Ansicht nicht anzeigen. Du kannst deine Plätze trotzdem im Saalplan wählen.",
+    "loadFailed": "Die 3D-Ansicht konnte nicht geladen werden. Du kannst deine Plätze trotzdem im Saalplan wählen.",
+    "contextLost": "Die 3D-Ansicht wurde von deinem Gerät unterbrochen. Schließe sie und öffne sie erneut.",
+    "canvasLabel": "3D-Ansicht der Halle. Ziehen zum Drehen, mittlere oder rechte Maustaste zum Bewegen, scrollen zum Zoomen, WASD oder Pfeiltasten zum Gehen, Pos1 zum Zurücksetzen.",
+    "controlsHint": "Links: drehen · Mitte/Rechts: bewegen · Rad: zoomen · Doppelklick: hierhin",
+    "dismissHint": "Hinweis ausblenden",
+    "hint": "Nicht maßstabsgetreu. Die tatsächliche Aussicht kann leicht abweichen."
+  },
+  "share": {
+    "button": "Teilen",
+    "copied": "Link in die Zwischenablage kopiert.",
+    "failed": "Der Link konnte nicht kopiert werden."
+  },
+  "loadState": {
+    "failed": "Die Seite konnte nicht geladen werden.",
+    "retrying": "Wir versuchen es automatisch erneut. Du kannst auch gleich selbst erneut versuchen.",
+    "retry": "Erneut versuchen",
+    "liveLost": "Live-Aktualisierung unterbrochen – Verbindung wird neu aufgebaut …",
+    "reload": "Seite neu laden",
+    "codeFailed": "Die Platzauswahl konnte nicht geladen werden. Bitte lade die Seite neu."
+  },
+  "selectionPrice": {
+    "subtotal": "Zwischensumme",
+    "bar": "{count, plural, one {# Ticket} other {# Tickets}}"
+  },
+  "selection": {
+    "maintenanceTitle": "Wartungsarbeiten",
+    "maintenanceText": "Das System wird aus einem Backup wiederhergestellt und ist kurz nicht erreichbar. Der Saalplan aktualisiert sich automatisch, sobald es wieder läuft.",
+    "loading": "Saalplan wird geladen…",
+    "row": "Reihe {label}",
+    "seat": "Platz {label}",
+    "from": "ab {price}",
+    "standingLabel": "Stehplatzbereich {name}",
+    "legend": {
+      "unavailable": "Verkauft",
+      "selected": "Deine Auswahl",
+      "inOtherCart": "In einem anderen Warenkorb",
+      "blocked": "Nicht verfügbar (gesperrt)",
+      "wheelchair": "Rollstuhlplatz",
+      "companion": "Begleitplatz"
+    },
+    "bestAvailable": {
+      "title": "Bestplatzbuchung",
+      "category": "Kategorie",
+      "choose": "Kategorie wählen",
+      "quantity": "Tickets",
+      "submit": "Plätze finden",
+      "found": "{count, plural, one {# Platz für dich reserviert} other {# Plätze für dich reserviert}}",
+      "notTogether": {
+        "ROWS": "Es waren keine {count} Plätze nebeneinander frei. Wir haben die besten Plätze in direkt hintereinanderliegenden Reihen ausgewählt.",
+        "SCATTERED": "Es waren keine {count} Plätze zusammen frei. Wir haben die besten verfügbaren Plätze ausgewählt – sie liegen nicht nebeneinander."
+      }
+    },
+    "close": "Schließen",
+    "standing": {
+      "remaining": "{count, plural, =0 {Ausverkauft} one {# Platz frei} other {# Plätze frei}}",
+      "quantity": "Stehplatz-Tickets"
+    },
+    "admission": {
+      "title": "Tickets",
+      "none": "Für diese Veranstaltung sind gerade keine Tickets im Verkauf.",
+      "soldOut": "Ausverkauft",
+      "fewLeft": "Nur noch {count}",
+      "quantityFor": "Anzahl Tickets: {name}",
+      "quantity": "{name}: {count} ausgewählt",
+      "decrease": "Ein Ticket weniger: {name}",
+      "increase": "Ein Ticket mehr: {name}",
+      "empty": "Wähle die Anzahl der Tickets in der Liste."
+    },
+    "yourSelection": "Deine Auswahl",
+    "count": "{count} / {max}",
+    "emptyManual": "Klicke im Saalplan auf freie Plätze oder einen Stehplatzbereich.",
+    "emptyBest": "Wähle oben eine Kategorie und die Anzahl der Tickets.",
+    "remove": "Entfernen",
+    "removeItem": "{item} entfernen",
+    "orphanHint": "Bitte lass keine einzelnen freien Plätze neben deiner Auswahl übrig.",
+    "orphanRule": "Deine Auswahl würde einen einzelnen freien Platz übrig lassen (rot markiert). Bitte passe deine Auswahl an.",
+    "continue": "Weiter zum Warenkorb",
+    "tariffHint": "Ermäßigungen (Schüler, Kinder …) wählst du im Warenkorb für jeden Platz einzeln.",
+    "decrease": "Weniger",
+    "increase": "Mehr",
+    "countUnlimited": "{count} ausgewählt",
+    "companionRule": "Begleitplätze können nur zusammen mit dem zugehörigen Rollstuhlplatz gebucht werden. Bitte wähle den Rollstuhlplatz dazu oder entferne den Begleitplatz.",
+    "companionSeatTitle": "Begleitplatz – nur zusammen mit dem zugehörigen Rollstuhlplatz",
+    "priceRange": "{min} bis {max}",
+    "seatType": {
+      "wheelchair": "Rollstuhlplatz",
+      "companion": "Begleitplatz"
+    },
+    "companionOwnerCheck": "Der zugehörige Rollstuhlplatz ist bereits verkauft. Du kannst den Begleitplatz buchen, wenn der Rollstuhlplatz mit derselben E-Mail-Adresse gebucht wurde – das wird an der Kasse geprüft.",
+    "state": {
+      "available": "frei",
+      "selected": "ausgewählt",
+      "unavailable": "nicht verfügbar"
+    },
+    "announce": {
+      "selected": "{seat} ausgewählt.",
+      "released": "{seat} freigegeben.",
+      "unavailable": "{seat} ist nicht verfügbar.",
+      "nowUnavailable": "{seat} ist jetzt nicht mehr verfügbar.",
+      "nowAvailable": "{seat} ist wieder frei.",
+      "failed": "{seat} konnte nicht ausgewählt werden: {error}"
+    },
+    "view": {
+      "toList": "Liste statt Plan",
+      "toPlan": "Plan anzeigen"
+    },
+    "list": {
+      "title": "Platzliste",
+      "filterCategory": "Kategorie",
+      "allCategories": "Alle Kategorien",
+      "onlySpecial": "Nur Rollstuhl- und Begleitplätze",
+      "rowGroup": "Reihe {label}",
+      "noSeats": "Mit diesen Filtern sind keine Plätze frei.",
+      "seatsAvailable": "{count, plural, one {# Platz frei} other {# Plätze frei}}",
+      "standing": "Stehbereich {name}: {remaining}"
+    },
+    "heading": {
+      "seats": "Wähle deine Plätze",
+      "admission": "Wähle deine Tickets"
+    },
+    "rule": {
+      "title": "Bitte passe deine Auswahl an",
+      "conflict": "verstößt gegen eine Platzregel",
+      "orphanSeats": "Betroffen: {seats}.",
+      "companionSeats": "Betroffen: {seats}.",
+      "show": "Plätze anzeigen",
+      "short": "Deine Auswahl verstößt gegen eine Platzregel."
+    }
+  },
+  "waitlist": {
+    "title": "Warteliste",
+    "soldOutTitle": "Ausverkauft – trag dich in die Warteliste ein",
+    "categoryTitle": "Ausverkaufte Kategorien – trag dich in die Warteliste ein",
+    "intro": "Wir schreiben dir eine E-Mail, sobald wieder Tickets verfügbar sind. Alle auf der Liste werden gleichzeitig benachrichtigt und es werden keine Plätze reserviert – wer zuerst bucht, bekommt sie.",
+    "email": "E-Mail-Adresse",
+    "firstName": "Name (optional)",
+    "quantity": "Anzahl Tickets",
+    "category": "Kategorie",
+    "anyCategory": "Egal – bei jeder Kategorie benachrichtigen",
+    "submit": "In die Warteliste eintragen",
+    "privacy": "Wir verwenden deine Adresse nur für diese Benachrichtigung. Du bestätigst sie zuerst per E-Mail und kannst die Liste jederzeit über den Link in jeder Nachricht verlassen.",
+    "sentTitle": "Fast geschafft – bitte prüfe deine E-Mails",
+    "sent": "Wir haben dir einen Bestätigungslink geschickt. Der Eintrag zählt erst, nachdem du ihn geöffnet hast.",
+    "already": "Diese Adresse steht bereits auf der Warteliste.",
+    "confirm": {
+      "title": "Warteliste",
+      "confirmed": "Danke – du stehst auf der Warteliste. Wir schreiben dir, sobald wieder Tickets verfügbar sind.",
+      "confirmedAvailable": "Danke – du stehst auf der Warteliste. Es sind gerade Tickets verfügbar – geh direkt in den Shop und sichere sie dir, bevor sie weg sind.",
+      "alreadyConfirmed": "Du stehst bereits auf der Warteliste.",
+      "invalid": "Dieser Link ist ungültig oder abgelaufen. Bitte trag dich erneut in die Warteliste ein.",
+      "rateLimited": "Zu viele Versuche. Bitte versuche es in ein paar Minuten erneut.",
+      "toEvent": "Zur Veranstaltung",
+      "toShop": "Zum Shop"
+    },
+    "unsubscribe": {
+      "title": "Warteliste verlassen",
+      "question": "Möchtest du dich für diese Veranstaltung von der Warteliste austragen?",
+      "confirm": "Von der Warteliste austragen",
+      "done": "Du wurdest von der Warteliste entfernt. Du erhältst für diese Veranstaltung keine weiteren Benachrichtigungen.",
+      "invalid": "Dieser Link ist ungültig oder abgelaufen.",
+      "rateLimited": "Zu viele Versuche. Bitte versuche es in ein paar Minuten erneut.",
+      "toShop": "Zum Shop"
+    }
+  }
+}

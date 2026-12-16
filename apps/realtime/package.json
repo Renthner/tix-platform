@@ -1,0 +1,27 @@
+{
+  "name": "@tix/realtime",
+  "version": "0.1.0",
+  "private": true,
+  "license": "AGPL-3.0-only",
+  "type": "module",
+  "scripts": {
+    "dev": "tsx watch --clear-screen=false --env-file=../../.env src/index.ts",
+    "build": "node build.mjs",
+    "start": "node dist/index.mjs",
+    "typecheck": "tsc -p tsconfig.json"
+  },
+  "dependencies": {
+    "@tix/redis": "workspace:*",
+    "@tix/shared": "workspace:*",
+    "ioredis": "catalog:",
+    "pino": "^10.4.0",
+    "socket.io": "^4.8.1",
+    "zod": "catalog:"
+  },
+  "devDependencies": {
+    "@types/node": "^24.19.5",
+    "esbuild": "^0.28.2",
+    "tsx": "^4.23.16",
+    "typescript": "~6.0.3"
+  }
+}

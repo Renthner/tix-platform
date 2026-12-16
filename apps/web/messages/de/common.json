@@ -1,0 +1,210 @@
+{
+  "meta": {
+    "description": "Tickets, Saalpläne und Warteraum."
+  },
+  "display": {
+    "label": "Sprache & Darstellung"
+  },
+  "locale": {
+    "label": "Sprache",
+    "en": "English",
+    "de": "Deutsch"
+  },
+  "theme": {
+    "label": "Farbschema",
+    "system": "System",
+    "light": "Hell",
+    "dark": "Dunkel"
+  },
+  "actions": {
+    "save": "Speichern",
+    "saving": "Speichert…",
+    "cancel": "Abbrechen",
+    "delete": "Löschen",
+    "edit": "Bearbeiten",
+    "create": "Anlegen",
+    "back": "Zurück",
+    "close": "Schließen",
+    "retry": "Erneut versuchen",
+    "continue": "Weiter",
+    "remove": "Entfernen",
+    "confirm": "Bestätigen"
+  },
+  "confirm": {
+    "title": "Bist du sicher?"
+  },
+  "a11y": {
+    "skipToContent": "Zum Inhalt springen",
+    "notifications": "Benachrichtigungen",
+    "closeNotification": "Benachrichtigung schließen"
+  },
+  "pagination": {
+    "label": "Seitennavigation",
+    "previous": "Zurück",
+    "next": "Weiter",
+    "pageOf": "Seite {page} von {pages}",
+    "perPage": "Pro Seite"
+  },
+  "unsaved": {
+    "title": "Ungespeicherte Änderungen verwerfen?",
+    "description": "Es gibt Änderungen, die noch nicht gespeichert wurden. Wenn du diese Seite verlässt, gehen sie verloren.",
+    "stay": "Weiter bearbeiten",
+    "leave": "Änderungen verwerfen"
+  },
+  "states": {
+    "loading": "Lädt…",
+    "saved": "Gespeichert",
+    "error": "Etwas ist schiefgelaufen. Bitte versuche es erneut."
+  },
+  "units": {
+    "seconds": "{count, plural, one {# Sekunde} other {# Sekunden}}",
+    "minutes": "{count, plural, one {# Minute} other {# Minuten}}"
+  },
+  "errors": {
+    "WALLET_UNAVAILABLE": "Wallet ist gerade nicht verfügbar. Bitte versuche es später erneut oder nutze das PDF-Ticket.",
+    "PRICES_UPDATING": "Die Preise werden gerade aktualisiert. Bitte versuche es gleich noch einmal.",
+    "SEAT_UNAVAILABLE": "Dieser Platz ist nicht mehr verfügbar.",
+    "SEAT_LOCKED": "Jemand anderes hat diesen Platz gerade ausgewählt.",
+    "CART_EXPIRED": "Deine Reservierungszeit ist abgelaufen. Bitte wähle deine Plätze erneut.",
+    "TICKET_LIMIT": "Du hast die maximale Anzahl an Tickets für diese Veranstaltung erreicht.",
+    "SECTION_SOLD_OUT": "In diesem Bereich sind nicht mehr genug Plätze frei.",
+    "NOT_ENOUGH_SEATS": "In dieser Kategorie sind nicht genügend Plätze frei. Wähle weniger Tickets oder eine andere Kategorie.",
+    "PASS_REQUIRED": "Deine Einkaufssitzung ist abgelaufen. Bitte betritt den Shop erneut.",
+    "EVENT_NOT_FOUND": "Diese Veranstaltung ist nicht verfügbar.",
+    "SALE_CLOSED": "Für diese Veranstaltung läuft aktuell kein Verkauf.",
+    "RATE_LIMITED": "Zu viele Anfragen. Bitte warte einen Moment.",
+    "CODE_INVALID": "Dieser Code ist ungültig oder abgelaufen.",
+    "CODE_EXHAUSTED": "Dieser Code wurde bereits verwendet.",
+    "QUEUE_FULL": "Der Warteraum ist voll. Bitte versuche es später erneut.",
+    "ADMISSION_EXPIRED": "Dein Einlass ist verfallen. Bitte stelle dich erneut an.",
+    "TARIFF_NOT_ALLOWED": "Dieser Tarif ist für diesen Platz nicht verfügbar.",
+    "MANUAL_SELECTION_DISABLED": "Die Platzauswahl ist für diese Veranstaltung nicht verfügbar.",
+    "BEST_AVAILABLE_DISABLED": "Die Bestplatzbuchung wird für diese Veranstaltung nicht angeboten.",
+    "BEST_AVAILABLE_CATEGORY_DISABLED": "Die Bestplatzbuchung wird für diese Kategorie nicht angeboten. Bitte wähle deine Plätze im Saalplan.",
+    "INTERNAL_ERROR": "Etwas ist schiefgelaufen. Bitte versuche es erneut.",
+    "BUSY": "Gerade ist sehr viel los – bitte versuche es in einem Moment erneut.",
+    "CATEGORY_LIMIT": "In „{category}“ sind höchstens {max} Tickets pro Bestellung möglich.",
+    "TARIFF_LIMIT": "Der Tarif „{tariff}“ ist auf {max} Tickets pro Bestellung begrenzt.",
+    "CART_EMPTY": "Dein Warenkorb ist leer.",
+    "CART_OUTDATED": "Dein Warenkorb hat sich geändert. Bitte prüfe ihn.",
+    "CART_LIFETIME_REACHED": "Deine Reservierungszeit ist fast abgelaufen – schließe die Bestellung ab oder leere den Warenkorb.",
+    "CART_CHANGED": "Dein Warenkorb hat sich inzwischen geändert. Bitte prüfe ihn vor der Bestellung.",
+    "CHECKOUT_IN_PROGRESS": "Deine Bestellung wird bereits verarbeitet. Bitte warte einen Moment.",
+    "MIXED_CURRENCIES": "Veranstaltungen mit unterschiedlichen Währungen können nicht in einer Bestellung gekauft werden.",
+    "PRICE_CHANGED": "Der Gesamtbetrag deiner Bestellung hat sich geändert. Bitte prüfe die aktualisierten Preise und bestelle erneut.",
+    "PAYMENT_METHOD_UNAVAILABLE": "Diese Zahlungsart ist für deine Bestellung nicht verfügbar.",
+    "PAYPAL_UNAVAILABLE": "Die Zahlung mit PayPal ist gerade nicht möglich. Deine Plätze bleiben reserviert – versuche es später erneut.",
+    "LOGIN_REQUIRED": "Bitte melde dich an, um deine Bestellung abzuschließen.",
+    "TERMS_NOT_ACCEPTED": "Bitte akzeptiere die AGB.",
+    "PHONE_REQUIRED": "Bitte gib deine Telefonnummer an.",
+    "ADDRESS_REQUIRED": "Bitte gib deine Rechnungsadresse an.",
+    "EVENT_NOT_ON_SALE": "Für „{event}“ werden derzeit keine Tickets verkauft.",
+    "SELECTION_INVALID": "Deine Platzauswahl für „{event}“ ist so nicht möglich (einzelne freie Plätze oder Begleitplätze ohne Rollstuhlplatz). Bitte passe sie im Warenkorb an.",
+    "COMPANION_OWNER_MISMATCH": "Dieser Begleitplatz kann nur von der Person gebucht werden, die den zugehörigen Rollstuhlplatz gekauft hat – bitte verwende dieselbe E-Mail-Adresse.",
+    "CUSTOMER_LIMIT": "Du kannst für „{event}“ höchstens {max} Tickets kaufen (noch möglich: {remaining}).",
+    "ACCESS_CODE_LIMIT": "Das Ticketkontingent deines Codes ist ausgeschöpft (noch möglich: {remaining}).",
+    "PAYPAL_NOT_CONFIGURED": "PayPal ist derzeit nicht verfügbar.",
+    "ORDER_NOT_PAYABLE": "Diese Bestellung kann nicht mehr bezahlt werden.",
+    "ORDER_EVENT_CANCELLED": "Eine Veranstaltung dieser Bestellung wurde abgesagt, deshalb kann die Bestellung nicht mehr bezahlt werden.",
+    "ORDER_NOT_FOUND": "Bestellung nicht gefunden.",
+    "ORDER_NOT_CANCELLABLE": "Diese Bestellung kann nicht mehr abgebrochen werden.",
+    "VALIDATION_FAILED": "Bitte prüfe deine Eingaben.",
+    "FIELD_INVALID": "Bitte prüfe dieses Feld.",
+    "INVALID_JSON": "Ungültige Anfrage.",
+    "SEAT_BLOCKED": "Dieser Platz ist gesperrt. Gesperrte Plätze zuerst freigeben.",
+    "EMAIL_REQUIRED": "E-Mail-Adresse für den Ticketversand eingeben.",
+    "OVERRIDE_REASON_REQUIRED": "Grund für den geänderten Preis eingeben.",
+    "OVERRIDE_NOT_ALLOWED": "Freikarten sind bereits kostenlos – keine Preisänderung möglich.",
+    "EVENT_NOT_SELLABLE": "Diese Veranstaltung ist abgesagt oder archiviert.",
+    "DUPLICATE_SEAT": "Ein Platz wurde doppelt ausgewählt.",
+    "FORBIDDEN": "Dafür fehlt die Berechtigung.",
+    "INVOICE_NOT_FOUND": "Für diese Bestellung gibt es (noch) keine Rechnung.",
+    "BUYER_DATA_REQUIRED": "Über der Kleinbetragsgrenze sind Name und Anschrift des Käufers erforderlich.",
+    "SALE_IN_PROGRESS": "Dieser Verkauf wird bereits verarbeitet.",
+    "HOLD_EXPIRED": "Die Reservierung ist abgelaufen – bitte die Auswahl prüfen.",
+    "CSRF_REJECTED": "Die Anfrage wurde abgelehnt (Cross-Site).",
+    "UNSUPPORTED_MEDIA_TYPE": "Nicht unterstütztes Anfrageformat.",
+    "SEAT_PRICE_DIFFERS": "Der neue Platz hat einen anderen Preis. Bitte stattdessen das Ticket stornieren und neu verkaufen.",
+    "ITEM_NOT_ACTIVE": "Dieses Ticket ist nicht mehr aktiv (storniert oder erstattet).",
+    "ITEM_NOT_SEAT": "Stehplätze können nicht auf einen Sitzplatz verschoben werden.",
+    "ITEM_ADMISSION_ONLY": "Tickets von Veranstaltungen nur mit Eintritt haben keinen Platz, der geändert werden könnte.",
+    "EVENT_ADMISSION_ONLY": "Diese Veranstaltung hat nur Eintritt (keinen Saalplan); ihre Kontingente bearbeitest du in der Veranstaltung.",
+    "ORDER_NOT_CHANGEABLE": "Die Plätze dieser Bestellung können nicht mehr geändert werden.",
+    "ORDER_CHANGED": "Die Bestellung wurde zwischenzeitlich geändert. Bitte die Seite neu laden.",
+    "ORDER_ITEM_NOT_FOUND": "Ticket in dieser Bestellung nicht gefunden.",
+    "INVALID_REQUEST": "Ungültige Anfrage. Bitte die Auswahl prüfen.",
+    "MAINTENANCE": "Wartungsarbeiten – bitte versuch es in ein paar Minuten erneut.",
+    "ADJUSTMENT_NOT_OPEN": "Diese Nachzahlung ist nicht mehr offen.",
+    "ADJUSTMENT_NOT_FOUND": "Nachzahlung nicht gefunden.",
+    "ADJUSTMENT_NOT_PAYABLE": "Diese Nachzahlung kann nicht mehr bezahlt werden.",
+    "ADJUSTMENT_OPEN": "Dieses Ticket hat eine offene Nachzahlung. Setze zuerst den Tarif zurück.",
+    "EVENT_NOT_DRAFT": "Diese Veranstaltung wurde inzwischen veröffentlicht – Testkäufe sind nicht mehr möglich.",
+    "TEST_ORDER_MIXED_CART": "Noch nicht veröffentlichte Veranstaltungen (Testkauf) können nicht mit veröffentlichten Veranstaltungen in einer Bestellung kombiniert werden.",
+    "NOT_A_TEST_ORDER": "Nur Testbestellungen können gelöscht werden.",
+    "WAITLIST_UNAVAILABLE": "Für diese Veranstaltung gibt es keine Warteliste.",
+    "WAITLIST_QUANTITY": "Das sind mehr Tickets als erlaubt.",
+    "WAITLIST_FULL": "Die Warteliste ist voll.",
+    "CATEGORY_NOT_FOUND": "Kategorie nicht gefunden.",
+    "SELF_SERVICE_NOT_ALLOWED": "Dieses Ticket kann nicht mehr geändert werden (abgeschaltet, Frist abgelaufen oder Limit erreicht).",
+    "SELF_TRANSFER": "Du kannst ein Ticket nicht an dich selbst bzw. an die Adresse weitergeben, unter der es gekauft wurde.",
+    "SAME_HOLDER": "Das Ticket gehört bereits dieser Person.",
+    "TRANSFER_LIMIT_REACHED": "Es wurden in letzter Zeit zu viele Tickets weitergegeben. Bitte versuche es später erneut oder wende dich an den Veranstalter.",
+    "TICKET_NOT_VALID": "Dieses Ticket ist nicht mehr gültig.",
+    "TICKET_CHECKED_IN": "Dieses Ticket wurde bereits benutzt.",
+    "TICKET_NOT_FOUND": "Ticket nicht gefunden.",
+    "ORDER_NOT_PAID": "Tickets dieser Bestellung können nicht geändert werden.",
+    "DISCOUNT_INVALID": "Dieser Rabattcode ist ungültig.",
+    "DISCOUNT_NOT_STARTED": "Dieser Rabattcode ist noch nicht gültig.",
+    "DISCOUNT_EXPIRED": "Dieser Rabattcode ist abgelaufen.",
+    "DISCOUNT_USAGE_LIMIT": "Dieser Rabattcode ist aufgebraucht. Bitte entferne ihn, um fortzufahren.",
+    "DISCOUNT_EMAIL_LIMIT": "Du hast diesen Rabattcode bereits so oft wie erlaubt verwendet.",
+    "DISCOUNT_NOT_STACKABLE": "Dieser Rabattcode lässt sich nicht mit einem anderen Code kombinieren.",
+    "DISCOUNT_NOT_VALID_FOR_ITEMS": "Dieser Rabattcode gilt nicht für die Tickets in deinem Warenkorb.",
+    "DISCOUNT_MIN_ORDER_VALUE": "Der Mindestbestellwert dieses Rabattcodes ist nicht erreicht.",
+    "DISCOUNT_PERCENT_CAP": "Dieser Rabattcode ist nicht gültig.",
+    "DISCOUNT_BELOW_MINIMUM_TOTAL": "Dieser Rabattcode kann nicht verwendet werden, weil die Bestellsumme unter den Mindestzahlbetrag fiele.",
+    "DISCOUNT_TOO_MANY_CODES": "Zu viele Rabattcodes.",
+    "ITEM_DISCOUNTED": "Mit einem Rabattcode gekaufte Tickets können nicht auf einen anderen Tarif umgestellt werden.",
+    "CART_IN_CHECKOUT": "Deine Reservierung wurde für die Kasse bereits verlängert."
+  },
+  "errorPages": {
+    "notFound": {
+      "title": "Seite nicht gefunden",
+      "text": "Die gesuchte Seite existiert nicht oder wurde verschoben.",
+      "home": "Zurück zum Shop",
+      "findOrder": "Bestellung finden",
+      "adminHome": "Zurück zur Übersicht"
+    },
+    "error": {
+      "title": "Etwas ist schiefgelaufen",
+      "text": "Es ist ein unerwarteter Fehler aufgetreten. Bitte versuche es erneut.",
+      "retry": "Erneut versuchen",
+      "home": "Zurück zum Shop",
+      "adminHome": "Zurück zur Übersicht",
+      "reference": "Referenz: {digest}"
+    },
+    "loading": "Wird geladen…"
+  },
+  "filterSelect": {
+    "search": "Suchen…",
+    "searchLabel": "Suchen in {field}"
+  },
+  "fieldErrors": {
+    "required": "Bitte fülle dieses Feld aus.",
+    "email": "Bitte gib eine gültige E-Mail-Adresse ein, z. B. name@beispiel.de.",
+    "pattern": "Bitte prüfe das Format dieser Eingabe.",
+    "tooLong": "Diese Eingabe ist zu lang.",
+    "tooShort": "Diese Eingabe ist zu kurz.",
+    "invalid": "Bitte prüfe diese Eingabe."
+  },
+  "password": {
+    "show": "Passwort anzeigen"
+  },
+  "demo": {
+    "banner": "Demo-Shop: Alles wird {schedule} zurückgesetzt. Keine echten Tickets, Zahlungen oder E-Mails – bitte gib nur ausgedachte Daten ein (Namen, E-Mail-Adressen): Demo-Bestellungen sind für alle Besucher:innen sichtbar.",
+    "schedule": "täglich um {times} Uhr ({timeZone})",
+    "scheduleUnknown": "regelmäßig",
+    "adminLink": "Admin ausprobieren",
+    "adminBanner": "Öffentliche Demo: Deine Änderungen sehen alle Besucher:innen, bis alles {schedule} zurückgesetzt wird. Überweisungs-Bestellungen bekommen ihre Tickets, sobald du die Zahlung erfasst (Bestellung → Zahlung erfassen)."
+  }
+}

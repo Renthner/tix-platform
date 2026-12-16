@@ -1,0 +1,308 @@
+{
+  "title": "Check-in devices",
+  "description": "Pair Android scanners, manage their events and get the app.",
+  "serverWarning": {
+    "title": "Phones cannot reach this server address",
+    "text": "The scanner address is {url}, which only works on this computer. Set the address of this server on your network (for example http://192.168.1.20:8080) so the pairing QR code and download links work on phones.",
+    "textMissing": "No server address is configured. Set it so the pairing QR code and download links work on phones.",
+    "link": "Open scanner settings"
+  },
+  "insecureWarning": {
+    "title": "The scanner address is not encrypted",
+    "text": "{url} uses plain http:// on a public address. Device tokens and ticket data would travel unencrypted. Use https:// or an address inside your private network."
+  },
+  "devices": {
+    "title": "Paired devices",
+    "empty": "No device has been paired yet.",
+    "name": "Device",
+    "events": "Events",
+    "lastSeen": "Last seen",
+    "lastSync": "Last sync",
+    "appVersion": "App",
+    "versionMismatch": "App version differs from server ({app} vs {server})",
+    "status": "Status",
+    "active": "Active",
+    "revoked": "Revoked",
+    "never": "never",
+    "anyEntrance": "any entrance",
+    "checkOutAllowed": "check-out allowed",
+    "checkOutDenied": "no check-out",
+    "noEvents": "No events assigned",
+    "actions": "Actions"
+  },
+  "edit": {
+    "button": "Edit",
+    "title": "Edit device",
+    "name": "Device name",
+    "events": "Events and entrance",
+    "eventsHint": "The device can scan the selected events. Choose the entrance it is stationed at to get a warning for guests at the wrong entrance.",
+    "anyEntrance": "Any entrance",
+    "allowCheckOut": "Allow check-out",
+    "save": "Save",
+    "saving": "Saving…",
+    "noEventSelected": "Select at least one event."
+  },
+  "revoke": {
+    "button": "Revoke",
+    "title": "Revoke device?",
+    "text": "{name} can no longer sync or scan. The app is told to unpair itself. This cannot be undone; pair the device again to use it.",
+    "confirm": "Revoke device"
+  },
+  "delete": {
+    "button": "Delete",
+    "title": "Delete device?",
+    "text": "{name} disappears from this list. Its scan history stays and still shows the device name.",
+    "confirm": "Delete device"
+  },
+  "pair": {
+    "button": "Pair device",
+    "title": "Pair a device",
+    "description": "Open the scanner app on the phone and scan the QR code that appears here.",
+    "label": "Device name (optional)",
+    "labelHint": "Shown in the scan log, e.g. “Door A”. Empty = the name the phone reports.",
+    "events": "Events and entrance",
+    "anyEntrance": "Any entrance",
+    "allowCheckOut": "Allow check-out",
+    "noEvents": "There are no events yet.",
+    "create": "Show pairing code",
+    "creating": "Creating…",
+    "scanHint": "Scan this code with the scanner app, or enter the code by hand.",
+    "codeLabel": "Pairing code",
+    "server": "Server address: {url}",
+    "expiresIn": "Valid for {time}",
+    "expired": "This code has expired.",
+    "newCode": "New code",
+    "waiting": "Waiting for the device…",
+    "paired": "Device paired: {name}",
+    "close": "Close"
+  },
+  "apk": {
+    "title": "Scanner app",
+    "description": "Signed Android app (Android 8 or newer). Staff install it once; paired devices are told when a newer version is available.",
+    "none": "No app version has been published yet.",
+    "current": "Current version",
+    "version": "Version {name} (code {code})",
+    "size": "Size",
+    "sha": "SHA-256",
+    "uploaded": "Uploaded",
+    "notes": "Release notes",
+    "getLink": "Download link and QR code",
+    "linkTitle": "Install the scanner app",
+    "linkText": "Open this link on the phone (or scan the QR code) and install the app. The link is valid until {time}.",
+    "copy": "Copy link",
+    "copied": "Copied",
+    "close": "Close",
+    "releases": "Releases",
+    "currentBadge": "current",
+    "makeCurrent": "Publish",
+    "delete": "Delete",
+    "deleteTitle": "Delete this release?",
+    "deleteText": "Version {name} is removed from the server.",
+    "deleteConfirm": "Delete release",
+    "upload": {
+      "title": "Upload a new version",
+      "file": "APK file (signed)",
+      "versionName": "Version name",
+      "versionNameHint": "As shown in the app, e.g. 1.2.0",
+      "versionCode": "Version code",
+      "versionCodeHint": "The integer versionCode of the build; must be higher than the previous one.",
+      "notes": "Release notes (optional)",
+      "makeCurrent": "Publish as current version",
+      "submit": "Upload",
+      "uploading": "Uploading…",
+      "done": "Version uploaded."
+    },
+    "linkLoading": "Creating the link …",
+    "linkTextGithub": "Open this link on the phone (or scan the QR code) and download the app from the GitHub release page.",
+    "github": {
+      "title": "Updates come from GitHub releases ({repository})",
+      "text": "The app installs the version of this server (v{version}). Uploads below are only used in “own server” mode.",
+      "settings": "Change the update source",
+      "noRepository": "Updates are set to GitHub, but no repository is configured here. Apps use the repository built into their release build, if any. Set a repository in the scanner settings, or switch to “own server”."
+    }
+  },
+  "events": {
+    "title": "Check-in progress per event",
+    "empty": "There are no events yet."
+  },
+  "checkIn": {
+    "title": "Check-in",
+    "description": "Live progress and the scan journal of this event.",
+    "reports": {
+      "title": "Reports for the door",
+      "description": "Printable lists for the entrance. Test orders and cancelled orders are not included.",
+      "generated": "Created {time}",
+      "pageOf": "Page {page} of {pages}",
+      "columns": {
+        "name": "Name",
+        "orderNumber": "Order no.",
+        "category": "Category",
+        "tariff": "Tariff",
+        "block": "Block",
+        "row": "Row",
+        "seat": "Seat",
+        "ticketStatus": "Ticket status",
+        "checkIn": "Check-in",
+        "checkInTime": "Check-in time",
+        "holder": "Name",
+        "status": "Status"
+      },
+      "ticketStatuses": {
+        "VALID": "Valid",
+        "CANCELLED": "Cancelled",
+        "REFUNDED": "Refunded",
+        "REPLACED": "Replaced"
+      },
+      "checkInStates": {
+        "NONE": "Not arrived",
+        "CHECKED_IN": "Inside",
+        "CHECKED_OUT": "Checked out"
+      },
+      "occupancy": {
+        "title": "Seating occupancy",
+        "description": "Seat overview per block and row (PDF).",
+        "holders": "Print names of the ticket holders",
+        "download": "Download occupancy PDF",
+        "SOLD": "Sold",
+        "RESERVED": "Reserved (unpaid)",
+        "BLOCKED": "Blocked",
+        "FREE": "Free",
+        "standing": "{sold} sold, {reserved} reserved of {capacity}",
+        "totals": "{sold} sold, {reserved} reserved, {blocked} blocked, {free} free",
+        "noOccupied": "No occupied seats.",
+        "noSeats": "No seats in this block."
+      },
+      "guestList": {
+        "title": "Guest list",
+        "description": "All tickets with check-in status (CSV for Excel or PDF).",
+        "count": "{count} tickets",
+        "sort": "Sort by",
+        "sortName": "Name",
+        "sortSeat": "Seat",
+        "csv": "Download CSV",
+        "pdf": "Download PDF"
+      }
+    },
+    "stats": {
+      "valid": "Valid tickets",
+      "checkedIn": "Inside",
+      "checkedOut": "Checked out",
+      "notArrived": "Not arrived",
+      "duplicates": "Possible copied tickets",
+      "voided": "Cancelled tickets",
+      "lastScan": "Last scan",
+      "noScan": "no scan yet",
+      "progress": "{checked} of {valid} guests inside"
+    },
+    "byEntrance": {
+      "title": "Check-ins per entrance",
+      "noEntrance": "Entrance not set",
+      "empty": "No check-ins yet."
+    },
+    "log": {
+      "title": "Scan log",
+      "empty": "No scans match.",
+      "time": "Time",
+      "device": "Device",
+      "ticket": "Ticket",
+      "seat": "Seat",
+      "result": "Result",
+      "warnings": "Warnings",
+      "offline": "offline",
+      "manual": "manual",
+      "checkOut": "check-out",
+      "filterResult": "Result",
+      "filterDevice": "Device",
+      "search": "Search",
+      "searchPlaceholder": "Order no., ticket, seat, name",
+      "pageSize": "Entries per page",
+      "all": "All",
+      "apply": "Filter",
+      "total": "{count} scans",
+      "duplicateEntry": "possible copied ticket",
+      "unknownDevice": "(deleted device)",
+      "deletedSuffix": "deleted"
+    },
+    "results": {
+      "ACCEPTED": "Accepted",
+      "ACCEPTED_WITH_WARNING": "Accepted with warning",
+      "REJECTED_ALREADY_CHECKED_IN": "Already checked in",
+      "REJECTED_NOT_CHECKED_IN": "Not checked in",
+      "REJECTED_INVALID_SIGNATURE": "Invalid signature",
+      "REJECTED_WRONG_EVENT": "Wrong event",
+      "REJECTED_TICKET_VOID": "Ticket cancelled",
+      "REJECTED_UNKNOWN_TICKET": "Unknown ticket",
+      "REJECTED_MALFORMED": "Not a ticket code",
+      "REJECTED_CHECK_OUT_NOT_ALLOWED": "Check-out not allowed"
+    },
+    "warnings": {
+      "DISCOUNT_PROOF_REQUIRED": "Check proof of reduction",
+      "WRONG_ENTRANCE": "Wrong entrance",
+      "SEAT_FEATURE": "Wheelchair / companion seat",
+      "ADDITIONAL_PAYMENT_OPEN": "Additional payment open"
+    }
+  },
+  "errors": {
+    "generic": "Something went wrong. Please try again.",
+    "FORBIDDEN": "You are not allowed to do this.",
+    "NO_EVENTS": "Select at least one event.",
+    "SERVER_URL_MISSING": "Set the scanner server address in the scanner settings first.",
+    "NOT_AN_APK": "The file is not an APK.",
+    "APK_TOO_LARGE": "The APK is too large.",
+    "INVALID_VERSION_NAME": "Invalid version name.",
+    "INVALID_VERSION_CODE": "The version code must be a positive whole number.",
+    "VERSION_CODE_EXISTS": "A release with this version code already exists.",
+    "RELEASE_IS_CURRENT": "The current release cannot be deleted. Publish another one first.",
+    "DEVICE_NOT_FOUND": "The device no longer exists.",
+    "DEVICE_NOT_REVOKED": "Only revoked devices can be deleted. Revoke the device first.",
+    "FILE_REQUIRED": "Choose an APK file.",
+    "VALIDATION_FAILED": "Please check your input.",
+    "NO_RELEASE": "No app version has been published yet. Upload an APK and publish it first.",
+    "NO_REPOSITORY": "No GitHub repository is configured. Set it in the scanner settings first."
+  },
+  "door": {
+    "title": "Door check-in",
+    "description": "Guest list for the entrance: search guests and check them in or out by hand. Uses the same rules and journal as the scanner app.",
+    "noEvents": "There is no published event to check in.",
+    "event": "Event",
+    "searchPlaceholder": "Name, order number, ticket code or seat",
+    "searchLabel": "Search guests",
+    "search": "Search",
+    "stats": {
+      "label": "Check-in progress",
+      "inside": "{count} of {total} inside",
+      "notArrived": "{count} not arrived yet",
+      "out": "{count} checked out"
+    },
+    "stateFilter": "Filter by status",
+    "state": {
+      "ALL": "All",
+      "NOT_ARRIVED": "Not arrived",
+      "INSIDE": "Inside",
+      "OUT": "Checked out",
+      "NONE": "Not arrived",
+      "CHECKED_IN": "Inside",
+      "CHECKED_OUT": "Checked out"
+    },
+    "ticketStatus": {
+      "VALID": "Valid",
+      "CANCELLED": "Cancelled",
+      "REFUNDED": "Refunded",
+      "REPLACED": "Replaced"
+    },
+    "empty": "No guests found.",
+    "total": "{count, plural, one {# ticket} other {# tickets}}",
+    "row": "Row",
+    "seat": "Seat",
+    "checkIn": "Check in",
+    "checkOut": "Check out",
+    "firstScan": "First entry: {time} at {device}",
+    "firstEntry": "First entry at {device}",
+    "dismiss": "Dismiss result",
+    "errors": {
+      "INVALID": "The request was invalid.",
+      "EVENT_NOT_ASSIGNED": "This event cannot be checked in from the web.",
+      "INTERNAL_ERROR": "Unexpected error. Please try again."
+    }
+  }
+}

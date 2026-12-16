@@ -1,0 +1,310 @@
+{
+  "title": "System",
+  "description": "Live status of the application, database, Redis, job queues and the realtime service.",
+  "updated": "Updated {time}",
+  "refreshing": "Refreshing every {seconds} seconds",
+  "pause": "Pause",
+  "resume": "Resume",
+  "refreshNow": "Refresh now",
+  "loadFailed": "The status could not be loaded. Showing the last values.",
+  "collectErrors": "Could not collect: {blocks}",
+  "blocks": {
+    "postgres": "database",
+    "redis": "Redis",
+    "queues": "job queues",
+    "waitingRoom": "waiting room",
+    "seatLocks": "seat locks",
+    "realtime": "realtime service",
+    "workers": "workers",
+    "backlog": "backlogs"
+  },
+  "unavailable": "Not available",
+  "overview": {
+    "app": "Application",
+    "version": "Version {version}",
+    "uptime": "Up for {duration}",
+    "memory": "Memory {rss} (heap {heap})",
+    "shopCache": "Shop cache: {ratio} hits, {entries} entries ({state})",
+    "database": "Database connections",
+    "databaseDetail": "of {max} allowed, {size}",
+    "redisMemory": "Redis memory",
+    "redisMemoryDetail": "{clients} clients, {ops} operations per second",
+    "redisUnlimited": "no limit set",
+    "sockets": "Realtime connections",
+    "socketsDetail": "{instances, plural, one {# gateway} other {# gateways}}",
+    "shopSessions": "Shoppers right now",
+    "shopSessionsDetail": "active in the last 45 seconds",
+    "seatLocks": "Seats held in carts",
+    "seatLocksDetail": "seats and standing spots",
+    "backlog": "Waiting jobs",
+    "backlogDetail": "waiting, running or delayed"
+  },
+  "process": {
+    "title": "Web process load",
+    "description": "In-memory figures of the web process that answered this refresh. With several web processes (TIX_WEB_PROCESSES) each refresh shows the process that happened to answer.",
+    "pid": "Process {pid}",
+    "pool": "Database pool",
+    "poolDetail": "{inUse} in use, {idle} idle, {max} allowed",
+    "waiting": "Requests waiting for a connection",
+    "loopLag": "Event loop lag (p99)",
+    "loopLagDetail": "median {p50} ms, worst {max} ms",
+    "cpu": "CPU time since start",
+    "ms": "{value} ms",
+    "seconds": "{value} s",
+    "poolHint": "Requests waiting for a connection: raise WEB_DATABASE_POOL_MAX (mind the connection budget).",
+    "loopHint": "A high event loop lag means this process is CPU bound: add web processes (TIX_WEB_PROCESSES)."
+  },
+  "postgres": {
+    "title": "PostgreSQL",
+    "version": "Version",
+    "connections": "Connections",
+    "size": "Database size",
+    "longestQuery": "Longest running query",
+    "seconds": "{value} s"
+  },
+  "redis": {
+    "title": "Redis",
+    "version": "Version",
+    "memory": "Memory used",
+    "clients": "Connected clients",
+    "ops": "Operations per second",
+    "hitRatio": "Keyspace hit ratio",
+    "uptime": "Uptime"
+  },
+  "queues": {
+    "title": "Job queues",
+    "description": "Background jobs of the worker (BullMQ).",
+    "queue": "Queue",
+    "waiting": "Waiting",
+    "active": "Running",
+    "delayed": "Delayed",
+    "failed": "Failed",
+    "names": {
+      "maintenance": "Housekeeping",
+      "seat-locks": "Seat locks",
+      "bank-sync": "Bank sync",
+      "dunning": "Payment reminders",
+      "documents": "Documents",
+      "email": "E-mail",
+      "refunds": "Refunds",
+      "backups": "Backups",
+      "privacy": "Data protection",
+      "media": "Image variants",
+      "alerts": "Admin alerts",
+      "waitlist": "Waiting list"
+    }
+  },
+  "failedJobs": {
+    "title": "Recent failed jobs",
+    "none": "No failed jobs.",
+    "queue": "Queue",
+    "job": "Job",
+    "reason": "Reason",
+    "attempts": "Attempts",
+    "time": "Failed at"
+  },
+  "waitingRoom": {
+    "title": "Waiting room",
+    "none": "No waiting room is active.",
+    "event": "Event",
+    "waiting": "Waiting",
+    "lobby": "Lobby",
+    "active": "Shopping"
+  },
+  "seatLocks": {
+    "title": "Seat locks",
+    "none": "No seats are held in carts right now.",
+    "event": "Event",
+    "seats": "Seats",
+    "standing": "Standing"
+  },
+  "realtime": {
+    "title": "Realtime service",
+    "instances": "Gateways reporting",
+    "sockets": "Connected clients",
+    "notReporting": "No gateway reports its status. The realtime service is down, or it still runs a version without this feature."
+  },
+  "workers": {
+    "title": "Workers",
+    "none": "No worker is running: jobs, e-mails and seat lock clean-up are on hold.",
+    "id": "Worker",
+    "version": "Version",
+    "lastBeat": "Last sign of life",
+    "leader": "Leader",
+    "leaderHint": "The leader runs the seat lock sweeper and the waiting room ticker. Which loop last ran is not tracked.",
+    "noLeader": "No worker holds the leader lease."
+  },
+  "backlog": {
+    "title": "Open items",
+    "emailPending": "E-mails waiting to be sent",
+    "emailFailed": "E-mails that failed",
+    "openRefunds": "Open refunds",
+    "unmatchedBank": "Bank transactions to assign",
+    "refundsLink": "Open refunds",
+    "bankLink": "Bank transactions"
+  },
+  "metrics": {
+    "title": "Prometheus metrics",
+    "enabled": "The metrics endpoint /api/metrics is enabled.",
+    "disabled": "The metrics endpoint /api/metrics is switched off. Create a token under Settings, Security to enable it.",
+    "link": "Settings: Security"
+  },
+  "units": {
+    "days": "{count}d",
+    "hours": "{count}h",
+    "minutes": "{count}m",
+    "seconds": "{count}s"
+  },
+  "security": {
+    "title": "Monitoring",
+    "description": "Optional Prometheus endpoint with the numbers of the System page.",
+    "statusOn": "Enabled",
+    "statusOff": "Disabled",
+    "intro": "Scrape /api/metrics with the header Authorization: Bearer <token>. Without a token the endpoint does not exist.",
+    "generate": "Generate new token",
+    "regenerate": "Replace token",
+    "remove": "Remove token (disable)",
+    "removeConfirm": "Disable the metrics endpoint? Monitoring tools lose access.",
+    "tokenTitle": "Your new token",
+    "tokenHint": "Copy it now. It is shown only once and cannot be read again.",
+    "copy": "Copy",
+    "copied": "Copied",
+    "failed": "The token could not be saved."
+  },
+  "alerts": {
+    "types": {
+      "BACKUP_FAILED": {
+        "name": "Backup failed",
+        "description": "A scheduled or manual backup failed, the upload to the external target failed, or the automatic test restore of the newest backup failed."
+      },
+      "BACKUP_OVERDUE": {
+        "name": "Backup overdue",
+        "description": "No successful backup within the expected time although scheduled backups are on."
+      },
+      "DISK_LOW": {
+        "name": "Storage running low",
+        "description": "Disk space of the worker container or the database + file storage is above the threshold."
+      },
+      "JOBS_FAILING": {
+        "name": "Background jobs failing",
+        "description": "Many background jobs failed in the last hour, or jobs are waiting for too long."
+      },
+      "EMAIL_DELIVERY_FAILING": {
+        "name": "E-mail delivery failing",
+        "description": "E-mails failed permanently (e.g. SMTP settings wrong)."
+      },
+      "REVIEW_CASES_OPEN": {
+        "name": "Bank review cases open (daily digest)",
+        "description": "Bank transactions waiting in the review list (Klärfälle) for several days."
+      },
+      "BANK_SYNC_FAILING": {
+        "name": "Bank sync failing",
+        "description": "A bank connection could not be synchronised, or a TAN has been pending, for several hours."
+      },
+      "PAYMENT_PROVIDER_ERRORS": {
+        "name": "Payment provider errors",
+        "description": "PayPal rejects the credentials, or automatic refunds failed."
+      },
+      "REFUNDS_OPEN": {
+        "name": "Manual refunds open (daily digest)",
+        "description": "Manual refunds waiting for a transfer for several days."
+      },
+      "PAID_CANCELLED_EVENT": {
+        "name": "Payment for a cancelled event",
+        "description": "An order was paid after one of its events was cancelled (e.g. a late PayPal capture or bank transfer)."
+      },
+      "UPDATE_AVAILABLE": {
+        "name": "Update available",
+        "description": "A newer version is available for your update channel."
+      }
+    },
+    "groups": {
+      "SYSTEM": "System",
+      "FINANCE": "Payments & bank"
+    },
+    "account": {
+      "title": "Warning e-mails",
+      "description": "Choose which warnings you receive by e-mail at your account address. Which warnings are offered depends on your role.",
+      "none": "There are no warnings for your role.",
+      "defaultHint": "You have not changed anything yet: the defaults of your role apply.",
+      "customHint": "Your own selection applies.",
+      "globalOff": "Warning e-mails are switched off for the whole installation (Settings → Notifications).",
+      "save": "Save",
+      "reset": "Reset to role defaults"
+    },
+    "history": {
+      "title": "Warning history",
+      "description": "The last 50 warnings: when a problem was first noticed, when it was last mailed and whether it is resolved.",
+      "empty": "No warnings so far.",
+      "type": "Warning",
+      "firstSeen": "First noticed",
+      "lastSent": "Last mailed",
+      "status": "Status",
+      "open": "Open",
+      "resolved": "Resolved {time}",
+      "neverSent": "not mailed",
+      "times": "{count, plural, one {# mail} other {# mails}}"
+    },
+    "settings": {
+      "title": "Warning e-mails",
+      "description": "Admins get an e-mail when something needs attention. Each admin chooses the warnings on the own account page; the texts can be edited under E-mail templates.",
+      "enabled": "Send warning e-mails",
+      "enabledHint": "Master switch: when off, nothing is checked or mailed.",
+      "sendResolved": "Send a short note when a warning clears",
+      "cooldownHours": "Repeat a persisting warning after (hours)",
+      "maxMailsPerHour": "Maximum warning e-mails per hour",
+      "maxMailsPerHourHint": "All recipients together. Held-back warnings are sent later.",
+      "digestTime": "Time of the daily digests",
+      "digestTimeHint": "Shop time zone. Used for open review cases and open manual refunds.",
+      "diskUsedPercent": "Storage warning from (% used)",
+      "storageCapacityGb": "Capacity for database + files (GB)",
+      "storageCapacityGbHint": "0 = do not check this. The disk of the database server itself is not visible to the worker – enter the space you have reserved.",
+      "diskPaths": "Directories of the worker container to check",
+      "diskPathsHint": "Comma separated. Directories that are not mounted are skipped.",
+      "failedJobsPerHour": "Failed background jobs per hour",
+      "queueBacklogMinutes": "Oldest waiting job (minutes)",
+      "failedEmailsPer24h": "Permanently failed e-mails in 24 hours",
+      "backupOverdueFactor": "Backup overdue after (× schedule interval)",
+      "reviewCaseDays": "Review cases open for (days)",
+      "bankSyncHours": "Bank sync failing for (hours)",
+      "paymentErrorHours": "PayPal credential errors count for (hours)",
+      "refundOpenDays": "Manual refunds open for (days)",
+      "thresholds": "Thresholds"
+    }
+  },
+  "loadTest": {
+    "title": "Load test mode",
+    "description": "Time-limited switch for a realistic load test against this server (see docs/operations/LOAD-TEST.md).",
+    "statusOn": "Active",
+    "statusOff": "Off",
+    "until": "Ends {time}",
+    "intro": "While active, requests that carry the header X-Tix-Loadtest with the token below skip only the per-IP throughput limits of the shop (seat requests, checkout, shop entry, realtime token). Login, two-factor, scanner, per-session, per-e-mail and per-code limits, seat locking and all order limits stay in force. The mode ends by itself, every step is written to the audit log.",
+    "duration": "Duration (minutes)",
+    "durationHint": "5 to 240 minutes. The mode switches off automatically.",
+    "password": "Your password (confirmation)",
+    "enable": "Enable load test mode",
+    "disable": "Disable now",
+    "disableConfirm": "Disable the load test mode? A running load generator is limited by the per-IP limits again.",
+    "tokenTitle": "Load test token",
+    "tokenHint": "Copy it now and pass it to the load generator (--loadtest-token). It is shown only once and cannot be read again.",
+    "copy": "Copy",
+    "copied": "Copied",
+    "banner": "Load test mode is active until {time}. Per-IP limits are skipped for the load generator.",
+    "bannerLink": "Open",
+    "errors": {
+      "failed": "The request failed.",
+      "WRONG_PASSWORD": "The password is not correct.",
+      "TWO_FACTOR_REQUIRED": "Set up an authenticator app or a passkey in your account first.",
+      "LOADTEST_ACTIVE": "A load test is already active.",
+      "RATE_LIMITED": "Too many attempts. Please try again later.",
+      "TWO_FACTOR_CODE_REQUIRED": "Enter the code of your authenticator app (or a recovery code), or confirm with a passkey.",
+      "TWO_FACTOR_INVALID": "The code is not correct.",
+      "PASSKEY_INVALID": "The passkey could not be verified. Please try again.",
+      "ACCOUNT_LOCKED": "The account is temporarily locked."
+    },
+    "code": "Authenticator or recovery code",
+    "passkeyHint": "Instead of a code you can confirm with your passkey.",
+    "passkeySubmit": "Enable with passkey"
+  },
+  "monitoringSettings": "Monitoring settings"
+}
