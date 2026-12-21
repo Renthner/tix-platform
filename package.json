@@ -38,9 +38,9 @@
   },
   "devDependencies": {
     "@axe-core/playwright": "4.14.1",
-    "@playwright/test": "^1.66.0",
-    "prettier": "^3.10.2",
-    "turbo": "^2.11.14",
+    "@playwright/test": "^1.66.1",
+    "prettier": "^3.10.3",
+    "turbo": "^2.11.17",
     "typescript": "~6.0.3"
   }
 }
